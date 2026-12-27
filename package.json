@@ -1,0 +1,9 @@
+{
+  "name": "mucyo-movies",
+  "version": "1.0.0",
+  "description": "Mucyo Movies Website",
+  "main": "main.py",
+  "scripts": {
+    "start": "python main.py"
+  }
+}

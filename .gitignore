@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.db
+main_old_backup.py
+videos/
+*.db
+__pycache__/
+*.pyc
+main_old_backup.py
+requirements-local-backup.txt
