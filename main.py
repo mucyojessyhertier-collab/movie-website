@@ -2,15 +2,53 @@
 
 from http.server import HTTPServer, BaseHTTPRequestHandler
 import os
+from urllib.parse import urlparse, unquote
 import hashlib
 import secrets
+import sqlite3
 
 sessions = {}
+def get_database():
+    return sqlite3.connect("mucyo_users.db")
+
+
+def create_database():
+    connection = get_database()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            profile_name TEXT NOT NULL,
+            username TEXT UNIQUE NOT NULL,
+            password_hash TEXT NOT NULL,
+            salt TEXT NOT NULL,
+avatar TEXT DEFAULT '🎬'
+        )
+    """)
+    try:
+        cursor.execute("ALTER TABLE users ADD COLUMN avatar TEXT DEFAULT '🎬'")
+    except sqlite3.OperationalError:
+        pass
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS watchlist (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL,
+            movie_title TEXT NOT NULL,
+            UNIQUE(username, movie_title)
+        )
+    """)
+    connection.commit()
+    connection.close()
+
+
+create_database()
 
 html = """
 <!DOCTYPE html>
 <html>
 <head>
+<meta charset="UTF-8">
 <title>MUCYO MOVIES</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
@@ -123,60 +161,68 @@ h2 {
 .categories button:hover {
     background: #e50914;
 }
+
 .movie {
-    background: linear-gradient(145deg, #14243d, #071326);
-    width: 220px;
+    background: linear-gradient(145deg, #172b49, #071326);
+    width: 230px;
     padding: 12px;
-    border-radius: 15px;
-    transition: transform 0.35s ease, box-shadow 0.35s ease;
+    border-radius: 18px;
+    transition: all 0.35s ease;
     cursor: pointer;
-    border: 1px solid rgba(77, 166, 255, 0.15);
-    box-shadow: 0 5px 18px rgba(0,0,0,0.5);
+    border: 1px solid rgba(77, 166, 255, 0.2);
+    box-shadow: 0 5px 20px rgba(0,0,0,0.5);
     overflow: hidden;
 }
 
 .movie:hover {
     transform: translateY(-10px) scale(1.04);
     border-color: #4da6ff;
-    box-shadow: 0 0 25px rgba(77,166,255,0.45);
+    box-shadow: 0 0 28px rgba(77,166,255,0.5);
 }
 
 .movie img {
     width: 100%;
-    height: 300px;
+    height: 310px;
     object-fit: cover;
-    border-radius: 10px;
+    border-radius: 12px;
     transition: transform 0.4s ease;
 }
 
 .movie:hover img {
-    transform: scale(1.05);
+    transform: scale(1.06);
 }
 
 .movie h3 {
-    font-size: 16px;
+    font-size: 17px;
     color: white;
-    margin: 12px 0;
+    margin: 14px 0;
+    font-weight: bold;
 }
+
 .rating {
     color: #ffd700;
     font-size: 15px;
     font-weight: bold;
     margin: 8px 0;
-
 }
+
 .description {
     color: #cccccc;
     font-size: 13px;
     line-height: 1.5;
     margin: 8px 0;
 }
-    font-size: 16px;
-}
 
 .movie button {
     width: 100%;
-    padding: 10px;
+    padding: 12px;
+    margin-top: 8px;
+    border-radius: 8px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s ease;
+}
+
 }
 
 .player-section {
@@ -338,36 +384,139 @@ footer {
         min-height: 450px;
     }
 }
+
 .featured-movie {
-    min-height: 380px;
-    margin: 30px 0;
-    padding: 50px;
+    min-height: 480px;
+    margin: 35px 0;
+    padding: 60px;
     display: flex;
     align-items: center;
-    background: linear-gradient(
-        to right,
-        #071326 15%,
-        rgba(7, 19, 38, 0.5)
-    );
+    position: relative;
+    overflow: hidden;
+    background:
+        linear-gradient(90deg, #071326 5%, rgba(7,19,38,0.85) 45%, rgba(7,19,38,0.15)),
+        linear-gradient(0deg, #071326, transparent 60%),
+        url("https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=1600");
     background-size: cover;
     background-position: center;
-    border-radius: 15px;
-    box-shadow: 0 0 25px rgba(0, 140, 255, 0.3);
+    border-radius: 20px;
+    border: 1px solid rgba(77,166,255,0.3);
+    box-shadow: 0 0 35px rgba(0,140,255,0.25);
+}
+#featuredTrailerFrame {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border: none;
+    z-index: 0;
+    pointer-events: none;
+}
+
+.featured-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        90deg,
+        rgba(0, 0, 0, 0.95),
+        rgba(0, 0, 0, 0.55),
+        rgba(0, 0, 0, 0.15)
+    );
+    z-index: 1;
 }
 
 .featured-content {
-    max-width: 550px;
+    position: relative;
+    z-index: 2;
+}
+
+.featured-content {
+    max-width: 600px;
+    position: relative;
+    z-index: 2;
+}
+.featured-movie {
+    min-height: 550px;
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    background-size: cover;
+    background-position: center;
+    border-radius: 20px;
+}
+
+.featured-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        90deg,
+        rgba(0, 0, 0, 0.95),
+        rgba(0, 0, 0, 0.55),
+        rgba(0, 0, 0, 0.15)
+    );
+    z-index: 1;
+}
+
+.featured-content {
+    position: relative;
+    z-index: 1;
+    max-width: 650px;
+    padding: 50px 0;
+}
+
+#featuredTitle,
+#featuredDescription {
+    transition: opacity 0.5s ease;
+}
+
+@media (max-width: 768px) {
+    .featured-movie {
+        min-height: 420px;
+        padding: 25px;
+    }
+
+    .featured-content {
+        padding: 30px 0;
+    }
+
+    #featuredTitle {
+        font-size: 32px;
+    }
 }
 
 .featured-label {
-    color: #35aaff;
+    display: inline-block;
+    color: #4da6ff;
     font-weight: bold;
-    letter-spacing: 3px;
+    letter-spacing: 4px;
+    font-size: 14px;
+    margin-bottom: 15px;
 }
 
 .featured-content h1 {
-    font-size: 42px;
+    font-size: 58px;
+    color: white;
     margin: 15px 0;
+    text-shadow: 0 4px 15px black;
+}
+
+.featured-content p {
+    color: #e0e8f5;
+    font-size: 18px;
+    line-height: 1.8;
+    margin-bottom: 25px;
+}
+
+@media (max-width: 600px) {
+    .featured-movie {
+        min-height: 350px;
+        padding: 25px;
+    }
+
+    .featured-content h1 {
+        font-size: 35px;
+    }
 }
 
 .featured-content p {
@@ -394,6 +543,116 @@ footer {
     max-height: 85vh;
     object-fit: contain;
 }
+
+.cinema-player {
+    width: 100%;
+    max-width: 100%;
+    background: #000;
+    border-radius: 12px;
+    overflow: hidden;
+    position: relative;
+    border: 1px solid #333;
+    box-sizing: border-box;
+}
+
+.cinema-player video {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 650px;
+    background: #000;
+    object-fit: contain;
+}
+.player-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 15px;
+    background: #111;
+    flex-wrap: wrap;
+}
+
+.cinema-player.hide-controls .player-controls {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+}
+
+.cinema-player .player-controls {
+    opacity: 1;
+    transition: opacity 0.4s ease;
+}
+
+.player-controls button {
+    background: #e50914;
+    color: white;
+    border: none;
+    padding: 10px 15px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.player-controls button:hover {
+    background: #ff3030;
+}
+
+#progressBar {
+    flex: 1;
+    min-width: 100px;
+    accent-color: #e50914;
+    cursor: pointer;
+}
+
+#volumeControl {
+    width: 85px;
+    accent-color: #e50914;
+    cursor: pointer;
+}
+
+#speedControl {
+    background: #222;
+    color: white;
+    padding: 9px;
+    border: 1px solid #444;
+    border-radius: 6px;
+}
+
+#videoTime {
+    color: white;
+    font-size: 13px;
+}
+
+.cinema-mode {
+    box-shadow: 0 0 35px rgba(229, 9, 20, 0.4);
+}
+
+.cinema-player:fullscreen {
+    position: fixed;
+    inset: 0;
+    width: 100vw !important;
+    height: 100vh !important;
+    max-width: none !important;
+    margin: 0;
+    padding: 0;
+    background: #000;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+}
+.cinema-player:fullscreen video {
+    display: block;
+    width: 100% !important;
+    max-width: none !important;
+    height: 100% !important;
+    max-height: none !important;
+    min-width: 0;
+    min-height: 0;
+    object-fit: contain;
+}
+.cinema-player:fullscreen .player-controls {
+    width: 100%;
+    min-height: 70px;
+}
 </style>
 </head>
 
@@ -405,6 +664,7 @@ footer {
         <a href="#">Home</a>
         <a href="#movies">Movies</a>
         <a href="#player">Watch</a>
+<a href="/profiles" class="profile-button">👤 PROFILE</a>
     </nav>
 </header>
 
@@ -432,26 +692,34 @@ footer {
     <button onclick="filterCategory('animation')">ANIMATION</button>
 </div>
 <section id="featuredMovie" class="featured-movie">
+
+<iframe
+    id="featuredTrailerFrame"
+    src=""
+    allow="autoplay; encrypted-media"
+    frameborder="0">
+</iframe>
+
+    <div class="featured-overlay"></div>
+
     <div class="featured-content">
-        <span class="featured-label">MOVIE OF THE DAY</span>
-        <h1 id="featuredTitle">Featured Movie</h1>
-        <p id="featuredDescription">Discover today's featured movie.</p>
-        <button id="featuredWatch" class="watch-button">
-            WATCH NOW
-        </button>
-    </div>
-</section>
-<section id="featuredMovie" class="featured-movie">
-    <div class="featured-content">
-        <span class="featured-label">⭐ MOVIE OF THE DAY</span>
+        <span class="featured-label">⭐ FEATURED MOVIE</span>
+
         <h1 id="featuredTitle">Big Buck Bunny</h1>
+
         <p id="featuredDescription">
-            Discover today's featured movie!
+            Discover amazing movies on MUCYO MOVIES.
         </p>
+
         <button id="featuredWatch" class="watch-button">
-            WATCH NOW
+            ▶ WATCH NOW
         </button>
     </div>
+
+</section>
+<section id="watchlistSection">
+    <h2>❤️ MY WATCHLIST</h2>
+    <div class="movies" id="watchlistMovies"></div>
 </section>
 <h2>Popular Movies</h2>
 
@@ -532,10 +800,55 @@ footer {
 <button id="cinemaButton" class="watch-button">
     CINEMA MODE
 </button>
-        <video id="videoPlayer" controls width="100%">
-            <source id="videoSource" src="" type="video/mp4">
-            Your browser does not support HTML5 video.
-        </video>
+<div class="cinema-player" id="cinemaPlayer">
+
+    <video id="videoPlayer" width="100%">
+        <source id="videoSource" src="" type="video/mp4">
+        Your browser does not support HTML5 video.
+    </video>
+
+    <div class="player-controls">
+
+        <button onclick="togglePlay()" id="playButton">
+            ▶
+        </button>
+
+        <input
+            type="range"
+            id="progressBar"
+            min="0"
+            max="100"
+            value="0"
+        >
+
+        <span id="videoTime">00:00</span>
+
+        <input
+            type="range"
+            id="volumeControl"
+            min="0"
+            max="1"
+            step="0.1"
+            value="1"
+        >
+
+        <select id="speedControl">
+            <option value="0.5">0.5x</option>
+            <option value="1" selected>1x</option>
+            <option value="1.5">1.5x</option>
+            <option value="2">2x</option>
+        </select>
+
+        <button onclick="toggleCinema()">
+            CINEMA
+        </button>
+
+        <button onclick="toggleFullscreen()">
+            ⛶
+        </button>
+
+    </div>
+</div>
     </div>
 
     <h2 class="recommendation-title">YOU MAY ALSO LIKE</h2>
@@ -548,6 +861,108 @@ footer {
 </footer>
 
 <script>
+
+let controlsHideTimer;
+
+function revealVideoControls() {
+    const playerContainer = document.getElementById("cinemaPlayer");
+    const videoElement = document.getElementById("videoPlayer");
+
+    playerContainer.classList.remove("hide-controls");
+    clearTimeout(controlsHideTimer);
+
+    if (!document.fullscreenElement || videoElement.paused) return;
+
+    controlsHideTimer = setTimeout(() => {
+        if (document.fullscreenElement && !videoElement.paused) {
+            playerContainer.classList.add("hide-controls");
+        }
+    }, 3000);
+}
+
+const playerContainerForControls = document.getElementById("cinemaPlayer");
+
+playerContainerForControls.addEventListener("mousemove", revealVideoControls);
+playerContainerForControls.addEventListener("click", revealVideoControls);
+
+document.addEventListener("fullscreenchange", () => {
+    playerContainerForControls.classList.remove("hide-controls");
+    clearTimeout(controlsHideTimer);
+
+    if (document.fullscreenElement) {
+        revealVideoControls();
+    }
+});
+function togglePlay() {
+    const player = document.getElementById("videoPlayer");
+    const button = document.getElementById("playButton");
+
+    if (player.paused) {
+        player.play();
+        button.textContent = "⏸";
+    } else {
+        player.pause();
+        button.textContent = "▶";
+    }
+}
+
+const player = document.getElementById("videoPlayer");
+
+player.addEventListener("play", () => {
+    document.getElementById("playButton").textContent = "⏸";
+});
+
+player.addEventListener("pause", () => {
+    document.getElementById("playButton").textContent = "▶";
+});
+
+player.addEventListener("timeupdate", () => {
+    const progress = document.getElementById("progressBar");
+
+    if (player.duration) {
+        progress.value = (player.currentTime / player.duration) * 100;
+    }
+
+    const minutes = Math.floor(player.currentTime / 60);
+    const seconds = Math.floor(player.currentTime % 60);
+
+    document.getElementById("videoTime").textContent =
+        `${minutes}:${String(seconds).padStart(2, "0")}`;
+});
+
+document.getElementById("progressBar").addEventListener("input", (event) => {
+    if (player.duration) {
+        player.currentTime = (event.target.value / 100) * player.duration;
+    }
+});
+
+document.getElementById("volumeControl").addEventListener("input", (event) => {
+    player.volume = Number(event.target.value);
+});
+
+document.getElementById("speedControl").addEventListener("change", (event) => {
+    player.playbackRate = Number(event.target.value);
+});
+
+function toggleCinema() {
+    document.getElementById("cinemaPlayer").classList.toggle("cinema-mode");
+}
+
+function toggleFullscreen() {
+    const container = document.getElementById("cinemaPlayer");
+
+    if (!document.fullscreenElement) {
+        container.requestFullscreen().then(() => {
+            container.style.width = "100vw";
+            container.style.height = "100vh";
+        }).catch(error => {
+            console.error("Fullscreen error:", error);
+        });
+    } else {
+        document.exitFullscreen();
+    }
+}
+
 function watch(link) {
     let player = document.getElementById("video");
     player.src = link;
@@ -564,15 +979,13 @@ function filterCategory(category) {
         movie.style.display = matchesCategory ? "block" : "none";
     });
 function playMovie(videoUrl) {
-alert("PLAYMOVIE FUNCTION IS RUNNING!");
     const player = document.getElementById("videoPlayer");
-alert(player ? "VIDEO PLAYER FOUND" : "VIDEO PLAYER NOT FOUND");
     const source = document.getElementById("videoSource");
 
     source.src = videoUrl;
     player.load();
     player.play();
-player.scrollIntoView({ behavior: "smooth" });
+    player.scrollIntoView({ behavior: "smooth" });
 }
 }
 function searchMovies() {
@@ -682,6 +1095,9 @@ const extraMovies = [
 ["PAW Patrol: The Movie", "adventure", "/videos/pawpatrol.mp4"],
 ["PAW Patrol: The Mighty Movie", "adventure", "/videos/pawpatrol2.mp4"]
 ];
+let watchlist = JSON.parse(
+    localStorage.getItem("mucyoWatchlist") || "[]"
+);
 const movieContainer = document.getElementById("movies");
 
 extraMovies.forEach(movie => {
@@ -689,12 +1105,13 @@ extraMovies.forEach(movie => {
     card.className = "movie";
     card.dataset.category = movie[1];
 
-    card.innerHTML = `
-        <img class="poster" alt="${movie[0]} poster">
-        <h3>${movie[0]}</h3>
-<p class="description">Enjoy this movie on MUCYO MOVIES.</p>
-<p class="rating">⭐ New movie</p>
-    `;
+card.innerHTML = `
+    <img class="poster" alt="${movie[0]} poster">
+    <h3>${movie[0]}</h3>
+    <p class="description">Enjoy this movie on MUCYO MOVIES.</p>
+    <p class="rating">⭐ New movie</p>
+    <button class="watchlist-button">❤️ ADD TO WATCHLIST</button>
+`;
 
 const localPosters = {
     "Ice Age": "/posters/iceage.jpg",
@@ -737,6 +1154,23 @@ infoButton.className = "watch-button";
 infoButton.addEventListener("click", () => {
     openMovieDetails(movie[0], movie[2], movie[1]);
 });
+const watchlistForm = document.createElement("form");
+watchlistForm.method = "POST";
+watchlistForm.action = "/watchlist/add";
+
+const movieInput = document.createElement("input");
+movieInput.type = "hidden";
+movieInput.name = "movie_title";
+movieInput.value = movie[0];
+
+const watchlistButton = document.createElement("button");
+watchlistButton.type = "submit";
+watchlistButton.textContent = "❤️ ADD TO WATCHLIST";
+watchlistButton.className = "watch-button watchlist-button";
+
+watchlistForm.appendChild(movieInput);
+watchlistForm.appendChild(watchlistButton);
+card.appendChild(watchlistForm);
 
 card.addEventListener("click", () => {
    
@@ -779,7 +1213,46 @@ const movieInformation = {
 };
 
 
+function renderWatchlist() {
+    const container = document.getElementById("watchlistMovies");
+    container.innerHTML = "";
 
+    watchlist.forEach(title => {
+        const movie = extraMovies.find(item => item[0] === title);
+        if (!movie) return;
+
+        const mainCard = [...document.querySelectorAll("#movies .movie")]
+            .find(card =>
+                card.querySelector("h3")?.textContent.trim() === title
+            );
+
+        const poster = mainCard?.querySelector("img")?.src || "";
+
+        const card = document.createElement("div");
+        card.className = "movie";
+
+        card.innerHTML = `
+            <img class="poster" src="${poster}" alt="${title} poster">
+            <h3>${title}</h3>
+            <button class="watch-button">WATCH NOW</button>
+            <button class="watchlist-button">REMOVE ❤️</button>
+        `;
+
+        card.querySelector(".watch-button").onclick = () => {
+            openMovieDetails(movie[0], movie[2], movie[1]);
+        };
+
+        card.querySelector(".watchlist-button").onclick = () => {
+            watchlist = watchlist.filter(item => item !== title);
+            localStorage.setItem("mucyoWatchlist", JSON.stringify(watchlist));
+            renderWatchlist();
+        };
+
+        container.appendChild(card);
+    });
+}
+
+renderWatchlist();
 
 function openMovieDetails(title, videoUrl, genre) {
     const popup = document.getElementById("movieDetails");
@@ -813,14 +1286,31 @@ function openMovieDetails(title, videoUrl, genre) {
     document.getElementById("detailsQuality").textContent =
         info.quality || "Not specified";
 
-    document.getElementById("detailsWatch").onclick = function() {
-        const player = document.getElementById("videoPlayer");
-        const source = document.getElementById("videoSource");
+document.getElementById("detailsWatch").onclick = function() {
+    const player = document.getElementById("videoPlayer");
+    const source = document.getElementById("videoSource");
 
-        source.src = videoUrl;
-        player.load();
-        player.scrollIntoView({ behavior: "smooth" });
+    const savedTime = localStorage.getItem("progress_" + videoUrl);
+
+    source.src = videoUrl;
+    player.load();
+
+    player.onloadedmetadata = function() {
+        const duration = player.duration;
+        const saved = Number(savedTime);
+
+        if (
+            savedTime !== null &&
+            Number.isFinite(saved) &&
+            saved > 0 &&
+            saved < duration
+        ) {
+            player.currentTime = saved;
+        }
     };
+
+    player.scrollIntoView({ behavior: "smooth" });
+};
 const similarContainer = document.getElementById("similarMovies");
 similarContainer.innerHTML = "";
 
@@ -859,48 +1349,110 @@ recommendations.forEach(movie => {
 }
 function closeMovieDetails() {
     document.getElementById("movieDetails").style.display = "none";
-}function playMovie(videoUrl) {
+}
+function playMovie(videoUrl) {
     const player = document.getElementById("videoPlayer");
     const source = document.getElementById("videoSource");
 
     source.src = videoUrl;
     player.load();
+
+    const savedTime = localStorage.getItem("progress_" + videoUrl);
+
+    if (savedTime) {
+        player.addEventListener("loadedmetadata", function restore() {
+            player.currentTime = Number(savedTime);
+            player.removeEventListener("loadedmetadata", restore);
+        });
+    }
+
     player.play();
     player.scrollIntoView({ behavior: "smooth" });
 }
-const dailyFeaturedMovies = [
-    {
-        title: "Big Buck Bunny",
-        description: "A fun animated adventure.",
-        genre: "animation",
-        video: "https://www.w3schools.com/html/mov_bbb.mp4",
-        poster: "https://upload.wikimedia.org/wikipedia/commons/c/c5/Big_buck_bunny_poster_big.jpg"
-    },
-    {
-        title: "Elephants Dream",
-        description: "Explore a mysterious animated world.",
-        genre: "animation",
-        video: "https://storage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
-        poster: "https://upload.wikimedia.org/wikipedia/commons/0/0c/ElephantsDreamPoster.jpg"
-    },
-    {
-        title: "Sintel",
-        description: "A young woman's journey through a fantasy world.",
-        genre: "adventure",
-        video: "https://storage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
-        poster: "https://upload.wikimedia.org/wikipedia/commons/8/8f/Sintel_poster.jpg"
-    }
-];
+const progressPlayer = document.getElementById("videoPlayer");
 
+progressPlayer.addEventListener("timeupdate", function() {
+    const videoUrl = document.getElementById("videoSource").src;
+
+    if (videoUrl && Number.isFinite(progressPlayer.duration)) {
+        localStorage.setItem(
+            "progress_" + videoUrl,
+            String(progressPlayer.currentTime)
+        );
+    }
+});
+
+progressPlayer.addEventListener("ended", function() {
+    const videoUrl = document.getElementById("videoSource").src;
+    localStorage.removeItem("progress_" + videoUrl);
+});
+const dailyFeaturedMovies = [
+    { title: "Big Buck Bunny", description: "A fun animated adventure.", genre: "animation", video: "https://www.w3schools.com/html/mov_bbb.mp4", poster: "https://upload.wikimedia.org/wikipedia/commons/c/c5/Big_buck_bunny_poster_big.jpg" },
+    { title: "Elephants Dream", description: "Explore a mysterious animated world.", genre: "animation", video: "https://storage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4", poster: "https://upload.wikimedia.org/wikipedia/commons/0/0c/ElephantsDreamPoster.jpg" },
+    { title: "Sintel", description: "A fantasy adventure.", genre: "adventure", video: "https://storage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4", poster: "https://upload.wikimedia.org/wikipedia/commons/8/8f/Sintel_poster.jpg" },
+    { title: "Frozen", description: "An animated adventure.", genre: "animation", video: "", poster: "" },
+    { title: "Encanto", description: "A magical family adventure.", genre: "animation", video: "", poster: "" },
+    { title: "Spider-Man: Into the Spider-Verse", description: "A superhero adventure.", genre: "action", video: "", poster: "" },
+    { title: "Spider-Man: Across the Spider-Verse", description: "A superhero adventure.", genre: "action", video: "", poster: "" },
+    { title: "The Super Mario Bros. Movie", description: "A gaming adventure.", genre: "adventure", video: "", poster: "" },
+    { title: "WALL-E", description: "A robot's space adventure.", genre: "animation", video: "", poster: "" },
+    { title: "Up", description: "An unforgettable adventure.", genre: "adventure", video: "", poster: "" },
+    { title: "Toy Story", description: "A toy-filled adventure.", genre: "animation", video: "", poster: "" },
+    { title: "Finding Nemo", description: "An underwater adventure.", genre: "adventure", video: "", poster: "" },
+    { title: "Ratatouille", description: "A cooking adventure.", genre: "animation", video: "", poster: "" },
+    { title: "Brave", description: "A courageous adventure.", genre: "adventure", video: "", poster: "" },
+    { title: "Moana", description: "An ocean adventure.", genre: "adventure", video: "", poster: "" },
+    { title: "The Incredibles", description: "A superhero family adventure.", genre: "action", video: "", poster: "" },
+    { title: "Coco", description: "A musical family adventure.", genre: "animation", video: "", poster: "" },
+    { title: "Zootopia", description: "An animal city adventure.", genre: "animation", video: "", poster: "" },
+    { title: "The Lego Movie", description: "A brick-built adventure.", genre: "animation", video: "", poster: "" }
+];
 const today = new Date();
 const dayNumber = Math.floor(
     Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) /
     86400000
 );
 
-const featured = dailyFeaturedMovies[
-    dayNumber % dailyFeaturedMovies.length
-];
+let featuredIndex = dayNumber % dailyFeaturedMovies.length;
+
+function showFeaturedMovie() {
+    const featured = dailyFeaturedMovies[featuredIndex];
+
+    const title = document.getElementById("featuredTitle");
+    const description = document.getElementById("featuredDescription");
+    const banner = document.getElementById("featuredMovie");
+    const trailerFrame = document.getElementById("featuredTrailerFrame");
+    title.style.opacity = "0";
+    description.style.opacity = "0";
+
+    setTimeout(() => {
+        title.textContent = featured.title;
+        description.textContent = featured.description;
+
+        banner.style.backgroundImage =
+            `linear-gradient(to right, #071326 15%, rgba(7,19,38,0.5)), url("${featured.poster}")`;
+
+const videoId = trailerIds[featured.title];
+
+if (videoId) {
+    trailerFrame.src =
+        "https://www.youtube-nocookie.com/embed/" +
+        videoId +
+        "?autoplay=1&mute=1&loop=1&playlist=" +
+        videoId +
+        "&controls=0&playsinline=1";
+} else {
+    trailerFrame.src = "";
+}
+        title.style.opacity = "1";
+        description.style.opacity = "1";
+    }, 500);
+
+    document.getElementById("featuredWatch").onclick = function() {
+        openMovieDetails(featured.title, featured.video, featured.genre);
+    };
+}
+
 
 document.getElementById("featuredTitle").textContent = featured.title;
 document.getElementById("featuredDescription").textContent = featured.description;
@@ -937,6 +1489,13 @@ const trailerIds = {
 "Zootopia": "jWM0ct-OLsM",
 "The Lego Movie": "fZ_J8p5R9d0",
 };
+showFeaturedMovie();
+
+setInterval(() => {
+    featuredIndex = (featuredIndex + 1) % dailyFeaturedMovies.length;
+    showFeaturedMovie();
+}, 8000);
+
 trailerButton.addEventListener("click", function() {
     const title = document.querySelector("#movieDetails h1")
         .textContent.trim();
@@ -958,12 +1517,12 @@ trailerButton.addEventListener("click", function() {
     });
 });
 const cinemaButton = document.getElementById("cinemaButton");
-const playerSection = document.querySelector(".player-section");
+const cinemaContainer = document.getElementById("cinemaPlayer");
 
 cinemaButton.addEventListener("click", async function() {
     try {
         if (!document.fullscreenElement) {
-            await playerSection.requestFullscreen();
+            await cinemaContainer.requestFullscreen();
         } else {
             await document.exitFullscreen();
         }
@@ -985,6 +1544,21 @@ document.addEventListener("fullscreenchange", function() {
 
 class Website(BaseHTTPRequestHandler):
     def login_page(self):
+        connection = get_database()
+        cursor = connection.cursor()
+        cursor.execute("SELECT profile_name, username, avatar FROM users")
+        profiles = cursor.fetchall()
+        connection.close()
+        from html import escape
+
+        profile_options = ""
+
+        for profile_name, username, avatar in profiles:
+            profile_options += (
+                f'<option value="{escape(username, quote=True)}">'
+                f'{escape(avatar)} {escape(profile_name)}</option>'
+            )
+
         html = """        <html>
         <head>
             <title>MUCYO MOVIES - Login</title>
@@ -1028,6 +1602,21 @@ class Website(BaseHTTPRequestHandler):
     transition: 0.3s;
 }
 
+.watchlist-button {
+    display: inline-block;
+    background: #e50914;
+    color: white;
+    border: none;
+    padding: 10px 15px;
+    margin: 8px 0;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.watchlist-button:hover {
+    background: #b20710;
+}
 .watch-button:hover {
     background: #ff1e2d;
     transform: scale(1.05);
@@ -1320,23 +1909,179 @@ c
   </style>         
   </head>
         <body>
-            <div class="login">
-                <h1>MUCYO MOVIES</h1>
-                <h3>Login to continue</h3>
-                <form method="POST" action="/login">
-                    <input name="username" placeholder="Username" required>
-                    <input name="password" type="password" placeholder="Password" required>
-                    <button type="submit">LOGIN</button>
-                </form>
-            </div>
+<div class="login">
+    <h1>MUCYO MOVIES</h1>
+    <h3>Choose your profile</h3>
+
+    <form method="POST" action="/login">
+        <select name="username" required>
+            <option value="">Select your profile</option>
+            PROFILE_OPTIONS
+        </select>
+
+        <input name="password" type="password"
+               placeholder="Your password" required>
+
+        <button type="submit">ENTER MUCYO MOVIES</button>
+    </form>
+
+    <h3>Add a new profile</h3>
+
+    <form method="POST" action="/register">
+        <input name="profile_name" placeholder="Profile name" required>
+<h3>Choose your avatar</h3>
+
+<div class="avatar-options">
+    <label><input type="radio" name="avatar" value="🎬" checked> 🎬</label>
+    <label><input type="radio" name="avatar" value="🦁"> 🦁</label>
+    <label><input type="radio" name="avatar" value="🐼"> 🐼</label>
+    <label><input type="radio" name="avatar" value="🚀"> 🚀</label>
+    <label><input type="radio" name="avatar" value="🦊"> 🦊</label>
+    <label><input type="radio" name="avatar" value="⭐"> ⭐</label>
+</div>
+        <input name="new_username" placeholder="Choose username" required>
+        <input name="new_password" type="password"
+               placeholder="Choose password (8+ characters)" required>
+        <button type="submit">ADD PROFILE</button>
+    </form>
+</div>
         </body>
         </html>
         """
+        html = html.replace("PROFILE_OPTIONS", profile_options)
         self.send_response(200)
-        self.send_header("Content-type", "text/html")
+        self.send_header("Content-type", "text/html; charset=utf-8")
         self.end_headers()
-        self.wfile.write(html.encode())
+        self.wfile.write(html.encode("utf-8"))
    
+    def account_page(self, token, message=""):
+        username = sessions.get(token)
+
+        connection = get_database()
+        cursor = connection.cursor()
+        cursor.execute(
+            "SELECT profile_name, avatar FROM users WHERE username = ?",
+            (username,)
+        )
+        profile = cursor.fetchone()
+        connection.close()
+
+        if not profile:
+            self.send_error(404, "Profile not found")
+            return
+
+        from html import escape
+
+        profile_name = escape(profile[0])
+        avatar = escape(profile[1] or "🎬")
+        safe_username = escape(username)
+        safe_message = escape(message)
+
+        avatars = ["🎬", "🦁", "🐼", "🚀", "🦊", "⭐"]
+        avatar_choices = ""
+        for choice in avatars:
+            checked = "checked" if choice == (profile[1] or "🎬") else ""
+            avatar_choices += (
+                f'<label class="avatar-choice">'
+                f'<input type="radio" name="avatar" value="{choice}" {checked} required>'
+                f'<span>{choice}</span></label>'
+            )
+
+        page = f"""<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Account - MUCYO MOVIES</title>
+<style>
+* {{ box-sizing: border-box; }}
+body {{
+    margin: 0; padding: 35px 16px; background: #080808;
+    color: white; font-family: Arial, sans-serif;
+}}
+.account {{ max-width: 850px; margin: auto; }}
+h1 {{ color: #e50914; text-align: center; }}
+.subtitle {{ color: #aaa; text-align: center; }}
+.profile-card, .settings-card {{
+    background: #1b1b1b; border: 1px solid #333;
+    border-radius: 14px; padding: 25px; margin: 20px 0;
+}}
+.profile-card {{ text-align: center; }}
+.avatar-big {{ font-size: 70px; }}
+.settings-grid {{
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 18px;
+}}
+input[type=text], input[type=password] {{
+    width: 100%; padding: 12px; margin: 10px 0 15px;
+    background: #101010; color: white; border: 1px solid #555;
+    border-radius: 6px;
+}}
+button {{
+    background: #e50914; color: white; border: 0;
+    border-radius: 6px; padding: 12px 18px; cursor: pointer;
+    font-weight: bold;
+}}
+button:hover {{ background: #b20710; }}
+.avatar-options {{ display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0 18px; }}
+.avatar-choice {{ cursor: pointer; font-size: 28px; }}
+.avatar-choice input {{ accent-color: #e50914; }}
+.message {{ background: #17351f; color: #b9f6c5; padding: 12px; border-radius: 6px; }}
+a {{ color: white; text-decoration: none; }}
+.actions {{ display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }}
+.home-link {{ background: #333; padding: 12px 18px; border-radius: 6px; }}
+</style>
+</head>
+<body>
+<main class="account">
+    <h1>MUCYO MOVIES</h1>
+    <p class="subtitle">Manage your personal account</p>
+    {f'<p class="message">{safe_message}</p>' if safe_message else ''}
+    <section class="profile-card">
+        <div class="avatar-big">{avatar}</div>
+        <h2>{profile_name}</h2>
+        <p>Username: {safe_username}</p>
+    </section>
+    <div class="settings-grid">
+        <section class="settings-card">
+            <h2>Change profile details</h2>
+            <form method="POST" action="/account/update-profile">
+                <label for="profile_name">Profile name</label>
+                <input id="profile_name" type="text" name="profile_name"
+                       value="{profile_name}" maxlength="40" required>
+                <p>Choose your avatar</p>
+                <div class="avatar-options">{avatar_choices}</div>
+                <button type="submit">SAVE PROFILE</button>
+            </form>
+        </section>
+        <section class="settings-card">
+            <h2>Change password</h2>
+            <form method="POST" action="/account/change-password">
+                <label for="current_password">Current password</label>
+                <input id="current_password" type="password" name="current_password"
+                       autocomplete="current-password" required>
+                <label for="new_password">New password (at least 8 characters)</label>
+                <input id="new_password" type="password" name="new_password"
+                       autocomplete="new-password" minlength="8" required>
+                <label for="confirm_password">Confirm new password</label>
+                <input id="confirm_password" type="password" name="confirm_password"
+                       autocomplete="new-password" minlength="8" required>
+                <button type="submit">UPDATE PASSWORD</button>
+            </form>
+        </section>
+    </div>
+    <div class="actions">
+        <a class="home-link" href="/">HOME</a>
+        <a href="/logout"><button type="button">LOG OUT</button></a>
+    </div>
+</main>
+</body>
+</html>
+"""
+        self.send_response(200)
+        self.send_header("Content-type", "text/html; charset=utf-8")
+        self.end_headers()
+        self.wfile.write(page.encode("utf-8"))
 
     def logout_page(self):
         self.send_response(303)
@@ -1344,26 +2089,250 @@ c
         self.send_header("Location", "/")
         self.end_headers()
 
-    def do_POST(self):
-        if self.path == "/login":
-            length = int(self.headers.get("Content-Length", 0))
-            data = self.rfile.read(length).decode()
-            from urllib.parse import parse_qs
-            form = parse_qs(data)
 
-            username = form.get("username", [""])[0]
+    def do_POST(self):
+        from urllib.parse import parse_qs
+
+        length = int(self.headers.get("Content-Length", 0))
+        data = self.rfile.read(length).decode()
+        form = parse_qs(data)
+        if self.path == "/watchlist/add":
+            cookie = self.headers.get("Cookie", "")
+            token = ""
+
+            for item in cookie.split(";"):
+                if item.strip().startswith("session="):
+                    token = item.strip().split("=", 1)[1]
+
+            if token not in sessions:
+                self.send_error(401, "Please log in first.")
+                return
+
+            username = sessions[token]
+            movie_title = form.get("movie_title", [""])[0].strip()
+
+            if not movie_title or len(movie_title) > 200:
+                self.send_error(400, "Invalid movie title.")
+                return
+
+            connection = get_database()
+            cursor = connection.cursor()
+
+            cursor.execute(
+                "INSERT OR IGNORE INTO watchlist (username, movie_title) VALUES (?, ?)",
+                (username, movie_title)
+            )
+
+            connection.commit()
+            connection.close()
+
+            self.send_response(303)
+            self.send_header("Location", "/watchlist")
+            self.end_headers()
+            return
+
+        if self.path == "/watchlist/remove":
+            cookie = self.headers.get("Cookie", "")
+            token = ""
+
+            for item in cookie.split(";"):
+                if item.strip().startswith("session="):
+                    token = item.strip().split("=", 1)[1]
+
+            if token not in sessions:
+                self.send_error(401, "Please log in first.")
+                return
+
+            username = sessions[token]
+            movie_title = form.get("movie_title", [""])[0].strip()
+
+            connection = get_database()
+            cursor = connection.cursor()
+
+            cursor.execute(
+                "DELETE FROM watchlist WHERE username = ? AND movie_title = ?",
+                (username, movie_title)
+            )
+
+            connection.commit()
+            connection.close()
+
+            self.send_response(303)
+            self.send_header("Location", "/watchlist")
+            self.end_headers()
+            return
+        if self.path == "/register":
+            profile_name = form.get("profile_name", [""])[0].strip()
+            avatar = form.get("avatar", ["🎬"])[0]
+            username = form.get("new_username", [""])[0].strip()
+            password = form.get("new_password", [""])[0]
+
+            if not profile_name or not username or len(password) < 8:
+                self.send_error(400, "Complete all fields. Password must be at least 8 characters.")
+                return
+
+            salt = secrets.token_hex(16)
+            password_hash = hashlib.pbkdf2_hmac(
+                "sha256", password.encode(), salt.encode(), 200000
+            ).hex()
+
+            connection = get_database()
+            cursor = connection.cursor()
+
+            avatar = form.get("avatar", ["🎬"])[0]
+
+            try:
+                cursor.execute(
+                    "INSERT INTO users (profile_name, username, password_hash, salt, avatar) VALUES (?, ?, ?, ?, ?)",
+                    (profile_name, username, password_hash, salt, avatar)
+                )
+                connection.commit()
+            except sqlite3.IntegrityError:
+                connection.close()
+                self.send_error(409, "Username already exists.")
+                return
+            connection.close()
+            self.send_response(303)
+            self.send_header("Location", "/profiles")
+            self.end_headers()
+            return
+
+        if self.path == "/login":
+            username = form.get("username", [""])[0].strip()
             password = form.get("password", [""])[0]
 
-            if username == "mucyo" and password == "1234":
-                token = secrets.token_urlsafe(32)
-                sessions[token] = username
+            connection = get_database()
+            cursor = connection.cursor()
+            cursor.execute(
+                "SELECT profile_name, password_hash, salt FROM users WHERE username = ?",
+                (username,)
+            )
+            user = cursor.fetchone()
+            connection.close()
 
+            # Keep the original account working once.
+            if user is None and username == "mucyo" and password == "1234":
+                salt = secrets.token_hex(16)
+                password_hash = hashlib.pbkdf2_hmac(
+                    "sha256", password.encode(), salt.encode(), 200000
+                ).hex()
+
+                connection = get_database()
+                cursor = connection.cursor()
+                cursor.execute(
+                    "INSERT OR IGNORE INTO users (profile_name, username, password_hash, salt) VALUES (?, ?, ?, ?)",
+                    ("Mucyo", username, password_hash, salt)
+                )
+                connection.commit()
+                connection.close()
+
+                user = ("Mucyo", password_hash, salt)
+
+            if user:
+                expected_hash = hashlib.pbkdf2_hmac(
+                    "sha256", password.encode(), user[2].encode(), 200000
+                ).hex()
+
+                if secrets.compare_digest(expected_hash, user[1]):
+                    token = secrets.token_urlsafe(32)
+                    sessions[token] = username
+
+                    self.send_response(303)
+                    self.send_header(
+                        "Set-Cookie",
+                        f"session={token}; HttpOnly; SameSite=Strict; Path=/"
+                    )
+                    self.send_header("Location", "/")
+                    self.end_headers()
+                    return
+
+            self.send_error(401, "Wrong username or password.")
+            return
+
+        # Account settings require an active login session.
+        cookie = self.headers.get("Cookie", "")
+        token = ""
+        for item in cookie.split(";"):
+            if item.strip().startswith("session="):
+                token = item.strip().split("=", 1)[1]
+
+        username = sessions.get(token)
+        if self.path in ("/account/update-profile", "/account/change-password"):
+            if not username:
+                self.send_error(401, "Please log in first.")
+                return
+
+            connection = get_database()
+            cursor = connection.cursor()
+
+            if self.path == "/account/update-profile":
+                profile_name = form.get("profile_name", [""])[0].strip()
+                avatar = form.get("avatar", ["🎬"])[0]
+                allowed_avatars = {"🎬", "🦁", "🐼", "🚀", "🦊", "⭐"}
+
+                if not profile_name or len(profile_name) > 40 or avatar not in allowed_avatars:
+                    connection.close()
+                    self.send_error(400, "Enter a profile name and choose a valid avatar.")
+                    return
+
+                cursor.execute(
+                    "UPDATE users SET profile_name = ?, avatar = ? WHERE username = ?",
+                    (profile_name, avatar, username)
+                )
+                connection.commit()
+                connection.close()
                 self.send_response(303)
-                self.send_header("Set-Cookie", f"session={token}; HttpOnly; SameSite=Strict; Path=/")
-                self.send_header("Location", "/")
+                self.send_header("Location", "/profiles?updated=profile")
                 self.end_headers()
-            else:
-                               self.send_error(401, "Wrong username or password")
+                return
+
+            if self.path == "/account/change-password":
+                current_password = form.get("current_password", [""])[0]
+                new_password = form.get("new_password", [""])[0]
+                confirm_password = form.get("confirm_password", [""])[0]
+
+                cursor.execute(
+                    "SELECT password_hash, salt FROM users WHERE username = ?",
+                    (username,)
+                )
+                credentials = cursor.fetchone()
+
+                if not credentials:
+                    connection.close()
+                    self.send_error(404, "Account not found.")
+                    return
+
+                current_hash = hashlib.pbkdf2_hmac(
+                    "sha256", current_password.encode(),
+                    credentials[1].encode(), 200000
+                ).hex()
+
+                if not secrets.compare_digest(current_hash, credentials[0]):
+                    connection.close()
+                    self.send_error(403, "Current password is incorrect.")
+                    return
+
+                if len(new_password) < 8 or new_password != confirm_password:
+                    connection.close()
+                    self.send_error(400, "New passwords must match and contain at least 8 characters.")
+                    return
+
+                new_salt = secrets.token_hex(16)
+                new_hash = hashlib.pbkdf2_hmac(
+                    "sha256", new_password.encode(), new_salt.encode(), 200000
+                ).hex()
+                cursor.execute(
+                    "UPDATE users SET password_hash = ?, salt = ? WHERE username = ?",
+                    (new_hash, new_salt, username)
+                )
+                connection.commit()
+                connection.close()
+                self.send_response(303)
+                self.send_header("Location", "/profiles?updated=password")
+                self.end_headers()
+                return
+
+        self.send_error(404, "Page not found.")
 
     def do_GET(self):
         cookie = self.headers.get("Cookie", "")
@@ -1372,10 +2341,92 @@ c
         for item in cookie.split(";"):
             if item.strip().startswith("session="):
                 token = item.strip().split("=", 1)[1]
+        if self.path == "/watchlist":
+            if token not in sessions:
+                self.login_page()
+                return
 
-        if token not in sessions:
-            self.login_page()
+            username = sessions[token]
+            connection = get_database()
+            cursor = connection.cursor()
+
+            cursor.execute(
+                "SELECT movie_title FROM watchlist WHERE username = ?",
+                (username,)
+            )
+            movies = cursor.fetchall()
+            connection.close()
+
+            watchlist_html = """
+            <html>
+            <head>
+                <title>My Watchlist - MUCYO MOVIES</title>
+                <style>
+                    body {
+                        background: #080808;
+                        color: white;
+                        font-family: Arial;
+                        padding: 30px;
+                    }
+                    h1 { color: #e50914; }
+                    a { color: white; }
+                    .movie {
+                        background: #222;
+                        padding: 15px;
+                        margin: 12px 0;
+                        border-radius: 8px;
+                    }
+                </style>
+            </head>
+            <body>
+                <h1>MY WATCHLIST</h1>
+                <a href="/">HOME</a>
+            """
+
+            from html import escape
+
+            for movie in movies:
+                movie_title = escape(movie[0])
+                watchlist_html += f"""
+                    <div class="movie">
+                        <h3>{movie_title}</h3>
+                        <form method="POST" action="/watchlist/remove">
+                            <input type="hidden" name="movie_title"
+                                   value="{movie_title}">
+                            <button type="submit">REMOVE</button>
+                        </form>
+                    </div>
+                """
+
+            watchlist_html += """
+            </body>
+            </html>
+            """
+
+            self.send_response(200)
+            self.send_header(
+                "Content-Type", "text/html; charset=utf-8"
+            )
+            self.end_headers()
+            self.wfile.write(watchlist_html.encode())
             return
+        if self.path == "/logout":
+            self.logout_page()
+            return
+
+        if self.path.startswith("/profiles"):
+            if token not in sessions:
+                self.login_page()
+            else:
+                from urllib.parse import urlparse, parse_qs
+                query = parse_qs(urlparse(self.path).query)
+                message = ""
+                if query.get("updated") == ["profile"]:
+                    message = "Your profile details have been updated."
+                elif query.get("updated") == ["password"]:
+                    message = "Your password has been changed."
+                self.account_page(token, message)
+            return            
         if self.path.startswith("/posters/"):
             filename = os.path.basename(self.path)
             filepath = os.path.join(
@@ -1400,7 +2451,7 @@ c
             filepath = os.path.join(
                 os.path.dirname(__file__), "videos", filename
             )
-
+            print("VIDEO PATH:", filepath)
             if not os.path.isfile(filepath):
                 self.send_error(404, "Video not found")
                 return
@@ -1441,7 +2492,7 @@ c
 
         
         self.send_response(200)
-        self.send_header("Content-type", "text/html")
+        self.send_header("Content-type", "text/html; charset=utf-8")
         self.end_headers()
         self.wfile.write(html.encode())
 
