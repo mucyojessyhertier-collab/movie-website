@@ -801,6 +801,15 @@ footer {
     CINEMA MODE
 </button>
 <div class="cinema-player" id="cinemaPlayer">
+<iframe
+    id="youtubeTrailerPlayer"
+    width="100%"
+    height="500"
+    style="display:none; border:0;"
+    referrerpolicy="strict-origin-when-cross-origin"
+    allow="autoplay; encrypted-media; picture-in-picture"
+    allowfullscreen>
+</iframe>
 
     <video id="videoPlayer" width="100%">
         <source id="videoSource" src="" type="video/mp4">
