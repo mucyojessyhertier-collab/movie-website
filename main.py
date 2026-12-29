@@ -290,9 +290,34 @@ def migrate_local_to_cloud(path, include_accounts=False):
     return len(movies), len(accounts), len(watchlist)
 
 
+# Existing open demo/sample links from the user's catalog. No media is downloaded
+# by this application to check them. Extra local video files are opt-in.
+EXISTING_DEMO_LINKS = frozenset(row[5] for row in DEFAULT_MOVIES[:3])
+try:
+    authorized_raw = json.loads(os.environ.get("MUCYO_AUTHORIZED_VIDEO_TITLES", "[]"))
+    AUTHORIZED_LOCAL_VIDEO_TITLES = frozenset(title for title in authorized_raw if isinstance(title, str)) if isinstance(authorized_raw, list) else frozenset()
+except (ValueError, TypeError):
+    AUTHORIZED_LOCAL_VIDEO_TITLES = frozenset()
+
+
+def video_is_available(movie):
+    video = movie.get("video", "")
+    if video and video in EXISTING_DEMO_LINKS:
+        return True  # Existing sample link; remote availability is not guaranteed.
+    if movie.get("title") not in AUTHORIZED_LOCAL_VIDEO_TITLES:
+        return False
+    if not re.fullmatch(r"/videos/[A-Za-z0-9_.-]+\.mp4", video, re.I):
+        return False
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "videos", os.path.basename(video))
+    return os.path.isfile(path)
+
+
 def homepage_html():
     # Prevent imported data from terminating the script element.
-    payload = json.dumps(get_catalog(), ensure_ascii=True).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+    catalog = get_catalog()
+    for movie in catalog:
+        movie["video_available"] = video_is_available(movie)
+    payload = json.dumps(catalog, ensure_ascii=True).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
     return html.replace("__MUCYO_CATALOG_JSON__", payload, 1)
 
 
@@ -499,6 +524,34 @@ h2 {
 }
 .trending-card strong { font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
 .trending-card small { color: #a7b9d2; font-size: 12px; margin-top: auto; }
+.resume-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: linear-gradient(145deg,#172b49,#071326);
+    border: 1px solid rgba(77,166,255,.28);
+    border-radius: 12px;
+    padding: 9px;
+    min-width: 0;
+    scroll-snap-align: start;
+}
+.resume-card img {
+    width: 100%;
+    aspect-ratio: 2/3;
+    object-fit: cover;
+    border-radius: 7px;
+    background: #0a1423;
+}
+.resume-card strong { color: #eef4fc; font-size: 15px; line-height:1.35; overflow-wrap:anywhere; }
+.resume-card small { color: #a7b9d2; font-size: 12px; }
+.resume-card progress { width:100%; height:6px; accent-color:#62b1ff; border-radius:6px; }
+.resume-card .resume-action { width:100%; padding:10px 6px; margin-top:auto; }
+.resume-card .resume-remove { background:transparent; color:#b9c9de; padding:5px; font-size:12px; }
+.resume-card .resume-remove:hover { background:#283b53; }
+#detailsVideo[hidden] { display:none; }
+#detailsVideo { margin: 8px 0 0 8px; background:#284c76; }
+#videoStatus { color:#c8d8ef; margin:10px 5%; }
+
 @media(max-width:600px) {
     .trending-rail { grid-auto-columns: minmax(125px, 44vw); gap: 12px; }
     .trending-heading h2 { font-size: 21px; }
@@ -1086,6 +1139,14 @@ footer {
     <h2>❤️ MY WATCHLIST</h2>
     <div class="movies" id="watchlistMovies"></div>
 </section>
+<section class="trending-section" id="continueWatching" aria-labelledby="continueHeading">
+    <div class="trending-heading">
+        <h2 id="continueHeading">Continue Watching</h2>
+        <span class="trending-period">Saved on this browser</span>
+    </div>
+    <p class="trending-empty" id="continueEmpty">Play an available video to continue here. Trailers are not included.</p>
+    <div class="trending-rail" id="continueRail" aria-label="Resume videos"></div>
+</section>
 <section class="trending-section" id="trendingMovies" aria-labelledby="trendingHeading">
     <div class="trending-heading">
         <h2 id="trendingHeading">Trending Movies</h2>
@@ -1124,13 +1185,15 @@ footer {
             </div>
 
             <button id="detailsWatch" class="watch-button">
-                ▶ WATCH NOW
+                ▶ WATCH TRAILER
             </button>
+            <button id="detailsVideo" class="watch-button" hidden>▶ PLAY VIDEO</button>
         </div>
     </div>
 
     <div class="player-section" id="player">
         <h2>NOW PLAYING</h2>
+<p id="videoStatus" role="status" hidden></p>
 <button id="trailerButton" class="watch-button">WATCH TRAILER</button>
 <div id="trailerContainer" style="display:none; margin:20px 0;">
     <iframe
@@ -1159,7 +1222,7 @@ footer {
     allowfullscreen>
 </iframe>
 
-    <video id="videoPlayer" width="100%">
+    <video id="videoPlayer" width="100%" playsinline preload="metadata">
         <source id="videoSource" src="" type="video/mp4">
         Your browser does not support HTML5 video.
     </video>
@@ -1255,7 +1318,7 @@ function togglePlay() {
     const button = document.getElementById("playButton");
 
     if (player.paused) {
-        player.play();
+        player.play().catch(() => showVideoStatus("This video is not ready to play."));
         button.textContent = "⏸";
     } else {
         player.pause();
@@ -1335,15 +1398,6 @@ function filterCategory(category) {
 
         movie.style.display = matchesCategory ? "block" : "none";
     });
-function playMovie(videoUrl) {
-    const player = document.getElementById("videoPlayer");
-    const source = document.getElementById("videoSource");
-
-    source.src = videoUrl;
-    player.load();
-    player.play();
-    player.scrollIntoView({ behavior: "smooth" });
-}
 }
 function searchMovies() {
     let value = document.getElementById("search").value.toLowerCase();
@@ -1361,7 +1415,8 @@ function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
 function watchLabel(title, video) {
-    return catalogByTitle.get(title)?.trailer ? "WATCH TRAILER" : video ? "WATCH NOW" : "MORE INFO";
+    const movie = catalogByTitle.get(title);
+    return movie?.trailer ? "WATCH TRAILER" : movie?.video_available ? "PLAY VIDEO" : "MORE INFO";
 }
 let watchlist = JSON.parse(
     localStorage.getItem("mucyoWatchlist") || "[]"
@@ -1514,6 +1569,215 @@ async function recordTrailerLaunch(title) {
 
 renderTrending();
 
+const resumeStorageKey = "mucyoContinueWatchingV1";
+let resumeHistory = {};
+try {
+    const parsed = JSON.parse(localStorage.getItem(resumeStorageKey) || "{}");
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) resumeHistory = parsed;
+} catch (_) {}
+let activeVideoMovie = null;
+let videoLoadToken = 0;
+let lastResumeSave = 0;
+
+function persistResumeHistory() {
+    try { localStorage.setItem(resumeStorageKey, JSON.stringify(resumeHistory)); } catch (_) {}
+}
+function resumeEntry(movie) {
+    if (!movie?.video_available) return null;
+    const entry = resumeHistory[String(movie.id)];
+    if (!entry || entry.video !== movie.video || !Number.isFinite(entry.seconds) || !Number.isFinite(entry.duration) ||
+        !Number.isFinite(entry.updated) || entry.seconds < 1 || entry.seconds >= entry.duration - 0.25) return null;
+    return entry;
+}
+function displayClock(seconds) {
+    const n = Math.max(0, Math.floor(seconds));
+    return Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0");
+}
+function clearLegacyProgress(movie) {
+    try {
+        localStorage.removeItem("progress_" + movie.video);
+        localStorage.removeItem("progress_" + new URL(movie.video, document.baseURI).href);
+    } catch (_) {}
+}
+function removeResume(movie) {
+    delete resumeHistory[String(movie.id)];
+    clearLegacyProgress(movie);
+    persistResumeHistory();
+}
+function getOldProgress(movie) {
+    try {
+        const direct = localStorage.getItem("progress_" + movie.video);
+        const absolute = localStorage.getItem("progress_" + new URL(movie.video, document.baseURI).href);
+        const value = Number(direct ?? absolute);
+        return Number.isFinite(value) ? value : 0;
+    } catch (_) { return 0; }
+}
+function saveActiveVideoProgress(force=false) {
+    const movie = activeVideoMovie;
+    if (!movie) return;
+    const now = Date.now();
+    if (!force && now - lastResumeSave < 5000) return;
+    const duration = player.duration;
+    const seconds = player.currentTime;
+    if (!Number.isFinite(duration) || duration <= 0 || !Number.isFinite(seconds) || seconds < 0) return;
+    if (player.ended || seconds >= duration - 0.25) {
+        removeResume(movie);
+    } else if (seconds >= 1) {
+        resumeHistory[String(movie.id)] = {video: movie.video, seconds, duration, updated: now};
+        // Keep just the 50 most recent entries on this browser.
+        const keys = Object.keys(resumeHistory).sort((a,b) => (resumeHistory[b]?.updated || 0) - (resumeHistory[a]?.updated || 0));
+        keys.slice(50).forEach(key => delete resumeHistory[key]);
+        persistResumeHistory();
+    }
+    lastResumeSave = now;
+    renderContinueWatching();
+}
+function createResumePoster(movie) {
+    const poster = document.createElement("img");
+    poster.alt = movie.title + " poster";
+    poster.loading = "lazy";
+    const mainPoster = moviePosters.get(movie.title);
+    if (mainPoster) {
+        const refresh = () => { if (mainPoster.getAttribute("src")) poster.src = mainPoster.src; };
+        refresh();
+        mainPoster.addEventListener("load", refresh, {once:true});
+    }
+    return poster;
+}
+function renderContinueWatching() {
+    const rail = document.getElementById("continueRail");
+    const empty = document.getElementById("continueEmpty");
+    rail.innerHTML = "";
+    const resumable = catalog.map(movie => [movie, resumeEntry(movie)]).filter(pair => pair[1])
+        .sort((a,b) => b[1].updated - a[1].updated).slice(0,10);
+    empty.hidden = resumable.length > 0;
+    rail.hidden = resumable.length === 0;
+    for (const [movie, entry] of resumable) {
+        const card = document.createElement("article");
+        card.className = "resume-card";
+        const title = document.createElement("strong");
+        title.textContent = movie.title;
+        const progress = document.createElement("progress");
+        progress.max = entry.duration;
+        progress.value = entry.seconds;
+        progress.setAttribute("aria-label", movie.title + " viewing progress");
+        const time = document.createElement("small");
+        time.textContent = displayClock(entry.seconds) + " watched · " + displayClock(entry.duration - entry.seconds) + " left";
+        const resume = document.createElement("button");
+        resume.type = "button";
+        resume.className = "resume-action";
+        resume.textContent = "▶ RESUME";
+        resume.addEventListener("click", () => {
+            openMovieDetails(movie.title, movie.video, movie.genre);
+            startDirectPlayback(movie);
+        });
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "resume-remove";
+        remove.textContent = "Remove";
+        remove.addEventListener("click", () => {
+            removeResume(movie);
+            renderContinueWatching();
+        });
+        card.appendChild(createResumePoster(movie));
+        card.appendChild(title);
+        card.appendChild(progress);
+        card.appendChild(time);
+        card.appendChild(resume);
+        card.appendChild(remove);
+        rail.appendChild(card);
+    }
+}
+function showVideoStatus(message) {
+    const status = document.getElementById("videoStatus");
+    status.textContent = message;
+    status.hidden = !message;
+}
+function stopTrailers() {
+    for (const id of ["youtubeTrailerPlayer","trailerFrame"]) {
+        document.getElementById(id).removeAttribute("src");
+    }
+    document.getElementById("youtubeTrailerPlayer").style.display = "none";
+    document.getElementById("trailerContainer").style.display = "none";
+}
+function stopDirectPlayback() {
+    saveActiveVideoProgress(true);
+    activeVideoMovie = null;
+    videoLoadToken++;
+    player.onloadedmetadata = null;
+    player.pause();
+    document.getElementById("videoSource").removeAttribute("src");
+    player.removeAttribute("src");
+    player.load();
+    player.style.display = "none";
+    const controls = document.querySelector(".player-controls");
+    if (controls) controls.style.display = "none";
+}
+function startDirectPlayback(movie) {
+    if (!movie?.video_available) {
+        showVideoStatus("This video is not currently available.");
+        return;
+    }
+    stopDirectPlayback();
+    stopTrailers();
+    showVideoStatus("");
+    player.style.display = "block";
+    const controls = document.querySelector(".player-controls");
+    if (controls) controls.style.display = "flex";
+    const token = ++videoLoadToken;
+    const source = document.getElementById("videoSource");
+    const saved = resumeEntry(movie)?.seconds ?? getOldProgress(movie);
+    player.onloadedmetadata = function() {
+        if (token !== videoLoadToken) return;
+        activeVideoMovie = movie;
+        lastResumeSave = 0;
+        if (Number.isFinite(saved) && saved >= 1 && saved < player.duration - 0.25) {
+            player.currentTime = saved;
+        }
+    };
+    source.src = movie.video;
+    player.load();
+    // Invoke play from the user click, then restore on loadedmetadata.
+    player.play().catch(error => {
+        if (token === videoLoadToken && error.name !== "AbortError") {
+            showVideoStatus("Press the play button to start the video.");
+        }
+    });
+    player.scrollIntoView({behavior:"smooth"});
+}
+function startTrailerPlayback(movie) {
+    if (!movie?.trailer) return;
+    stopDirectPlayback();
+    stopTrailers();
+    showVideoStatus("");
+    const trailer = document.getElementById("youtubeTrailerPlayer");
+    trailer.style.display = "block";
+    trailer.src = "https://www.youtube-nocookie.com/embed/" + movie.trailer + "?autoplay=1&rel=0";
+    trailer.scrollIntoView({behavior:"smooth"});
+    recordTrailerLaunch(movie.title);
+}
+player.addEventListener("timeupdate", () => saveActiveVideoProgress());
+player.addEventListener("pause", () => saveActiveVideoProgress(true));
+player.addEventListener("seeked", () => saveActiveVideoProgress(true));
+player.addEventListener("ended", () => {
+    if (activeVideoMovie) {
+        removeResume(activeVideoMovie);
+        activeVideoMovie = null;
+        renderContinueWatching();
+    }
+});
+player.addEventListener("error", () => {
+    if (document.getElementById("videoSource").getAttribute("src")) {
+        showVideoStatus("This video could not be loaded. Please try again or choose a trailer.");
+    }
+});
+window.addEventListener("pagehide", () => saveActiveVideoProgress(true));
+document.addEventListener("visibilitychange", () => {
+    if (document.hidden) saveActiveVideoProgress(true);
+});
+renderContinueWatching();
+
+
 function renderWatchlist() {
     const container = document.getElementById("watchlistMovies");
     container.innerHTML = "";
@@ -1557,11 +1821,9 @@ renderWatchlist();
 
 function openMovieDetails(title, videoUrl, genre) {
     const popup = document.getElementById("movieDetails");
-    document.getElementById("videoPlayer").pause();
-    document.getElementById("youtubeTrailerPlayer").removeAttribute("src");
-    document.getElementById("youtubeTrailerPlayer").style.display = "none";
-    document.getElementById("trailerFrame").removeAttribute("src");
-    document.getElementById("trailerContainer").style.display = "none";
+    stopDirectPlayback();
+    stopTrailers();
+    showVideoStatus("");
     const info = catalogByTitle.get(title) || {};
 
     document.getElementById("detailsTitle").textContent = title;
@@ -1593,62 +1855,21 @@ function openMovieDetails(title, videoUrl, genre) {
         info.quality || "Not specified";
 
 const detailsWatch = document.getElementById("detailsWatch");
-detailsWatch.textContent = "▶ " + (catalogByTitle.get(title)?.trailer ? "WATCH TRAILER" : "WATCH NOW");
-detailsWatch.disabled = !catalogByTitle.get(title)?.trailer && !videoUrl;
-if (detailsWatch.disabled) detailsWatch.textContent = "VIDEO NOT AVAILABLE";
+const detailsVideo = document.getElementById("detailsVideo");
+const hasTrailer = Boolean(info.trailer);
+const hasVideo = Boolean(info.video_available);
+const resumeLabel = resumeEntry(info) ? "▶ RESUME VIDEO" : "▶ PLAY VIDEO";
+detailsWatch.textContent = hasTrailer ? "▶ WATCH TRAILER" : hasVideo ? resumeLabel : "VIDEO NOT AVAILABLE";
+detailsWatch.disabled = !hasTrailer && !hasVideo;
+detailsVideo.hidden = !(hasTrailer && hasVideo);
+detailsVideo.textContent = resumeLabel;
+detailsVideo.onclick = () => startDirectPlayback(info);
 detailsWatch.onclick = function() {
-    const player = document.getElementById("videoPlayer");
-    const source = document.getElementById("videoSource");
-    const trailerPlayer = document.getElementById("youtubeTrailerPlayer");
-    const controls = document.querySelector(".player-controls");
-
-    const trailerId = catalogByTitle.get(title)?.trailer;
-
-    if (trailerId) {
-        player.pause();
-        player.style.display = "none";
-
-        if (controls) controls.style.display = "none";
-
-        trailerPlayer.style.display = "block";
-        trailerPlayer.src =
-            "https://www.youtube-nocookie.com/embed/" +
-            trailerId +
-            "?autoplay=1&rel=0";
-
-        trailerPlayer.scrollIntoView({ behavior: "smooth" });
-        recordTrailerLaunch(title);
-        return;
+    if (hasTrailer) {
+        startTrailerPlayback(info);
+    } else if (hasVideo) {
+        startDirectPlayback(info);
     }
-
-    trailerPlayer.src = "";
-    trailerPlayer.style.display = "none";
-
-    player.style.display = "block";
-    if (controls) controls.style.display = "flex";
-
-    if (!videoUrl) return;
-    source.src = videoUrl;
-    player.load();
-
-    player.onloadedmetadata = function() {
-        const savedTime = localStorage.getItem("progress_" + videoUrl);
-        const duration = player.duration;
-        const saved = Number(savedTime);
-
-        if (
-            savedTime !== null &&
-            Number.isFinite(saved) &&
-            saved > 0 &&
-            saved < duration
-        ) {
-            player.currentTime = saved;
-        }
-
-        player.play();
-    };
-
-    player.scrollIntoView({ behavior: "smooth" });
 };
 const similarContainer = document.getElementById("similarMovies");
 similarContainer.innerHTML = "";
@@ -1687,51 +1908,12 @@ recommendations.forEach(movie => {
     popup.style.display = "block";
 }
 function closeMovieDetails() {
+    stopDirectPlayback();
+    stopTrailers();
+    showVideoStatus("");
     document.getElementById("movieDetails").style.display = "none";
-    document.getElementById("videoPlayer").pause();
-    for (const id of ["youtubeTrailerPlayer", "trailerFrame"]) {
-        const frame = document.getElementById(id);
-        frame.removeAttribute("src");
-    }
-    document.getElementById("youtubeTrailerPlayer").style.display = "none";
-    document.getElementById("trailerContainer").style.display = "none";
+    renderContinueWatching();
 }
-function playMovie(videoUrl) {
-    const player = document.getElementById("videoPlayer");
-    const source = document.getElementById("videoSource");
-
-    source.src = videoUrl;
-    player.load();
-
-    const savedTime = localStorage.getItem("progress_" + videoUrl);
-
-    if (savedTime) {
-        player.addEventListener("loadedmetadata", function restore() {
-            player.currentTime = Number(savedTime);
-            player.removeEventListener("loadedmetadata", restore);
-        });
-    }
-
-    player.play();
-    player.scrollIntoView({ behavior: "smooth" });
-}
-const progressPlayer = document.getElementById("videoPlayer");
-
-progressPlayer.addEventListener("timeupdate", function() {
-    const videoUrl = document.getElementById("videoSource").src;
-
-    if (videoUrl && Number.isFinite(progressPlayer.duration)) {
-        localStorage.setItem(
-            "progress_" + videoUrl,
-            String(progressPlayer.currentTime)
-        );
-    }
-});
-
-progressPlayer.addEventListener("ended", function() {
-    const videoUrl = document.getElementById("videoSource").src;
-    localStorage.removeItem("progress_" + videoUrl);
-});
 const dailyFeaturedMovies = catalog.filter(movie => movie.featured_rank > 0)
     .sort((a,b) => a.featured_rank - b.featured_rank)
     .map(movie => ({title: movie.title, description: movie.summary, genre: movie.genre, video: movie.video, poster: movie.poster}));
@@ -1804,25 +1986,13 @@ setInterval(() => {
 }, 8000);
 
 trailerButton.addEventListener("click", function() {
-    const title = document.querySelector("#movieDetails h1")
-        .textContent.trim();
-
-    const videoId = catalogByTitle.get(title)?.trailer;
-
-    if (!videoId) {
+    const title = document.getElementById("detailsTitle").textContent.trim();
+    const movie = catalogByTitle.get(title);
+    if (!movie?.trailer) {
         alert("A trailer has not been added for " + title + " yet.");
         return;
     }
-
-    trailerFrame.src =
-        "https://www.youtube-nocookie.com/embed/" + videoId;
-
-    trailerContainer.style.display = "block";
-    recordTrailerLaunch(title);
-
-    trailerContainer.scrollIntoView({
-        behavior: "smooth"
-    });
+    startTrailerPlayback(movie);
 });
 const cinemaButton = document.getElementById("cinemaButton");
 const cinemaContainer = document.getElementById("cinemaPlayer");
@@ -2999,7 +3169,12 @@ a {{ color: white; text-decoration: none; }}
             return
 
         if self.path.startswith("/videos/"):
-            filename = os.path.basename(self.path)
+            requested_path = urlparse(self.path).path
+            # Match an explicitly authorized catalog video, not arbitrary files.
+            if not any(movie["video"] == requested_path and video_is_available(movie) for movie in get_catalog()):
+                self.send_error(404, "Video not available")
+                return
+            filename = os.path.basename(requested_path)
             filepath = os.path.join(
                 os.path.dirname(__file__), "videos", filename
             )
