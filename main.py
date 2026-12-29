@@ -3,7 +3,7 @@
 from http.server import HTTPServer, BaseHTTPRequestHandler
 import os
 import sys
-from urllib.parse import urlparse, unquote
+from urllib.parse import urlparse, unquote, quote
 import hashlib
 import base64
 import secrets
@@ -120,6 +120,11 @@ FAVICON_ICO = base64.b64decode(
 )
 
 sessions = {}
+watchlist_removals = {}
+ACCOUNT_AVATARS = {
+    "🎬": "Cinema", "🦁": "Lion", "🐼": "Panda", "🚀": "Rocket",
+    "🦊": "Fox", "⭐": "Star", "🍿": "Popcorn"
+}
 SQLITE_PATH = os.environ.get("MUCYO_DB_PATH", os.path.join(os.path.dirname(os.path.abspath(__file__)), "mucyo_users.db"))
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 MIGRATION_MODE = "--migrate" in sys.argv[1:]
@@ -2628,6 +2633,13 @@ trailerButton.addEventListener("click", function() {
     }
     startTrailerPlayback(movie);
 });
+// Deep-link to the existing details screen when opening a saved movie.
+const linkedTitle = new URLSearchParams(window.location.search).get("movie");
+if (linkedTitle && catalogByTitle.has(linkedTitle)) {
+    const linkedMovie = catalogByTitle.get(linkedTitle);
+    openMovieDetails(linkedMovie.title, linkedMovie.video, linkedMovie.genre);
+}
+
 </script>
 
 </body>
@@ -2858,21 +2870,6 @@ class Website(BaseHTTPRequestHandler):
 
 
     def login_page(self):
-        connection = get_database()
-        cursor = connection.cursor()
-        cursor.execute("SELECT profile_name, username, avatar FROM users")
-        profiles = cursor.fetchall()
-        connection.close()
-        from html import escape
-
-        profile_options = ""
-
-        for profile_name, username, avatar in profiles:
-            profile_options += (
-                f'<option value="{escape(username, quote=True)}">'
-                f'{escape(avatar)} {escape(profile_name)}</option>'
-            )
-
         html = """        <html>
         <head>
             <title>MUCYO MOVIES - Login</title>
@@ -3226,15 +3223,10 @@ c
         <body>
 <div class="login">
     <h1>MUCYO MOVIES</h1>
-    <h3>Choose your profile</h3>
-
+    <h3>Sign in to your account</h3>
     <form method="POST" action="/login">
-        <select name="username" required>
-            <option value="">Select your profile</option>
-            PROFILE_OPTIONS
-        </select>
-
-        <input name="password" type="password"
+        <input name="username" type="text" placeholder="Your username" autocomplete="username" required>
+        <input name="password" type="password" autocomplete="current-password"
                placeholder="Your password" required>
 
         <button type="submit">ENTER MUCYO MOVIES</button>
@@ -3253,155 +3245,344 @@ c
     <label><input type="radio" name="avatar" value="🚀"> 🚀</label>
     <label><input type="radio" name="avatar" value="🦊"> 🦊</label>
     <label><input type="radio" name="avatar" value="⭐"> ⭐</label>
+    <label><input type="radio" name="avatar" value="🍿"> 🍿</label>
 </div>
         <input name="new_username" placeholder="Choose username" required>
         <input name="new_password" type="password"
                placeholder="Choose password (8+ characters)" required>
         <button type="submit">ADD PROFILE</button>
     </form>
+    <p><a href="/" style="color:#b9cae1">Back to movies</a></p>
 </div>
         </body>
         </html>
         """
-        html = html.replace("PROFILE_OPTIONS", profile_options)
         self.send_response(200)
         self.send_header("Content-type", "text/html; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(html.encode("utf-8"))
    
-    def account_page(self, token, message=""):
+    def account_page(self, token, message="", view="profile"):
         username = sessions.get(token)
-
-        connection = get_database()
-        cursor = connection.cursor()
-        cursor.execute(
-            "SELECT profile_name, avatar FROM users WHERE username = ?",
-            (username,)
-        )
-        profile = cursor.fetchone()
-        connection.close()
-
+        if not username:
+            self.login_page()
+            return
+        with get_database() as db:
+            profile = db.execute(
+                "SELECT profile_name, avatar FROM users WHERE username = ?", (username,)
+            ).fetchone()
+            if profile:
+                count = db.execute(
+                    "SELECT COUNT(*) FROM watchlist WHERE username = ?", (username,)
+                ).fetchone()[0]
+                saved = db.execute("""
+                    SELECT w.movie_title, m.id, m.genre, m.poster
+                    FROM watchlist AS w LEFT JOIN admin_catalog AS m ON m.title = w.movie_title
+                    WHERE w.username = ? ORDER BY w.id DESC
+                """, (username,)).fetchall() if view == "watchlist" else []
         if not profile:
-            self.send_error(404, "Profile not found")
+            sessions.pop(token, None)
+            self.login_page()
             return
 
-        from html import escape
-
-        profile_name = escape(profile[0])
-        avatar = escape(profile[1] or "🎬")
-        safe_username = escape(username)
-        safe_message = escape(message)
-
-        avatars = ["🎬", "🦁", "🐼", "🚀", "🦊", "⭐"]
-        avatar_choices = ""
-        for choice in avatars:
-            checked = "checked" if choice == (profile[1] or "🎬") else ""
-            avatar_choices += (
-                f'<label class="avatar-choice">'
-                f'<input type="radio" name="avatar" value="{choice}" {checked} required>'
-                f'<span>{choice}</span></label>'
-            )
-
-        page = f"""<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
+        safe_name = html_escape(profile[0], quote=True)
+        safe_username = html_escape(username, quote=True)
+        avatar = profile[1] if profile[1] in ACCOUNT_AVATARS else "🎬"
+        safe_avatar = html_escape(avatar, quote=True)
+        avatar_label = html_escape(ACCOUNT_AVATARS[avatar])
+        profile_current = ' aria-current="page"' if view == "profile" else ""
+        watchlist_current = ' aria-current="page"' if view == "watchlist" else ""
+        count_label = f"{count} saved " + ("movie" if count == 1 else "movies")
+        notice = f'<p class="mm-notice" role="status">{html_escape(message)}</p>' if message else ""
+        title = "My Profile" if view == "profile" else "My Watchlist"
+        if view == "profile":
+            choices = []
+            for value, label in ACCOUNT_AVATARS.items():
+                checked = " checked" if value == avatar else ""
+                choices.append(
+                    f'<label class="mm-avatar-choice" title="{html_escape(label)}">'
+                    f'<input type="radio" name="avatar" value="{html_escape(value)}" aria-label="{html_escape(label)}"{checked} required>'
+                    f'<span aria-hidden="true">{html_escape(value)}</span></label>'
+                )
+            avatar_choices = "".join(choices)
+            content = f"""
+                <h1>My profile</h1>
+                {notice}
+                <section class="mm-profile-hero">
+                    <div class="mm-avatar" aria-hidden="true">{safe_avatar}</div>
+                    <div class="mm-identity"><h2>{safe_name}</h2><p>@{safe_username}</p></div>
+                    <button type="button" class="mm-primary" id="profileEditToggle" aria-expanded="false" aria-controls="profileEditForm" hidden>Edit profile</button>
+                </section>
+                <section class="mm-panel">
+                    <h2>Profile details</h2>
+                    <div class="mm-info-grid" id="profileReadOnly">
+                        <div><span class="mm-label">Profile name</span><strong>{safe_name}</strong></div>
+                        <div><span class="mm-label">Username</span><strong>{safe_username}</strong></div>
+                        <div><span class="mm-label">Profile avatar</span><strong>{safe_avatar} {avatar_label}</strong></div>
+                    </div>
+                    <form class="mm-form" id="profileEditForm" method="POST" action="/account/update-profile">
+                        <label for="profile_name">Profile name</label>
+                        <input id="profile_name" type="text" name="profile_name" value="{safe_name}" maxlength="40" required>
+                        <fieldset><legend>Choose your avatar</legend><div class="mm-avatar-options">{avatar_choices}</div></fieldset>
+                        <div class="mm-edit-actions">
+                            <button type="submit" class="mm-primary">Save profile</button>
+                            <button type="button" class="mm-secondary" id="profileCancel" hidden>Cancel</button>
+                        </div>
+                    </form>
+                </section>
+                <section class="mm-panel mm-saved-summary">
+                    <div class="mm-bookmark" aria-hidden="true">▤</div>
+                    <div><h2>My watchlist</h2><p>{count_label}</p></div>
+                    <a href="/watchlist" class="mm-secondary">View watchlist →</a>
+                </section>
+                <details class="mm-panel mm-password">
+                    <summary>Change password</summary>
+                    <form class="mm-form" method="POST" action="/account/change-password">
+                        <label for="current_password">Current password</label>
+                        <input id="current_password" type="password" name="current_password" autocomplete="current-password" required>
+                        <label for="new_password">New password (at least 8 characters)</label>
+                        <input id="new_password" type="password" name="new_password" autocomplete="new-password" minlength="8" required>
+                        <label for="confirm_password">Confirm new password</label>
+                        <input id="confirm_password" type="password" name="confirm_password" autocomplete="new-password" minlength="8" required>
+                        <div class="mm-edit-actions"><button class="mm-primary" type="submit">Update password</button></div>
+                    </form>
+                </details>
+            """
+            script = """
+                <script>
+                (function () {
+                    const edit = document.getElementById("profileEditToggle");
+                    const form = document.getElementById("profileEditForm");
+                    const readonly = document.getElementById("profileReadOnly");
+                    const cancel = document.getElementById("profileCancel");
+                    function setEditing(active) {
+                        form.hidden = !active;
+                        readonly.hidden = active;
+                        edit.hidden = active;
+                        edit.setAttribute("aria-expanded", String(active));
+                        if (active) document.getElementById("profile_name").focus();
+                    }
+                    cancel.hidden = false;
+                    setEditing(false);
+                    edit.addEventListener("click", function () { setEditing(true); });
+                    cancel.addEventListener("click", function () { form.reset(); setEditing(false); edit.focus(); });
+                })();
+                </script>"""
+        else:
+            cards = []
+            for movie_title, movie_id, genre, poster in saved:
+                safe_title = html_escape(movie_title, quote=True)
+                available = movie_id is not None
+                if available:
+                    poster_url = html_escape(poster, quote=True) if poster and valid_poster(poster) else ""
+                    img_source = f' src="{poster_url}"' if poster_url else ""
+                    image = f'<img alt="{safe_title} poster" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-title="{safe_title}"{img_source}>'
+                    movie_link = f'<a class="mm-primary" href="/?movie={quote(movie_title, safe="")}">View movie →</a>'
+                    movie_genre = html_escape(genre or "Movie")
+                else:
+                    image = ""
+                    movie_link = ""
+                    movie_genre = "Not in the current catalog"
+                cards.append(f"""
+                    <article class="mm-movie">
+                        <div class="mm-thumb"><span>{safe_title}</span>{image}</div>
+                        <div class="mm-movie-body">
+                            <h2>{safe_title}</h2><p>{movie_genre}</p>
+                            <div class="mm-movie-actions">
+                                {movie_link}
+                                <form method="POST" action="/watchlist/remove">
+                                    <input type="hidden" name="movie_title" value="{safe_title}">
+                                    <button class="mm-remove" type="submit" aria-label="Remove {safe_title} from watchlist">Remove</button>
+                                </form>
+                            </div>
+                        </div>
+                    </article>
+                """)
+            movies = "".join(cards)
+            body = f'<div class="mm-movie-grid">{movies}</div>' if movies else """
+                <div class="mm-empty">
+                    <div class="mm-empty-badge" aria-hidden="true">▤</div>
+                    <h2>Your watchlist is empty</h2>
+                    <p>Add movies to your watchlist while browsing the catalog.</p>
+                    <a class="mm-primary" href="/">Browse movies</a>
+                </div>"""
+            removed = watchlist_removals.pop(token, None)
+            undo = ""
+            if removed and removed[1] >= time.time() - 300:
+                removed_title = html_escape(removed[0], quote=True)
+                undo_button = f'<form method="POST" action="/watchlist/add"><input type="hidden" name="movie_title" value="{removed_title}"><button type="submit" class="mm-secondary">Undo</button></form>' if removed[2] else ""
+                undo = f'<div class="mm-notice mm-undo" role="status"><span>{removed_title} removed from your watchlist.</span>{undo_button}</div>'
+            content = f'<div class="mm-title-row"><h1>My watchlist</h1><span>{count_label}</span></div>{notice}{undo}{body}'
+            # Reuse the same Wikipedia thumbnail fallback the homepage already uses.
+            # A missing or unavailable thumbnail leaves the readable title placeholder.
+            script = """
+                <script>
+                (function () {
+                    function loadPoster(img) {
+                        if (img.getAttribute("src")) return;
+                        fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(img.dataset.title))
+                            .then(function (response) { return response.ok ? response.json() : null; })
+                            .then(function (data) {
+                                const url = data && data.thumbnail && data.thumbnail.source;
+                                if (typeof url === "string" && url.startsWith("https://")) img.src = url;
+                            }).catch(function () {});
+                    }
+                    const missing = [];
+                    document.querySelectorAll(".mm-thumb img").forEach(function (img) {
+                        img.addEventListener("error", function () { img.removeAttribute("src"); });
+                        if (img.getAttribute("src")) {
+                            if (img.complete && img.naturalWidth === 0) img.removeAttribute("src");
+                        } else {
+                            missing.push(img);
+                        }
+                    });
+                    if ("IntersectionObserver" in window) {
+                        // The poster container is visible even when its image has no source.
+                        const posterObserver = new IntersectionObserver(function (entries) {
+                            entries.forEach(function (entry) {
+                                if (!entry.isIntersecting) return;
+                                posterObserver.unobserve(entry.target);
+                                const img = entry.target.querySelector("img");
+                                if (img) loadPoster(img);
+                            });
+                        }, {rootMargin:"250px"});
+                        missing.forEach(function (img) { posterObserver.observe(img.parentElement); });
+                    } else {
+                        missing.forEach(loadPoster);
+                    }
+                })();
+                </script>"""
+        page = """<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>My Account - MUCYO MOVIES</title>
 <link rel="icon" type="image/x-icon" href="/favicon.ico?v=mucyo1">
+<title>""" + title + """ · MUCYO MOVIES</title>
 <style>
-* {{ box-sizing: border-box; }}
-body {{
-    margin: 0; padding: 35px 16px; background: #080808;
-    color: white; font-family: Arial, sans-serif;
-}}
-.account {{ max-width: 850px; margin: auto; }}
-h1 {{ color: #e50914; text-align: center; }}
-.subtitle {{ color: #aaa; text-align: center; }}
-.profile-card, .settings-card {{
-    background: #1b1b1b; border: 1px solid #333;
-    border-radius: 14px; padding: 25px; margin: 20px 0;
-}}
-.profile-card {{ text-align: center; }}
-.avatar-big {{ font-size: 70px; }}
-.settings-grid {{
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 18px;
-}}
-input[type=text], input[type=password] {{
-    width: 100%; padding: 12px; margin: 10px 0 15px;
-    background: #101010; color: white; border: 1px solid #555;
-    border-radius: 6px;
-}}
-button {{
-    background: #e50914; color: white; border: 0;
-    border-radius: 6px; padding: 12px 18px; cursor: pointer;
-    font-weight: bold;
-}}
-button:hover {{ background: #b20710; }}
-.avatar-options {{ display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0 18px; }}
-.avatar-choice {{ cursor: pointer; font-size: 28px; }}
-.avatar-choice input {{ accent-color: #e50914; }}
-.message {{ background: #17351f; color: #b9f6c5; padding: 12px; border-radius: 6px; }}
-a {{ color: white; text-decoration: none; }}
-.actions {{ display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }}
-.home-link {{ background: #333; padding: 12px 18px; border-radius: 6px; }}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#0b111b;color:#edf2fa;font:15px/1.5 Arial,sans-serif}
+a{color:inherit;text-decoration:none}
+button,input,summary{font:inherit}
+button{cursor:pointer}
+.mm-header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 5%;background:#111b2a;border-bottom:1px solid #29374a}
+.mm-brand{display:inline-flex;gap:10px;align-items:center;font-weight:900;letter-spacing:-.5px;font-size:22px;white-space:nowrap}
+.mm-logo{width:34px;height:34px;display:grid;place-items:center;border-radius:8px;background:#df3e49;color:#fff;font-size:24px;font-weight:900}
+.mm-brand b{color:#f05258}
+.mm-header-links{display:flex;align-items:center;gap:15px;flex-wrap:wrap}
+.mm-header-links a{color:#b9cbe1;font-size:14px}
+.mm-header-links a:hover{color:#fff}
+.mm-header-account{display:inline-flex;align-items:center;gap:6px;max-width:230px;overflow-wrap:anywhere;font-size:13px;padding:8px 12px;border:1px solid #3b4b62;border-radius:8px}
+.mm-shell{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:calc(100vh - 65px);max-width:1580px;margin:auto}
+.mm-nav{padding:32px 18px;background:#101a28;border-right:1px solid #243248;display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.mm-nav-title{font-size:12px;font-weight:700;color:#a4b7cf;padding:0 12px 10px}
+.mm-nav-link{display:flex;gap:10px;align-items:center;padding:12px 13px;border-radius:8px;background:transparent;border:1px solid transparent;color:#b9c9dd;font-size:14px;font-weight:600;min-height:44px;text-align:left}
+.mm-nav-link[aria-current=page]{background:#22344c;color:#fff;border-color:#3c5370}
+.mm-nav-link:hover{background:#22344c}
+.mm-nav-count{margin-left:auto;color:#c2d7ef;font-size:12px}
+.mm-nav form{margin:0}
+.mm-sign-out{background:transparent;color:#b9c9dd;border:1px solid transparent;width:100%;text-align:left;padding:12px 13px;border-radius:8px;font-size:14px;font-weight:600;min-height:44px}
+.mm-sign-out:hover{background:#302638;color:#ffd6d8}
+.mm-main{min-width:0;padding:32px clamp(20px,4.5vw,65px) 52px}
+h1{font-size:clamp(27px,3vw,37px);line-height:1.15;letter-spacing:-.8px;margin:0 0 24px}
+h2{font-size:19px;line-height:1.35;margin:0}
+p{margin:0;color:#adbed3}
+.mm-profile-hero{display:flex;flex-wrap:wrap;align-items:center;gap:20px;padding:clamp(20px,3.5vw,32px);border-radius:15px;border:1px solid #31455f;background:radial-gradient(ellipse at 10% 30%,#314b6a 0%,#19283c 58%,#152235 100%)}
+.mm-avatar{width:86px;aspect-ratio:1;flex-shrink:0;border:2px solid #6986a9;border-radius:50%;display:grid;place-items:center;background:#243a57;font-size:44px;box-shadow:0 8px 18px #0a1423}
+.mm-identity{flex:1 1 190px;min-width:0;overflow-wrap:anywhere}
+.mm-identity h2{font-size:clamp(24px,3vw,32px);margin-bottom:5px;letter-spacing:-.5px}
+.mm-primary,.mm-secondary{display:inline-flex;gap:8px;align-items:center;justify-content:center;border:1px solid transparent;border-radius:8px;font-weight:700;font-size:14px;padding:11px 17px;min-height:44px;line-height:1.3}
+.mm-primary{background:#df3e49;color:#fff}
+.mm-primary:hover{background:#f05258}
+.mm-secondary{background:#22344c;border-color:#435571;color:#e7effa}
+.mm-secondary:hover{background:#314965}
+.mm-panel{margin-top:16px;padding:22px;border:1px solid #2b3a50;border-radius:12px;background:#141f2e}
+.mm-info-grid{margin-top:20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.mm-info-grid>div{display:flex;flex-direction:column;gap:6px;min-width:0;overflow-wrap:anywhere}
+.mm-label{font-size:13px;color:#a4b6cd}
+.mm-info-grid strong{font-size:15px;font-weight:600;color:#eef4fc}
+.mm-saved-summary{display:flex;align-items:center;gap:15px;flex-wrap:wrap}
+.mm-saved-summary>div:nth-child(2){flex:1 1 150px;min-width:0}
+.mm-saved-summary p{margin-top:4px;font-size:14px}
+.mm-bookmark{display:grid;place-items:center;width:47px;height:47px;flex-shrink:0;background:#3b293b;color:#ff8b91;border-radius:10px;font-size:23px}
+.mm-form{display:grid;gap:9px;margin:18px 0 0;max-width:540px}
+.mm-form label,.mm-form legend{font-size:14px;color:#c0cde0;font-weight:600}
+.mm-form input[type=text],.mm-form input[type=password]{height:44px;width:100%;padding:11px 13px;border:1px solid #405773;border-radius:8px;background:#0d1624;color:#eef3fa;font-size:16px}
+.mm-form fieldset{border:0;margin:6px 0 0;padding:0}
+.mm-avatar-options{display:flex;flex-wrap:wrap;gap:9px;margin:10px 0}
+.mm-avatar-choice{position:relative;display:inline-flex;cursor:pointer}
+.mm-avatar-choice input{position:absolute;opacity:0;inset:0;cursor:pointer;margin:0}
+.mm-avatar-choice span{display:grid;place-items:center;width:47px;height:47px;background:#203248;border:1px solid #40546a;border-radius:9px;font-size:26px}
+.mm-avatar-choice input:checked+span{border:2px solid #f05258;background:#3b293b}
+.mm-avatar-choice input:focus-visible+span{outline:2px solid #a1ceff;outline-offset:3px}
+.mm-edit-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:9px}
+.mm-password summary{cursor:pointer;font-size:17px;font-weight:700;color:#eaf1fb}
+.mm-password[open] summary{margin-bottom:13px}
+.mm-notice{background:#193a38;border:1px solid #32625a;color:#c3f3db;border-radius:9px;padding:13px 16px;margin:0 0 18px}
+.mm-undo{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;overflow-wrap:anywhere}
+.mm-undo form{margin:0}
+.mm-title-row{display:flex;align-items:baseline;justify-content:space-between;gap:13px;flex-wrap:wrap;margin-bottom:21px}
+.mm-title-row h1{margin:0}
+.mm-title-row span{color:#a9bad0;font-size:14px}
+.mm-movie-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:17px}
+.mm-movie{min-width:0;background:#141e2d;border:1px solid #2a394c;border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.mm-movie:hover{border-color:#496482}
+.mm-thumb{position:relative;aspect-ratio:2/3;display:grid;place-items:center;isolation:isolate;background:linear-gradient(145deg,#344963,#18283c 70%);overflow:hidden;padding:16px;text-align:center;color:#d9e5f3}
+.mm-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mm-thumb img:not([src]){display:none}
+.mm-thumb span{font-size:18px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.mm-movie-body{display:flex;flex-direction:column;gap:6px;padding:13px;flex:1}
+.mm-movie-body h2{font-size:16px;line-height:1.3;overflow-wrap:anywhere}
+.mm-movie-body p{font-size:13px;text-transform:capitalize}
+.mm-movie-actions{display:flex;flex-direction:column;gap:8px;margin-top:auto;padding-top:8px}
+.mm-movie-actions .mm-primary{width:100%;font-size:13px;padding:10px}
+.mm-movie-actions form{margin:0}
+.mm-remove{width:100%;background:#1e2b3e;border:1px solid #34475f;color:#c5d5e8;border-radius:8px;font-size:13px;font-weight:600;padding:9px;min-height:42px}
+.mm-remove:hover{color:#ffb5b9;border-color:#a65b68;background:#3b2434}
+.mm-empty{padding:48px 20px;border-radius:12px;background:#141e2d;border:1px dashed #3c506b;display:flex;align-items:center;flex-direction:column;gap:13px;text-align:center}
+.mm-empty h2{font-size:21px}
+.mm-empty-badge{width:55px;height:55px;display:grid;place-items:center;border-radius:12px;background:#233650;color:#b6d1f1;font-size:28px}
+:focus-visible{outline:2px solid #a1ceff;outline-offset:3px}
+@media(max-width:810px){.mm-shell{grid-template-columns:1fr}.mm-nav{padding:12px 5%;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid #2a394c}.mm-nav-title{display:none}.mm-nav-link{flex:1 1 130px}.mm-nav form{flex:0 0 auto}.mm-main{padding:25px 5% 45px}.mm-header{padding:13px 5%;flex-wrap:wrap}.mm-header-account{max-width:180px}}
+@media(max-width:480px){.mm-brand{font-size:18px}.mm-header-links{gap:10px}.mm-profile-hero{padding:17px;gap:13px}.mm-avatar{width:62px;font-size:31px}.mm-panel{padding:17px}.mm-info-grid{gap:17px}.mm-movie-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.mm-movie-body{padding:10px}.mm-nav-link{padding:10px;font-size:13px}.mm-nav form{width:100%}.mm-sign-out{width:auto;min-height:36px;padding:8px 12px}}
 </style>
-</head>
-<body>
-<main class="account">
-    <h1>MUCYO MOVIES</h1>
-    <p class="subtitle">Manage your personal account</p>
-    {f'<p class="message">{safe_message}</p>' if safe_message else ''}
-    <section class="profile-card">
-        <div class="avatar-big">{avatar}</div>
-        <h2>{profile_name}</h2>
-        <p>Username: {safe_username}</p>
-    </section>
-    <div class="settings-grid">
-        <section class="settings-card">
-            <h2>Change profile details</h2>
-            <form method="POST" action="/account/update-profile">
-                <label for="profile_name">Profile name</label>
-                <input id="profile_name" type="text" name="profile_name"
-                       value="{profile_name}" maxlength="40" required>
-                <p>Choose your avatar</p>
-                <div class="avatar-options">{avatar_choices}</div>
-                <button type="submit">SAVE PROFILE</button>
-            </form>
-        </section>
-        <section class="settings-card">
-            <h2>Change password</h2>
-            <form method="POST" action="/account/change-password">
-                <label for="current_password">Current password</label>
-                <input id="current_password" type="password" name="current_password"
-                       autocomplete="current-password" required>
-                <label for="new_password">New password (at least 8 characters)</label>
-                <input id="new_password" type="password" name="new_password"
-                       autocomplete="new-password" minlength="8" required>
-                <label for="confirm_password">Confirm new password</label>
-                <input id="confirm_password" type="password" name="confirm_password"
-                       autocomplete="new-password" minlength="8" required>
-                <button type="submit">UPDATE PASSWORD</button>
-            </form>
-        </section>
-    </div>
-    <div class="actions">
-        <a class="home-link" href="/">HOME</a>
-        <a href="/logout"><button type="button">LOG OUT</button></a>
-    </div>
-</main>
-</body>
-</html>
-"""
+</head><body>
+""" + f"""
+<header class="mm-header">
+    <a class="mm-brand" href="/"><span class="mm-logo" aria-hidden="true">M</span><span>MUCYO <b>MOVIES</b></span></a>
+    <div class="mm-header-links"><a href="/">Browse movies</a><span class="mm-header-account">{safe_avatar} {safe_name}</span></div>
+</header>
+<div class="mm-shell">
+    <nav class="mm-nav" aria-label="My account">
+        <span class="mm-nav-title">My account</span>
+        <a class="mm-nav-link" href="/profiles"{profile_current}>My profile</a>
+        <a class="mm-nav-link" href="/watchlist"{watchlist_current}>My watchlist <span class="mm-nav-count">{count}</span></a>
+        <form method="POST" action="/logout"><button class="mm-sign-out" type="submit">Sign out</button></form>
+    </nav>
+    <main class="mm-main">{content}</main>
+</div>
+{script}
+</body></html>"""
+        encoded = page.encode("utf-8")
         self.send_response(200)
-        self.send_header("Content-type", "text/html; charset=utf-8")
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(encoded)))
         self.end_headers()
-        self.wfile.write(page.encode("utf-8"))
+        self.wfile.write(encoded)
 
     def logout_page(self):
+        cookie = SimpleCookie()
+        try:
+            cookie.load(self.headers.get("Cookie", ""))
+            if "session" in cookie:
+                sessions.pop(cookie["session"].value, None)
+                watchlist_removals.pop(cookie["session"].value, None)
+        except CookieError:
+            pass
         self.send_response(303)
-        self.send_header("Set-Cookie", "session=; Max-Age=0; Path=/; HttpOnly")
+        self.send_header("Set-Cookie", "session=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict" + ("; Secure" if os.environ.get("RENDER") or os.environ.get("MUCYO_ADMIN_HTTPS") == "1" else ""))
+        self.send_header("Cache-Control", "no-store")
         self.send_header("Location", "/")
         self.end_headers()
 
@@ -3446,6 +3627,14 @@ a {{ color: white; text-decoration: none; }}
             return
         from urllib.parse import parse_qs
 
+        # Account and watchlist writes must come from the site's own forms.
+        if self.path in ("/watchlist/add", "/watchlist/remove", "/account/update-profile", "/account/change-password", "/logout") and self.headers.get("Sec-Fetch-Site", "") not in ("", "same-origin", "none"):
+            self.send_error(403, "Cross-site account request rejected.")
+            return
+        if self.path == "/logout":
+            self.logout_page()
+            return
+
         length = int(self.headers.get("Content-Length", 0))
         data = self.rfile.read(length).decode()
         form = parse_qs(data)
@@ -3458,7 +3647,9 @@ a {{ color: white; text-decoration: none; }}
                     token = item.strip().split("=", 1)[1]
 
             if token not in sessions:
-                self.send_error(401, "Please log in first.")
+                self.send_response(303)
+                self.send_header("Location", "/profiles")
+                self.end_headers()
                 return
 
             username = sessions[token]
@@ -3471,13 +3662,19 @@ a {{ color: white; text-decoration: none; }}
             connection = get_database()
             cursor = connection.cursor()
 
+            item = cursor.execute("SELECT title FROM admin_catalog WHERE title = ?", (movie_title,)).fetchone()
+            if not item:
+                connection.close()
+                self.send_error(404, "Movie not in the catalog.")
+                return
             cursor.execute(
                 "INSERT INTO watchlist (username, movie_title) VALUES (?, ?) ON CONFLICT (username, movie_title) DO NOTHING",
-                (username, movie_title)
+                (username, item[0])
             )
 
             connection.commit()
             connection.close()
+            watchlist_removals.pop(token, None)
 
             self.send_response(303)
             self.send_header("Location", "/watchlist")
@@ -3502,13 +3699,20 @@ a {{ color: white; text-decoration: none; }}
             connection = get_database()
             cursor = connection.cursor()
 
+            removed = cursor.execute("SELECT movie_title FROM watchlist WHERE username = ? AND movie_title = ?", (username, movie_title)).fetchone()
+            still_available = bool(cursor.execute("SELECT 1 FROM admin_catalog WHERE title = ?", (movie_title,)).fetchone())
             cursor.execute(
                 "DELETE FROM watchlist WHERE username = ? AND movie_title = ?",
                 (username, movie_title)
             )
-
             connection.commit()
             connection.close()
+            if removed:
+                now = time.time()
+                for old_token, entry in list(watchlist_removals.items()):
+                    if entry[1] < now - 300:
+                        watchlist_removals.pop(old_token, None)
+                watchlist_removals[token] = (movie_title, now, still_available)
 
             self.send_response(303)
             self.send_header("Location", "/watchlist")
@@ -3520,7 +3724,7 @@ a {{ color: white; text-decoration: none; }}
             username = form.get("new_username", [""])[0].strip()
             password = form.get("new_password", [""])[0]
 
-            if not profile_name or not username or len(password) < 8:
+            if not profile_name or not username or len(password) < 8 or avatar not in ACCOUNT_AVATARS:
                 self.send_error(400, "Complete all fields. Password must be at least 8 characters.")
                 return
 
@@ -3603,7 +3807,7 @@ a {{ color: white; text-decoration: none; }}
             if self.path == "/account/update-profile":
                 profile_name = form.get("profile_name", [""])[0].strip()
                 avatar = form.get("avatar", ["🎬"])[0]
-                allowed_avatars = {"🎬", "🦁", "🐼", "🚀", "🦊", "⭐"}
+                allowed_avatars = ACCOUNT_AVATARS
 
                 if not profile_name or len(profile_name) > 40 or avatar not in allowed_avatars:
                     connection.close()
@@ -3697,75 +3901,11 @@ a {{ color: white; text-decoration: none; }}
         for item in cookie.split(";"):
             if item.strip().startswith("session="):
                 token = item.strip().split("=", 1)[1]
-        if self.path == "/watchlist":
+        if urlparse(self.path).path == "/watchlist":
             if token not in sessions:
                 self.login_page()
-                return
-
-            username = sessions[token]
-            connection = get_database()
-            cursor = connection.cursor()
-
-            cursor.execute(
-                "SELECT movie_title FROM watchlist WHERE username = ?",
-                (username,)
-            )
-            movies = cursor.fetchall()
-            connection.close()
-
-            watchlist_html = """
-            <html>
-            <head>
-                <title>My Watchlist - MUCYO MOVIES</title>
-<link rel="icon" type="image/x-icon" href="/favicon.ico?v=mucyo1">
-                <style>
-                    body {
-                        background: #080808;
-                        color: white;
-                        font-family: Arial;
-                        padding: 30px;
-                    }
-                    h1 { color: #e50914; }
-                    a { color: white; }
-                    .movie {
-                        background: #222;
-                        padding: 15px;
-                        margin: 12px 0;
-                        border-radius: 8px;
-                    }
-                </style>
-            </head>
-            <body>
-                <h1>MY WATCHLIST</h1>
-                <a href="/">HOME</a>
-            """
-
-            from html import escape
-
-            for movie in movies:
-                movie_title = escape(movie[0])
-                watchlist_html += f"""
-                    <div class="movie">
-                        <h3>{movie_title}</h3>
-                        <form method="POST" action="/watchlist/remove">
-                            <input type="hidden" name="movie_title"
-                                   value="{movie_title}">
-                            <button type="submit">REMOVE</button>
-                        </form>
-                    </div>
-                """
-
-            watchlist_html += """
-            </body>
-            </html>
-            """
-
-            self.send_response(200)
-            self.send_header(
-                "Content-Type", "text/html; charset=utf-8"
-            )
-            self.end_headers()
-            self.wfile.write(watchlist_html.encode())
+            else:
+                self.account_page(token, view="watchlist")
             return
         if self.path == "/logout":
             self.logout_page()
