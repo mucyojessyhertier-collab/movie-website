@@ -10,6 +10,8 @@ import sqlite3
 import json
 import re
 import time
+from datetime import datetime, timezone, timedelta
+from collections import deque
 from html import escape as html_escape
 from http.cookies import SimpleCookie, CookieError
 
@@ -180,6 +182,15 @@ def initialize_catalog(seed=True):
         if USE_POSTGRES:
             db.execute("CREATE UNIQUE INDEX IF NOT EXISTS admin_catalog_title_ci ON admin_catalog (lower(title))")
         db.execute("CREATE TABLE IF NOT EXISTS admin_catalog_meta (key TEXT PRIMARY KEY)")
+        # Additive upgrade: the existing catalog, accounts, and watchlists stay intact.
+        db.execute("""CREATE TABLE IF NOT EXISTS trailer_launch_daily (
+            movie_id BIGINT NOT NULL REFERENCES admin_catalog(id) ON DELETE CASCADE,
+            launch_date TEXT NOT NULL,
+            launches BIGINT NOT NULL DEFAULT 0 CHECK (launches >= 0),
+            PRIMARY KEY (movie_id, launch_date)
+        )""")
+        db.execute("CREATE INDEX IF NOT EXISTS trailer_launch_date_idx ON trailer_launch_daily (launch_date)")
+        db.execute("DELETE FROM trailer_launch_daily WHERE launch_date < ?", (launch_cutoff(30),))
         if seed and not db.execute("SELECT 1 FROM admin_catalog_meta WHERE key='seeded'").fetchone():
             db.executemany("""INSERT INTO admin_catalog
                 (title,genre,summary,poster,trailer,video,date,duration,featured_rank)
@@ -187,11 +198,51 @@ def initialize_catalog(seed=True):
             db.execute("INSERT INTO admin_catalog_meta VALUES ('seeded')")
 
 
+def launch_cutoff(days):
+    return (datetime.now(timezone.utc).date() - timedelta(days=days - 1)).isoformat()
+
+
 def get_catalog():
     with get_database() as db:
-        cursor = db.execute("SELECT * FROM admin_catalog ORDER BY id")
+        cursor = db.execute("""SELECT movie.*,
+            COALESCE(recent.launches_7d, 0) AS launches_7d
+            FROM admin_catalog AS movie
+            LEFT JOIN (
+                SELECT movie_id, CAST(SUM(launches) AS BIGINT) AS launches_7d
+                FROM trailer_launch_daily
+                WHERE launch_date >= ? AND launch_date <= ?
+                GROUP BY movie_id
+            ) AS recent ON recent.movie_id = movie.id
+            ORDER BY movie.id""", (launch_cutoff(7), launch_cutoff(1)))
         fields = [column[0] for column in cursor.description]
         return [dict(zip(fields, row)) for row in cursor.fetchall()]
+
+
+launch_attempts = deque()
+last_launch_prune = None
+
+
+def record_trailer_launch(movie_id):
+    """Record only an aggregate per movie and UTC calendar day."""
+    global last_launch_prune
+    now = time.monotonic()
+    while launch_attempts and now - launch_attempts[0] >= 60:
+        launch_attempts.popleft()
+    # Lightweight service-wide throttle. No IP addresses or viewer IDs are stored.
+    if len(launch_attempts) >= 120:
+        return 429
+    launch_attempts.append(now)
+    today = launch_cutoff(1)
+    with get_database() as db:
+        if last_launch_prune != today:
+            db.execute("DELETE FROM trailer_launch_daily WHERE launch_date < ?", (launch_cutoff(30),))
+        row = db.execute("""INSERT INTO trailer_launch_daily (movie_id, launch_date, launches)
+            SELECT id, ?, 1 FROM admin_catalog WHERE id=? AND trailer<>''
+            ON CONFLICT (movie_id, launch_date) DO UPDATE SET
+                launches = trailer_launch_daily.launches + 1
+            RETURNING movie_id""", (today, movie_id)).fetchone()
+    last_launch_prune = today
+    return 204 if row else 404
 
 
 def read_migration_source(path, include_accounts=False):
@@ -387,6 +438,70 @@ input {
 
 h2 {
     margin: 30px 5% 15px;
+}
+
+.trending-section {
+    padding: 16px 5% 24px;
+    margin: 0 0 10px;
+}
+.trending-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 18px;
+    margin-bottom: 15px;
+}
+.trending-heading h2 { margin: 0; font-size: 25px; }
+.trending-heading .trending-period { color: #a8b9cc; font-size: 13px; }
+.trending-empty {
+    padding: 20px;
+    margin: 0;
+    border: 1px solid #26354b;
+    border-radius: 12px;
+    color: #b8c8dc;
+    background: #0e192a;
+}
+.trending-rail {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(150px, 190px);
+    overflow-x: auto;
+    gap: 16px;
+    padding: 4px 2px 14px;
+    scroll-snap-type: x proximity;
+    scrollbar-color: #405575 #101825;
+}
+.trending-card {
+    background: linear-gradient(145deg, #172b49, #071326);
+    border: 1px solid rgba(77,166,255,.28);
+    color: #eef4fc;
+    border-radius: 12px;
+    padding: 9px;
+    font: inherit;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    scroll-snap-align: start;
+    min-width: 0;
+}
+.trending-rail[hidden], .trending-empty[hidden] { display: none; }
+.trending-card:hover { background: #1b3458; border-color: #4da6ff; }
+.trending-card:focus-visible { outline: 2px solid #78b7ff; outline-offset: 2px; }
+.trending-card img {
+    width: 100%;
+    aspect-ratio: 2/3;
+    display: block;
+    object-fit: cover;
+    border-radius: 7px;
+    background: #0a1423;
+}
+.trending-card strong { font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+.trending-card small { color: #a7b9d2; font-size: 12px; margin-top: auto; }
+@media(max-width:600px) {
+    .trending-rail { grid-auto-columns: minmax(125px, 44vw); gap: 12px; }
+    .trending-heading h2 { font-size: 21px; }
 }
 
 .movies {
@@ -971,6 +1086,14 @@ footer {
     <h2>❤️ MY WATCHLIST</h2>
     <div class="movies" id="watchlistMovies"></div>
 </section>
+<section class="trending-section" id="trendingMovies" aria-labelledby="trendingHeading">
+    <div class="trending-heading">
+        <h2 id="trendingHeading">Trending Movies</h2>
+        <span class="trending-period">Trailer launches · last 7 days</span>
+    </div>
+    <p class="trending-empty" id="trendingEmpty">No trailer activity yet.</p>
+    <div class="trending-rail" id="trendingRail" aria-label="Popular trailers"></div>
+</section>
 <h2>Popular Movies</h2>
 
 <div class="movies" id="movies"></div>
@@ -1244,6 +1367,7 @@ let watchlist = JSON.parse(
     localStorage.getItem("mucyoWatchlist") || "[]"
 );
 const movieContainer = document.getElementById("movies");
+const moviePosters = new Map();
 
 extraMovies.forEach(movie => {
     const card = document.createElement("div");
@@ -1257,6 +1381,7 @@ card.innerHTML = `
 `;
 
 const poster = card.querySelector(".poster");
+moviePosters.set(movie[0], poster);
 card.querySelector(".description").textContent = catalogByTitle.get(movie[0]).summary || "Enjoy this movie on MUCYO MOVIES.";
 const customPoster = catalogByTitle.get(movie[0]).poster;
 if (customPoster) {
@@ -1314,6 +1439,80 @@ card.addEventListener("click", () => {
 
 movieContainer.appendChild(card);
 });
+
+function renderTrending() {
+    const rail = document.getElementById("trendingRail");
+    const empty = document.getElementById("trendingEmpty");
+    rail.innerHTML = "";
+    const ranked = catalog.filter(movie => movie.trailer && movie.launches_7d > 0)
+        .sort((a,b) => b.launches_7d - a.launches_7d || a.title.localeCompare(b.title))
+        .slice(0,10);
+    empty.hidden = ranked.length > 0;
+    rail.hidden = ranked.length === 0;
+    for (const movie of ranked) {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "trending-card";
+        const poster = document.createElement("img");
+        poster.alt = movie.title + " poster";
+        poster.loading = "lazy";
+        const mainPoster = moviePosters.get(movie.title);
+        if (mainPoster) {
+            const updatePoster = () => {
+                if (mainPoster.getAttribute("src")) poster.src = mainPoster.src;
+            };
+            updatePoster();
+            // Reuse the catalog's poster, including asynchronously loaded posters.
+            mainPoster.addEventListener("load", updatePoster, {once:true});
+        }
+        const title = document.createElement("strong");
+        title.textContent = movie.title;
+        const count = document.createElement("small");
+        count.textContent = movie.launches_7d + (movie.launches_7d === 1 ? " trailer launch" : " trailer launches");
+        card.appendChild(poster);
+        card.appendChild(title);
+        card.appendChild(count);
+        card.addEventListener("click", () => openMovieDetails(movie.title, movie.video, movie.genre));
+        rail.appendChild(card);
+    }
+}
+
+const launchCooldownMs = 30 * 60 * 1000;
+const recentLaunches = new Map();
+const pendingLaunches = new Set();
+
+async function recordTrailerLaunch(title) {
+    const movie = catalogByTitle.get(title);
+    if (!movie?.trailer || pendingLaunches.has(movie.id)) return;
+    const key = "mucyoLaunch_" + movie.id;
+    let previous = recentLaunches.get(movie.id) || 0;
+    try {
+        previous = Math.max(previous, Number(sessionStorage.getItem(key)) || 0);
+    } catch (_) { /* Private browser settings may block storage. */ }
+    if (Date.now() - previous < launchCooldownMs) return;
+    pendingLaunches.add(movie.id);
+    try {
+        const response = await fetch("/api/trailer-launch", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({movie_id: movie.id}),
+            keepalive: true
+        });
+        if (response.status === 204) {
+            const now = Date.now();
+            recentLaunches.set(movie.id, now);
+            try { sessionStorage.setItem(key, String(now)); } catch (_) {}
+            movie.launches_7d = Number(movie.launches_7d || 0) + 1;
+            renderTrending();
+        }
+    } catch (_) {
+        // Analytics must never interrupt trailer playback.
+    } finally {
+        pendingLaunches.delete(movie.id);
+    }
+}
+
+renderTrending();
 
 function renderWatchlist() {
     const container = document.getElementById("watchlistMovies");
@@ -1418,6 +1617,7 @@ detailsWatch.onclick = function() {
             "?autoplay=1&rel=0";
 
         trailerPlayer.scrollIntoView({ behavior: "smooth" });
+        recordTrailerLaunch(title);
         return;
     }
 
@@ -1618,6 +1818,7 @@ trailerButton.addEventListener("click", function() {
         "https://www.youtube-nocookie.com/embed/" + videoId;
 
     trailerContainer.style.display = "block";
+    recordTrailerLaunch(title);
 
     trailerContainer.scrollIntoView({
         behavior: "smooth"
@@ -1768,7 +1969,7 @@ class Website(BaseHTTPRequestHandler):
             title = html_escape(movie["title"])
             genre = html_escape(movie["genre"].title())
             media = "Trailer" if movie["trailer"] else "Existing video" if movie["video"] else "Not added"
-            rows.append(f'<tr><td>{title}</td><td>{genre}</td><td>{media}</td><td><a href="/admin/edit?id={movie["id"]}">Edit</a> &nbsp; <a href="/admin/delete?id={movie["id"]}">Remove</a></td></tr>')
+            rows.append(f'<tr><td>{title}</td><td>{genre}</td><td>{media}</td><td>{movie["launches_7d"]}</td><td><a href="/admin/edit?id={movie["id"]}">Edit</a> &nbsp; <a href="/admin/delete?id={movie["id"]}">Remove</a></td></tr>')
         message = {"saved": "Movie saved. Your public catalog has been updated.", "removed": "Movie removed."}.get(parse_qs(parsed.query).get("status", [""])[0], "")
         notice = '<p class="notice">' + message + '</p>' if message else ""
         self.admin_send("Dashboard", f"""<div class="toolbar"><div><h1>Movie dashboard</h1>
@@ -1777,7 +1978,7 @@ class Website(BaseHTTPRequestHandler):
         <form class="inline" method="post" action="/admin/logout"><input type="hidden" name="csrf" value="{session['csrf']}"><button class="secondary" type="submit">Sign out</button></form></div></div>
         {notice}<section class="panel"><h2>Movie catalog</h2>
         <label for="filter">Search movies</label><input id="filter" placeholder="Find a movie by title or category">
-        <div class="table-wrap"><table><thead><tr><th>Title</th><th>Category</th><th>Media</th><th>Actions</th></tr></thead>
+        <div class="table-wrap"><table><thead><tr><th>Title</th><th>Category</th><th>Media</th><th>Launches (7d)</th><th>Actions</th></tr></thead>
         <tbody id="movieRows">{''.join(rows)}</tbody></table></div>
         <p id="empty" hidden>No movies match your search.</p></section>
         <script>document.getElementById("filter").addEventListener("input", function() {{
@@ -1844,6 +2045,7 @@ class Website(BaseHTTPRequestHandler):
             return
         if path == "/admin/delete":
             with get_database() as db:
+                db.execute("DELETE FROM trailer_launch_daily WHERE movie_id=?", (original["id"],))
                 db.execute("DELETE FROM admin_catalog WHERE id=?", (original["id"],))
             self.admin_redirect("/admin?status=removed")
             return
@@ -2418,7 +2620,41 @@ a {{ color: white; text-decoration: none; }}
         self.end_headers()
 
 
+    def trailer_launch_post(self):
+        def reply(status):
+            self.send_response(status)
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+        if self.headers.get("Sec-Fetch-Site", "") not in ("", "same-origin", "none"):
+            reply(403)
+            return
+        if self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower() != "application/json":
+            reply(415)
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= 128:
+                raise ValueError("Invalid size")
+            payload = json.loads(self.rfile.read(length).decode("utf-8"))
+            if not isinstance(payload, dict) or set(payload) != {"movie_id"}:
+                raise ValueError("Invalid payload")
+            movie_id = payload["movie_id"]
+            if type(movie_id) is not int or not 0 < movie_id <= 9223372036854775807:
+                raise ValueError("Invalid ID")
+        except (ValueError, UnicodeError, RecursionError):
+            reply(400)
+            return
+        try:
+            reply(record_trailer_launch(movie_id))
+        except Exception:
+            # Counting is optional. No connection URLs or raw DB errors are returned.
+            reply(503)
+
     def do_POST(self):
+        if urlparse(self.path).path == "/api/trailer-launch":
+            self.trailer_launch_post()
+            return
         if urlparse(self.path).path.startswith("/admin"):
             self.admin_post()
             return
