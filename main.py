@@ -1837,6 +1837,158 @@ def valid_poster(value):
         return False
 
 
+# Optional, administrator-only metadata lookup. The token never reaches a browser.
+TMDB_TOKEN = os.environ.get("TMDB_READ_TOKEN", "").strip()
+TMDB_LOGO = "https://www.themoviedb.org/assets/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg"
+
+class MetadataError(Exception):
+    pass
+
+
+def tmdb_json(path, params):
+    from urllib.request import Request, build_opener, HTTPRedirectHandler
+    from urllib.parse import urlencode
+    from urllib.error import HTTPError, URLError
+    # Never forward an Authorization header to a redirected destination.
+    class NoRedirect(HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            return None
+    url = "https://api.themoviedb.org/3/" + path + "?" + urlencode(params)
+    req = Request(url, headers={"Authorization": "Bearer " + TMDB_TOKEN, "Accept": "application/json", "User-Agent": "MucyoMovies/1.0"})
+    try:
+        with build_opener(NoRedirect()).open(req, timeout=8) as response:
+            raw = response.read(2_000_001)
+        if len(raw) > 2_000_000:
+            raise MetadataError("Unexpected metadata response.")
+        data = json.loads(raw)
+        if not isinstance(data, dict):
+            raise ValueError()
+        return data
+    except HTTPError as exc:
+        if exc.code in (401, 403):
+            raise MetadataError("TMDB rejected the access token. Check the server configuration.") from None
+        if exc.code == 429:
+            raise MetadataError("TMDB rate limit reached. Wait and try again.") from None
+        raise MetadataError("TMDB temporarily unavailable. Try again later.") from None
+    except (URLError, TimeoutError, ValueError, OSError):
+        raise MetadataError("TMDB connection or response failed. Try again later.") from None
+
+
+def canonical_movie_title(value):
+    import unicodedata
+    normalized = unicodedata.normalize("NFKD", str(value)).casefold()
+    return "".join(c for c in normalized if c.isalnum())
+
+
+def movie_year(value):
+    match = re.search(r"(?<!\d)(?:18|19|20)\d{2}(?!\d)", str(value or ""))
+    return match.group() if match else ""
+
+
+def catalog_movie(movie_id):
+    with get_database() as db:
+        cursor = db.execute("SELECT id,title,genre,date,poster,trailer FROM admin_catalog WHERE id=?", (movie_id,))
+        row = cursor.fetchone()
+        return dict(zip((d[0] for d in cursor.description), row)) if row else None
+
+
+def find_missing_media(movie):
+    """Suggest metadata only; do not write to the database."""
+    if not TMDB_TOKEN:
+        raise MetadataError("Configure TMDB_READ_TOKEN on the server first.")
+    need_poster = not (movie["poster"] or "").strip()
+    need_trailer = not (movie["trailer"] or "").strip()
+    if not (need_poster or need_trailer):
+        return {"message": "Already complete."}
+    title = movie["title"]
+    wanted_year = movie_year(movie["date"])
+    title_key = canonical_movie_title(title)
+    params = {"query": title, "include_adult": "false", "language": "en-US", "page": 1}
+    if wanted_year:
+        params["primary_release_year"] = wanted_year
+    found = tmdb_json("search/movie", params)
+    if int(found.get("total_pages") or 0) > 1:
+        return {"message": "Multiple result pages. Add the release year in Edit to narrow the match."}
+    matches = []
+    for candidate in found.get("results", []):
+        if not isinstance(candidate, dict) or candidate.get("adult") is not False:
+            continue
+        if title_key not in (canonical_movie_title(candidate.get("title", "")), canonical_movie_title(candidate.get("original_title", ""))):
+            continue
+        if wanted_year and movie_year(candidate.get("release_date")) != wanted_year:
+            continue
+        # This is the family/animation catalog. Do not import adult or unrelated titles.
+        if not ({16, 10751} & set(candidate.get("genre_ids") or [])):
+            continue
+        if type(candidate.get("id")) is not int or candidate["id"] <= 0:
+            continue
+        if not movie_year(candidate.get("release_date")):
+            continue
+        if all(m["id"] != candidate["id"] for m in matches):
+            matches.append(candidate)
+    if len(matches) != 1:
+        message = "No exact family/animation match. Check the title and release year in Edit." if not matches else "Several exact matches. Add the correct release year in Edit, then scan again."
+        return {"message": message}
+    found_movie = matches[0]
+    movie_id = found_movie["id"]
+    # Obtain verified provider metadata and release certifications. For US ratings,
+    # skip content rated more restrictively than PG-13, or uncertified custom titles.
+    details = tmdb_json("movie/" + str(movie_id), {"language":"en-US", "append_to_response":"videos,release_dates"})
+    if details.get("adult") is not False or details.get("id") != movie_id:
+        return {"message": "Movie details do not match the search result."}
+    ratings = []
+    for country in (details.get("release_dates") or {}).get("results", []):
+        if country.get("iso_3166_1") == "US":
+            ratings.extend(r.get("certification", "").strip().upper() for r in country.get("release_dates", []))
+    ratings = {x for x in ratings if x and x not in ("NR", "NOT RATED", "UNRATED")}
+    if not ratings or not ratings.issubset({"G", "PG", "PG-13"}):
+        return {"message": "No suitable family/teen rating confirmed. Review this film manually."}
+    poster_path = details.get("poster_path")
+    poster = ""
+    if need_poster and isinstance(poster_path, str) and re.fullmatch(r"/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp)", poster_path, re.I):
+        poster = "https://image.tmdb.org/t/p/w500" + poster_path
+    trailer = ""
+    if need_trailer:
+        videos = (details.get("videos") or {}).get("results", [])
+        candidates = [v for v in videos if v.get("site") == "YouTube" and v.get("type") == "Trailer"
+                      and v.get("official") is True and v.get("iso_639_1") == "en"
+                      and re.fullmatch(r"[A-Za-z0-9_-]{11}", str(v.get("key") or ""))]
+        # Prefer a trailer explicitly named 'official trailer', then newest publication date.
+        candidates.sort(key=lambda v: ("official trailer" in str(v.get("name", "")).lower(), str(v.get("published_at") or "")), reverse=True)
+        if candidates:
+            trailer = candidates[0]["key"]
+    result = {"id": int(movie["id"]), "title": title, "matched_title": found_movie["title"],
+              "year": movie_year(found_movie["release_date"]), "tmdb_id": movie_id, "poster": poster, "trailer": trailer,
+              "source_date": movie["date"]}
+    if not poster and not trailer:
+        return {"message": "No suitable missing assets were returned."}
+    result["message"] = "Review the match and the available links before saving."
+    return result
+
+
+def apply_missing_media(selected, proposals):
+    """Populate only still-empty fields on the unchanged movie identity; one transaction."""
+    poster_count = trailer_count = 0
+    with get_database() as db:
+        for selection in selected:
+            key = str(selection["id"])
+            proposal = proposals.get(key)
+            if not proposal:
+                continue
+            # Do not overwrite a field populated after preview; do not change a renamed movie.
+            if selection.get("poster") is True and proposal["poster"]:
+                row = db.execute("""UPDATE admin_catalog SET poster=?
+                    WHERE id=? AND title=? AND date=? AND TRIM(COALESCE(poster,''))=''
+                    RETURNING id""", (proposal["poster"], proposal["id"], proposal["title"], proposal["source_date"])).fetchone()
+                poster_count += bool(row)
+            if selection.get("trailer") is True and proposal["trailer"]:
+                row = db.execute("""UPDATE admin_catalog SET trailer=?
+                    WHERE id=? AND title=? AND date=? AND TRIM(COALESCE(trailer,''))=''
+                    RETURNING id""", (proposal["trailer"], proposal["id"], proposal["title"], proposal["source_date"])).fetchone()
+                trailer_count += bool(row)
+    return {"posters": poster_count, "trailers": trailer_count}
+
+
 def admin_document(title, content):
     return """<!doctype html><html lang="en"><head><meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -2934,6 +3086,10 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
 
 <footer>
     © 2026 MUCYO MOVIES. All Rights Reserved.
+    <div id="credits" style="margin:16px auto 0;max-width:640px;line-height:1.6;font-size:12px;color:#a8b9c9">
+        <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer"><img src="https://www.themoviedb.org/assets/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB" width="85" loading="lazy" style="vertical-align:middle;margin-right:8px">Metadata credits</a>
+        <p style="margin:8px 0 0">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+    </div>
 </footer>
 
 <script>
@@ -4035,7 +4191,7 @@ if (linkedTitle && catalogByTitle.has(linkedTitle)) {
 """
 
 class Website(BaseHTTPRequestHandler):
-    def admin_send(self, title, content, status=200, cookie=None):
+    def admin_send(self, title, content, status=200, cookie=None, media_page=False):
         page = admin_document(title, content).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -4044,7 +4200,7 @@ class Website(BaseHTTPRequestHandler):
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
+        self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'" + ("; connect-src 'self'; img-src https://image.tmdb.org https://www.themoviedb.org" if media_page else ""))
         if cookie:
             self.send_header("Set-Cookie", cookie)
         self.end_headers()
@@ -4114,6 +4270,204 @@ class Website(BaseHTTPRequestHandler):
         <div class="actions"><button type="submit">Save movie</button><a class="btn secondary" href="/admin">Cancel</a></div>
         </form></section>""", status)
 
+    def admin_media_json(self, result, status=200):
+        body = json.dumps(result, ensure_ascii=True).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def admin_media_page(self, session):
+        missing = [m for m in get_catalog() if not (m["poster"] or "").strip() or not (m["trailer"] or "").strip()]
+        missing_posters = sum(not (m["poster"] or "").strip() for m in missing)
+        missing_trailers = sum(not (m["trailer"] or "").strip() for m in missing)
+        rows = []
+        for m in missing:
+            mid = int(m["id"])
+            rows.append(f'<tr data-movie="{mid}"><td><strong>{html_escape(m["title"])}</strong><br><small>{html_escape(m["date"] or "Year not set")}</small> · <a href="/admin/edit?id={mid}">Edit</a></td><td>{"Missing" if not m["poster"].strip() else "Saved"}</td><td>{"Missing" if not m["trailer"].strip() else "Saved"}</td><td class="candidate">Not scanned</td></tr>')
+        setup = "" if TMDB_TOKEN else '<p class="notice">Automatic lookup is not configured yet. Add your authorized TMDB API Read Access Token as the private server environment variable <b>TMDB_READ_TOKEN</b>, then restart the server. Manual editing is still available.</p>'
+        disabled = "" if TMDB_TOKEN and missing else " disabled"
+        content = f"""<a href="/admin">← Back to dashboard</a>
+        <section class="panel"><h1>Fill missing posters &amp; trailers</h1>
+        <p class="muted">Search official metadata, review each match and save selected missing fields. Existing links are never overwritten.</p>
+        <div class="media-counts"><div><strong>{len(missing)}</strong><small>Movies with gaps</small></div><div><strong>{missing_posters}</strong><small>Missing saved posters</small></div><div><strong>{missing_trailers}</strong><small>Missing trailers</small></div></div>
+        {setup}
+        <p class="muted">A missing saved poster may already have an automatic thumbnail. Ambiguous titles or unconfirmed ratings are skipped. Preview trailer links separately to check playback and embedding availability.</p>
+        <input type="hidden" id="mediaCsrf" value="{html_escape(session['csrf'], quote=True)}">
+        <div class="actions"><button id="mediaScan" type="button"{disabled}>Find missing media</button>
+        <button id="mediaStop" class="secondary" type="button" disabled>Stop scan</button>
+        <button id="mediaSelect" class="secondary" type="button" disabled>Select all suggestions</button></div>
+        <p id="mediaProgress" class="notice" role="status" aria-live="polite">Ready to scan. Nothing has been changed.</p>
+        <div class="table-wrap"><table class="media-table"><thead><tr><th>Movie</th><th>Poster</th><th>Trailer</th><th>Proposed update</th></tr></thead>
+        <tbody id="mediaRows">{''.join(rows)}</tbody></table></div>
+        <label class="media-check"><input type="checkbox" id="mediaRights">I reviewed the matches and have permission to use the selected posters and trailers under the applicable terms.</label>
+        <div class="actions"><button id="mediaApply" disabled type="button">Save selected missing media</button></div>
+        <details class="media-credit"><summary>Metadata credits</summary><p><a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">The Movie Database (TMDB)</a><br>This product uses the TMDB API but is not endorsed or certified by TMDB.</p><img src="{TMDB_LOGO}" alt="TMDB" width="100"></details>
+        </section>"""
+        content += """<style>
+        .media-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:20px 0}
+        .media-counts>div{background:#0d1726;padding:16px;border:1px solid #31445a;border-radius:10px}
+        .media-counts strong{display:block;font-size:25px;line-height:1.1}.media-counts small{display:block;margin-top:7px}
+        .media-table td{vertical-align:top}.media-table td:last-child{min-width:240px}
+        .candidate img{width:66px;aspect-ratio:2/3;object-fit:cover;background:#0d1624;border-radius:4px}
+        .media-choice{display:flex;align-items:center;gap:10px;font-size:14px;margin:9px 0;cursor:pointer}
+        .media-choice input,.media-check input{width:18px;height:18px;flex-shrink:0;accent-color:#79aeef}
+        .media-check{display:flex;gap:10px;align-items:flex-start;margin:20px 0 5px}
+        .media-credit{margin-top:18px;color:#a6b3c6}.media-credit p{margin-top:10px}
+        button:disabled{opacity:.45;cursor:not-allowed}.media-match{font-weight:bold;color:#d5eaff}
+        @media(max-width:600px){.media-counts{gap:7px}.media-counts>div{padding:10px}.media-counts strong{font-size:21px}}
+        </style><script>
+        (() => {
+            const scan = document.getElementById('mediaScan');
+            const stop = document.getElementById('mediaStop');
+            const select = document.getElementById('mediaSelect');
+            const apply = document.getElementById('mediaApply');
+            const rights = document.getElementById('mediaRights');
+            const progress = document.getElementById('mediaProgress');
+            const csrf = document.getElementById('mediaCsrf').value;
+            const rows = Array.from(document.querySelectorAll('#mediaRows tr'));
+            let running = false, stopped = false, saving = false;
+            const checkboxes = () => Array.from(document.querySelectorAll('.media-choice input'));
+            function refresh() {
+                const boxes = checkboxes(), selected = boxes.filter(x => x.checked).length;
+                select.disabled = running || saving || !boxes.length;
+                apply.disabled = running || saving || !selected || !rights.checked;
+                apply.textContent = 'Save ' + selected + ' selected asset' + (selected === 1 ? '' : 's');
+            }
+            async function request(path, fields) {
+                const body = new URLSearchParams({csrf, ...fields});
+                const response = await fetch('/admin/media/' + path, {method:'POST', credentials:'same-origin',
+                    headers:{'Content-Type':'application/x-www-form-urlencoded'}, body});
+                if (!(response.headers.get('content-type') || '').includes('application/json')) throw new Error('Admin session expired or request failed. Refresh and sign in again.');
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.message || 'Request failed.');
+                return data;
+            }
+            function text(parent, value, className) {
+                const node = document.createElement('div'); node.textContent = value;
+                if (className) node.className = className;
+                parent.appendChild(node); return node;
+            }
+            function show(row, data) {
+                const cell = row.querySelector('.candidate'); cell.replaceChildren();
+                if (!data.poster && !data.trailer) { text(cell, data.message || 'No suggestion.'); return; }
+                text(cell, data.matched_title + ' (' + data.year + ')', 'media-match');
+                const ref = document.createElement('a'); ref.href='https://www.themoviedb.org/movie/'+encodeURIComponent(data.tmdb_id); ref.target='_blank'; ref.rel='noopener noreferrer'; ref.textContent='Check movie match'; cell.appendChild(ref);
+                for (const field of ['poster','trailer']) {
+                    if (!data[field]) continue;
+                    const label = document.createElement('label'); label.className='media-choice';
+                    const checkbox=document.createElement('input'); checkbox.type='checkbox'; checkbox.dataset.asset=field; checkbox.dataset.id=row.dataset.movie;
+                    checkbox.addEventListener('change', refresh); label.appendChild(checkbox);
+                    const name=document.createElement('span'); name.textContent=field==='poster'?'Add poster':'Add official trailer'; label.appendChild(name);
+                    cell.appendChild(label);
+                    if (field==='poster') {
+                        const img=document.createElement('img'); img.src=data.poster; img.loading='lazy'; img.alt='Proposed poster'; img.referrerPolicy='no-referrer';
+                        img.addEventListener('error',()=>{checkbox.checked=false;checkbox.disabled=true;img.replaceWith(document.createTextNode('Poster did not load.'));refresh();});
+                        cell.appendChild(img);
+                    } else {
+                        const link=document.createElement('a'); link.href='https://www.youtube.com/watch?v='+encodeURIComponent(data.trailer); link.target='_blank'; link.rel='noopener noreferrer'; link.textContent='Check official trailer'; cell.appendChild(link);
+                    }
+                }
+            }
+            scan.addEventListener('click', async () => {
+                if (running || saving) return;
+                running=true;stopped=false;scan.disabled=true;stop.disabled=false;
+                rights.checked=false; rows.forEach(row=>row.querySelector('.candidate').textContent='Waiting…');refresh();
+                let count=0, suggested=0;
+                try {
+                    await request('reset',{});
+                    for (const row of rows) {
+                        if (stopped) break;
+                        progress.textContent='Scanning '+(count+1)+' of '+rows.length+' movies…';
+                        const data=await request('lookup',{id:row.dataset.movie});
+                        show(row,data);count++;if(data.poster||data.trailer)suggested++;
+                        await new Promise(resolve=>setTimeout(resolve,180));
+                    }
+                    progress.textContent=(stopped?'Stopped. ':'Scan complete. ')+suggested+' movies have suggestions. Review them, then select what you want to save.';
+                } catch(error) { progress.textContent=error.message+' You can review the suggestions already found.'; }
+                finally { running=false;scan.disabled=false;stop.disabled=true;refresh(); }
+            });
+            stop.addEventListener('click',()=>{stopped=true;stop.disabled=true;});
+            select.addEventListener('click',()=>{const boxes=checkboxes().filter(x=>!x.disabled);const check=boxes.some(x=>!x.checked);boxes.forEach(x=>x.checked=check);refresh();});
+            rights.addEventListener('change',refresh);
+            apply.addEventListener('click',async()=>{
+                if(running||saving||!rights.checked)return;
+                const grouped={};checkboxes().filter(x=>x.checked&&!x.disabled).forEach(x=>{(grouped[x.dataset.id] ||= {id:Number(x.dataset.id)})[x.dataset.asset]=true;});
+                if(!Object.keys(grouped).length || !window.confirm('Save these selected missing links to the current database? Existing links will be preserved.'))return;
+                saving=true;scan.disabled=true;refresh();
+                try { const result=await request('apply',{selection:JSON.stringify(Object.values(grouped)),confirmed:'yes'});
+                    progress.textContent='Saved '+result.posters+' posters and '+result.trailers+' trailers. Existing links were preserved. Reload this page for the updated list.';
+                    rows.forEach(row=>row.querySelector('.candidate').textContent='Reload this page to see remaining gaps.');rights.checked=false;
+                } catch(error){progress.textContent=error.message;}
+                finally{saving=false;scan.disabled=false;refresh();}
+            });
+        })();
+        </script>"""
+        self.admin_send("Missing media",content, media_page=True)
+
+    def admin_media_post(self, path, session, form):
+        def value(key):
+            return form.get(key, [""])[0].strip()
+        if not TMDB_TOKEN:
+            self.admin_media_json({"message":"Configure the private TMDB_READ_TOKEN environment variable first."},503)
+            return
+        now = time.monotonic()
+        if path == "/admin/media/reset":
+            session["media_proposals"] = {}
+            session["media_started"] = now
+            session["media_lookups"] = 0
+            self.admin_media_json({"ok":True})
+            return
+        proposals = session.get("media_proposals")
+        if proposals is None or now - session.get("media_started",0) > 3600:
+            self.admin_media_json({"message":"This preview expired. Scan again."},409)
+            return
+        if path == "/admin/media/lookup":
+            if session.get("media_lookups",0) >= 250:
+                self.admin_media_json({"message":"Scan limit reached. Start a new scan."},429)
+                return
+            mid=value("id")
+            if not re.fullmatch(r"[1-9][0-9]{0,17}",mid):
+                self.admin_media_json({"message":"Invalid movie."},400);return
+            movie=catalog_movie(int(mid))
+            if not movie:
+                self.admin_media_json({"message":"Movie no longer exists."},404);return
+            session["media_lookups"] += 1
+            try:
+                result=find_missing_media(movie)
+            except MetadataError as exc:
+                self.admin_media_json({"message":str(exc)},502);return
+            if result.get("poster") or result.get("trailer"):
+                proposals[mid]=result
+            else:
+                proposals.pop(mid,None)
+            self.admin_media_json(result)
+            return
+        if path == "/admin/media/apply":
+            try:
+                selected=json.loads(value("selection"))
+                if value("confirmed") != "yes" or not isinstance(selected,list) or not 1<=len(selected)<=250:
+                    raise ValueError()
+                ids=set()
+                for item in selected:
+                    if not isinstance(item,dict) or type(item.get("id")) is not int or str(item["id"]) not in proposals or item["id"] in ids or not (item.get("poster") is True or item.get("trailer") is True):
+                        raise ValueError()
+                    ids.add(item["id"])
+            except (ValueError,TypeError):
+                self.admin_media_json({"message":"Invalid selection. Scan again and review the proposed media."},400);return
+            try:
+                result=apply_missing_media(selected,proposals)
+            except Exception:
+                self.admin_media_json({"message":"The database update failed. Refresh the dashboard and try again."},500);return
+            session.pop("media_proposals",None)
+            self.admin_media_json(result)
+            return
+        self.admin_media_json({"message":"Not found."},404)
+
+
     def admin_get(self):
         from urllib.parse import parse_qs
         parsed = urlparse(self.path)
@@ -4123,6 +4477,9 @@ class Website(BaseHTTPRequestHandler):
         token, session = self.admin_session()
         if not session:
             self.admin_login_page()
+            return
+        if parsed.path == "/admin/media":
+            self.admin_media_page(session)
             return
         if parsed.path == "/admin/new":
             self.admin_form_page(session)
@@ -4158,7 +4515,7 @@ class Website(BaseHTTPRequestHandler):
         notice = '<p class="notice">' + message + '</p>' if message else ""
         self.admin_send("Dashboard", f"""<div class="toolbar"><div><h1>Movie dashboard</h1>
         <p class="muted"><span class="count">{len(movies)}</span> movies · {sum(bool(m['trailer']) for m in movies)} with trailers</p></div>
-        <div class="actions"><a href="/admin/new" class="btn">+ Add movie</a>
+        <div class="actions"><a href="/admin/media" class="btn">Fill missing media</a><a href="/admin/new" class="btn secondary">+ Add movie</a>
         <form class="inline" method="post" action="/admin/logout"><input type="hidden" name="csrf" value="{session['csrf']}"><button class="secondary" type="submit">Sign out</button></form></div></div>
         {notice}<section class="panel"><h2>Movie catalog</h2>
         <label for="filter">Search movies</label><input id="filter" placeholder="Find a movie by title or category">
@@ -4218,6 +4575,9 @@ class Website(BaseHTTPRequestHandler):
         if path == "/admin/logout":
             admin_sessions.pop(token, None)
             self.admin_redirect(cookie=self.admin_cookie("", 0))
+            return
+        if path.startswith("/admin/media/"):
+            self.admin_media_post(path, session, form)
             return
         if path not in ("/admin/save", "/admin/delete"):
             self.admin_send("Not found", '<a href="/admin">Back to dashboard</a>', 404)
