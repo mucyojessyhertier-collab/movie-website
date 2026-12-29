@@ -482,6 +482,51 @@ html = """
 <title>MUCYO MOVIES</title>
 <link rel="icon" type="image/x-icon" href="/favicon.ico?v=mucyo1">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+(function () {
+    const root = document.documentElement;
+    const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const started = performance.now();
+    const minimum = reduced ? 0 : 750;
+    let dismissed = false;
+    let finished = false;
+    let finishTimer;
+    let fadeTimer;
+    let safetyTimer;
+    function dismiss() {
+        if (dismissed) return;
+        dismissed = true;
+        clearTimeout(finishTimer);
+        clearTimeout(fadeTimer);
+        clearTimeout(safetyTimer);
+        root.classList.remove("mucyo-loading", "mucyo-loaded");
+    }
+    function ready() {
+        if (dismissed || finished) return;
+        finished = true;
+        finishTimer = setTimeout(function () {
+            if (dismissed) return;
+            if (reduced) { dismiss(); return; }
+            const status = document.getElementById("mucyoSplashStatus");
+            if (status) status.textContent = "Ready";
+            root.classList.add("mucyo-loaded");
+            fadeTimer = setTimeout(dismiss, 230);
+        }, Math.max(0, minimum - (performance.now() - started)));
+    }
+    // Register the escape routes before revealing the overlay. If scripting is
+    // disabled, the splash is hidden by default and normal content is visible.
+    safetyTimer = setTimeout(dismiss, 4500);
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", ready, {once:true});
+    } else {
+        ready();
+    }
+    window.addEventListener("pageshow", function (event) {
+        if (event.persisted) dismiss();
+    });
+    root.classList.add("mucyo-loading");
+})();
+</script>
 
 <style>
 * {
@@ -1225,10 +1270,84 @@ footer { background:#111a27; border-top:1px solid #28364a; color:#9eafc4; }
     #movieDetails .details-hero-inner { animation:detailsEnter .28s ease both; }
     @keyframes detailsEnter { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
 }
+
+/* Original animated MUCYO MOVIES splash, shown during homepage startup only. */
+#siteSplash {
+    display:none; position:fixed; inset:0; z-index:10000000;
+    box-sizing:border-box; align-items:center; justify-content:center;
+    color:#f4f7ff; background:#0b111b;
+    background-image:radial-gradient(ellipse at 50% 62%,rgba(223,62,73,.16),transparent 58%),
+        radial-gradient(ellipse at 79% 13%,#182538 0,transparent 50%);
+    font-family:Arial,sans-serif; opacity:1; overflow:hidden;
+    transition:opacity .23s ease;
+}
+html.mucyo-loading #siteSplash { display:grid; }
+html.mucyo-loading:not(.mucyo-loaded) body { overflow:hidden; }
+html.mucyo-loading.mucyo-loaded #siteSplash { opacity:0; pointer-events:none; }
+.mucyo-splash-content {
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    width:min(92vw,900px); gap:16px; padding:18px 0; text-align:center;
+}
+.mucyo-splash-logo {
+    background:#df3e49; color:#fff; display:grid; place-items:center;
+    width:clamp(62px,11vw,90px); aspect-ratio:1; border-radius:22%;
+    font-size:clamp(44px,7.6vw,66px); font-weight:900; line-height:1;
+    letter-spacing:-4px; padding-right:4px; border:2px solid #f0666d;
+    box-shadow:0 12px 54px rgba(223,62,73,.28);
+    animation:mucyoSplashReveal .58s cubic-bezier(.2,.65,.2,1) both;
+}
+.mucyo-splash-wordmark {
+    color:#f4f7ff; white-space:nowrap; font-size:clamp(24px,4.9vw,46px);
+    font-weight:900; line-height:1.13; letter-spacing:clamp(0px,.15vw,1px);
+    animation:mucyoSplashWord .48s .12s both;
+}
+.mucyo-splash-wordmark span { color:#f05258; }
+.mucyo-splash-track {
+    width:min(200px,70%); height:3px; background:#344257;
+    overflow:hidden; border-radius:99px; margin-top:7px;
+}
+.mucyo-splash-line {
+    width:100%; height:100%; background:#f05258; border-radius:99px;
+    transform-origin:left; animation:mucyoSplashLoad 1.85s cubic-bezier(.15,.45,.45,1) both;
+}
+html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
+#mucyoSplashStatus { color:#aabacf; margin:0; font-size:12px; letter-spacing:.6px; }
+@keyframes mucyoSplashReveal {
+    from { opacity:0; transform:scale(.68) translateY(8px); }
+    to { opacity:1; transform:scale(1) translateY(0); }
+}
+@keyframes mucyoSplashWord {
+    from { opacity:0; transform:translateY(8px); }
+    to { opacity:1; transform:translateY(0); }
+}
+@keyframes mucyoSplashLoad {
+    0% { transform:scaleX(.025); }
+    45% { transform:scaleX(.55); }
+    85% { transform:scaleX(.82); }
+    100% { transform:scaleX(.94); }
+}
+@media(max-width:380px) {
+    .mucyo-splash-content { gap:13px; }
+}
+@media(prefers-reduced-motion:reduce) {
+    #siteSplash,.mucyo-splash-logo,.mucyo-splash-wordmark,.mucyo-splash-line {
+        animation:none; transition:none;
+    }
+    .mucyo-splash-line { transform:scaleX(.65); }
+}
 </style>
 </head>
 
 <body>
+
+<div id="siteSplash" aria-label="MUCYO MOVIES loading screen">
+    <div class="mucyo-splash-content">
+        <div class="mucyo-splash-logo" aria-hidden="true">M</div>
+        <div class="mucyo-splash-wordmark" aria-hidden="true">MUCYO <span>MOVIES</span></div>
+        <div class="mucyo-splash-track" aria-hidden="true"><div class="mucyo-splash-line"></div></div>
+        <p id="mucyoSplashStatus" role="status" aria-live="polite">Loading…</p>
+    </div>
+</div>
 
 <header class="site-header">
     <a class="logo" href="/">MUCYO <span>MOVIES</span></a>
