@@ -1,1 +1,2 @@
 # Mucyo Movies dependencies
+psycopg[binary]==3.3.11
