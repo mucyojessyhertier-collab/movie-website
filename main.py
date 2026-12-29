@@ -797,137 +797,6 @@ footer {
     font-size: 17px;
     line-height: 1.6;
 }
-#cinemaButton,
-#trailerButton {
-    width: auto;
-    padding: 12px 25px;
-    margin: 10px 8px 15px 0;
-}
-
-.player-section:fullscreen {
-    background: #050b16;
-    padding: 25px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-}
-
-.player-section:fullscreen video {
-    width: 100%;
-    max-height: 85vh;
-    object-fit: contain;
-}
-
-.cinema-player {
-    width: 100%;
-    max-width: 100%;
-    background: #000;
-    border-radius: 12px;
-    overflow: hidden;
-    position: relative;
-    border: 1px solid #333;
-    box-sizing: border-box;
-}
-
-.cinema-player video {
-    display: block;
-    width: 100%;
-    height: auto;
-    max-height: 650px;
-    background: #000;
-    object-fit: contain;
-}
-.player-controls {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 15px;
-    background: #111;
-    flex-wrap: wrap;
-}
-
-.cinema-player.hide-controls .player-controls {
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.4s ease;
-}
-
-.cinema-player .player-controls {
-    opacity: 1;
-    transition: opacity 0.4s ease;
-}
-
-.player-controls button {
-    background: #e50914;
-    color: white;
-    border: none;
-    padding: 10px 15px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-weight: bold;
-}
-
-.player-controls button:hover {
-    background: #ff3030;
-}
-
-#progressBar {
-    flex: 1;
-    min-width: 100px;
-    accent-color: #e50914;
-    cursor: pointer;
-}
-
-#volumeControl {
-    width: 85px;
-    accent-color: #e50914;
-    cursor: pointer;
-}
-
-#speedControl {
-    background: #222;
-    color: white;
-    padding: 9px;
-    border: 1px solid #444;
-    border-radius: 6px;
-}
-
-#videoTime {
-    color: white;
-    font-size: 13px;
-}
-
-.cinema-mode {
-    box-shadow: 0 0 35px rgba(229, 9, 20, 0.4);
-}
-
-.cinema-player:fullscreen {
-    position: fixed;
-    inset: 0;
-    width: 100vw !important;
-    height: 100vh !important;
-    max-width: none !important;
-    margin: 0;
-    padding: 0;
-    background: #000;
-    display: grid;
-    grid-template-rows: minmax(0, 1fr) auto;
-}
-.cinema-player:fullscreen video {
-    display: block;
-    width: 100% !important;
-    max-width: none !important;
-    height: 100% !important;
-    max-height: none !important;
-    min-width: 0;
-    min-height: 0;
-    object-fit: contain;
-}
-.cinema-player:fullscreen .player-controls {
-    width: 100%;
-    min-height: 70px;
-}
-
 /* Cinematic homepage: keep details, player and account pages independent. */
 body { background:#0b111b; color:#edf2fa; }
 body > [hidden], #browse [hidden], #featuredMovie [hidden] { display:none !important; }
@@ -1100,18 +969,117 @@ footer { background:#111a27; border-top:1px solid #28364a; color:#9eafc4; }
 .details-player-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
 #movieDetails .details-player-actions button { background:#1e2c40; color:#edf3fb; margin:0; padding:10px 13px; font-size:13px; border:1px solid #3e5068; border-radius:7px; }
 #movieDetails .details-player-actions button:hover { background:#324a67; }
-#movieDetails #videoStatus { margin:0 0 12px; padding:12px; border-radius:8px; border:1px solid #415773; background:#15263b; }
-#movieDetails .cinema-player { border-radius:13px; border-color:#354457; }
-#movieDetails .cinema-player iframe { display:block; width:100%; aspect-ratio:16/9; height:auto; border:0; }
-#movieDetails .cinema-player video { display:block; width:100%; max-width:100%; background:#000; }
-#movieDetails .cinema-player:fullscreen iframe { display:block; width:100%; height:100%; min-height:0; }
-#movieDetails .cinema-player:fullscreen { grid-template-rows:minmax(0,1fr) auto; }
-#movieDetails .cinema-player:fullscreen .player-controls { grid-row:2; }
-#movieDetails .player-controls { background:#101823; }
-#movieDetails .player-controls button { background:#34465f; }
-#movieDetails .player-controls button:hover { background:#496482; }
-#movieDetails .player-controls select { background:#1e2e43; }
-#movieDetails #progressBar, #movieDetails #volumeControl { accent-color:#f05258; }
+#movieDetails #videoStatus { position:absolute; z-index:4; top:10px; left:12px; right:12px; max-width:680px; margin:0 auto; padding:12px; border-radius:8px; border:1px solid #415773; background:rgba(21,38,59,.95); font-size:14px; pointer-events:none; }
+/* Cinematic player: native YouTube controls remain inside the embedded trailer. */
+#movieDetails .cinema-player {
+    position:relative; width:100%; max-width:100%; overflow:hidden;
+    background:#000; border:1px solid #354457; border-radius:14px;
+    box-shadow:0 18px 46px rgba(0,0,0,.36);
+}
+#movieDetails .cinema-player:focus-visible { outline:2px solid #a1ceff; outline-offset:3px; }
+#movieDetails #youtubeTrailerPlayer { display:block; width:100%; aspect-ratio:16/9; height:auto; max-height:78vh; border:0; }
+#movieDetails .direct-video-stage {
+    position:relative; display:grid; place-items:center; aspect-ratio:16/9; max-height:78vh;
+    min-height:180px; width:100%; background:#000; overflow:hidden;
+}
+#movieDetails .video-surface { position:absolute; inset:0; background:#000; }
+#movieDetails .direct-video-stage video { display:block; position:absolute; inset:0;
+    width:100%; height:100%; max-width:none; max-height:none; object-fit:contain; background:#000; }
+#movieDetails #centerPlay {
+    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    display:grid; place-items:center; width:clamp(56px,8vw,82px); height:clamp(56px,8vw,82px);
+    padding:0 0 0 3px; border-radius:50%; border:1px solid rgba(255,255,255,.6);
+    background:rgba(19,28,43,.84); color:white; font-size:clamp(23px,3.4vw,34px);
+    box-shadow:0 8px 28px rgba(0,0,0,.5); backdrop-filter:blur(8px);
+}
+#movieDetails #centerPlay:hover { background:#df3e49; }
+#movieDetails #playerLoading {
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    pointer-events:none; color:#e9f2ff; font-size:14px;
+}
+#playerLoading span { display:flex; align-items:center; gap:9px; background:rgba(12,18,28,.85); padding:13px 17px; border-radius:99px; }
+#playerLoading span::before { content:""; width:15px; height:15px; border:2px solid #6c809b; border-top-color:#f05258; border-radius:50%; animation:playerSpin .8s linear infinite; }
+@keyframes playerSpin { to { transform:rotate(360deg); } }
+#movieDetails .player-controls {
+    position:absolute; bottom:0; left:0; right:0; display:flex; flex-direction:column;
+    gap:6px; padding:22px 16px 12px; color:#f3f7fc;
+    background:linear-gradient(0deg,rgba(6,10,17,.98),rgba(6,10,17,.88) 70%,rgba(6,10,17,0));
+    opacity:1; transition:opacity .24s ease;
+}
+#movieDetails .cinema-player.hide-controls .player-controls { opacity:0; pointer-events:none; }
+#movieDetails .cinema-player.hide-controls { cursor:none; }
+.player-timeline { display:flex; align-items:center; padding:0 2px; min-height:20px; }
+#movieDetails #progressBar {
+    --played:0%; --buffered:0%; appearance:none; -webkit-appearance:none;
+    background:linear-gradient(to right,#f05258 0%,#f05258 var(--played),#7b8b9e var(--played),#7b8b9e var(--buffered),#465264 var(--buffered),#465264 100%);
+    display:block; padding:0; border:0; border-radius:8px; width:100%; max-width:none; height:5px; margin:9px 0;
+    accent-color:#f05258; cursor:pointer; touch-action:pan-y;
+}
+#movieDetails #progressBar::-webkit-slider-thumb {
+    appearance:none; -webkit-appearance:none; height:13px; width:13px; border:0;
+    border-radius:50%; background:#fff; box-shadow:0 0 0 2px #f05258;
+}
+#movieDetails #progressBar::-moz-range-thumb { height:13px; width:13px; border:0; border-radius:50%; background:#fff; box-shadow:0 0 0 2px #f05258; }
+#movieDetails #progressBar:disabled { opacity:.6; cursor:default; }
+@media(pointer:coarse) {
+    #movieDetails #progressBar { height:9px; }
+    #movieDetails #progressBar::-webkit-slider-thumb { width:18px; height:18px; }
+    #movieDetails #progressBar::-moz-range-thumb { width:18px; height:18px; }
+}
+.player-control-row { display:flex; align-items:center; justify-content:space-between; gap:8px 14px; flex-wrap:wrap; }
+.player-control-group { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
+#movieDetails .player-controls button {
+    background:transparent; border:1px solid transparent; color:#f0f5fd;
+    padding:7px 9px; min-height:36px; border-radius:7px; font-size:13px; line-height:1.15;
+}
+#movieDetails .player-controls button:hover { background:rgba(229,238,250,.13); border-color:#57677d; }
+#movieDetails .player-controls button:disabled { opacity:.38; cursor:default; }
+#movieDetails #playButton { background:#df3e49; min-width:77px; }
+#movieDetails #playButton:hover { background:#f05760; }
+#videoTime { color:#d8e2ef; font-size:12px; font-variant-numeric:tabular-nums; white-space:nowrap; padding:0 4px; }
+#movieDetails #volumeControl { appearance:auto; padding:0; width:68px; margin:0; max-width:100%; accent-color:#f05258; cursor:pointer; }
+#movieDetails #speedControl {
+    min-height:35px; padding:6px 7px; border-radius:7px; border:1px solid #41536e;
+    background:#172235; color:#edf4fc; font-size:13px;
+}
+#movieDetails .details-player.theater-mode { padding-left:2%; padding-right:2%; max-width:none; }
+#movieDetails .details-player.theater-mode .cinema-player { border-radius:8px; border-color:#57708d; }
+#movieDetails .details-player.theater-mode .direct-video-stage, #movieDetails .details-player.theater-mode #youtubeTrailerPlayer { max-height:88vh; }
+#movieDetails .details-player-actions button[aria-pressed="true"] { background:#405a7c; border-color:#7a96b7; }
+#movieDetails .cinema-player:is(:fullscreen,:-webkit-full-screen) {
+    width:100%; height:100%; max-width:none; max-height:none; border:0; border-radius:0; box-shadow:none; background:#000;
+}
+#movieDetails .cinema-player:is(:fullscreen,:-webkit-full-screen) .direct-video-stage {
+    width:100%; height:100%; min-height:0; max-height:none; aspect-ratio:auto;
+}
+#movieDetails .cinema-player:is(:fullscreen,:-webkit-full-screen) #youtubeTrailerPlayer {
+    width:100%; height:100%; max-height:none; aspect-ratio:auto; border:0;
+}
+#movieDetails .cinema-player:is(:fullscreen,:-webkit-full-screen) .player-controls {
+    padding-bottom:max(16px,env(safe-area-inset-bottom)); padding-left:max(18px,env(safe-area-inset-left)); padding-right:max(18px,env(safe-area-inset-right));
+}
+@media(max-width:700px) {
+    #movieDetails .player-controls { padding:19px 9px 8px; gap:4px; }
+    .player-control-row { gap:3px 7px; }
+    .player-control-group { gap:3px; }
+    #movieDetails .player-controls button { min-height:34px; padding:6px 7px; font-size:12px; }
+    #movieDetails #playButton { min-width:60px; }
+    #movieDetails #volumeControl { width:56px; }
+    #videoTime { font-size:11px; }
+    #movieDetails #speedControl { min-height:33px; font-size:12px; padding:4px; }
+}
+@media(max-width:480px) {
+    /* Below the picture on small screens, instead of obscuring the picture. */
+    #movieDetails .direct-video-stage { aspect-ratio:auto; max-height:none; display:flex; flex-direction:column; min-height:0; }
+    #movieDetails .video-surface { position:relative; inset:auto; width:100%; aspect-ratio:16/9; max-height:65vh; }
+    #movieDetails .player-controls { position:relative; width:100%; background:#0c1420; padding:8px; }
+    #movieDetails .cinema-player:is(:fullscreen,:-webkit-full-screen) .video-surface { flex:1; min-height:0; aspect-ratio:auto; max-height:none; }
+
+}
+@media(prefers-reduced-motion:reduce) {
+    #movieDetails .player-controls { transition:none; }
+    #playerLoading span::before { animation:none; }
+}
 .details-recommendations { padding:14px 7% 54px; max-width:1550px; margin:auto; }
 .similar-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
 .similar-heading h2 { font-size:clamp(21px,2.5vw,28px); margin:0; letter-spacing:-.5px; }
@@ -1142,8 +1110,6 @@ footer { background:#111a27; border-top:1px solid #28364a; color:#9eafc4; }
     .movie-metadata { gap:12px 15px; }
     #movieDetails .details-player, .details-recommendations { padding-left:5%; padding-right:5%; }
     .similar-rail { grid-auto-columns:clamp(140px,43vw,190px); }
-    #movieDetails .player-controls { gap:8px; padding:10px; }
-    #movieDetails #progressBar { min-width:75px; }
 }
 @media(prefers-reduced-motion:reduce) {
     #movieDetails button { transition:none; }
@@ -1285,34 +1251,53 @@ footer { background:#111a27; border-top:1px solid #28364a; color:#9eafc4; }
             </div>
             <div class="details-player-actions">
                 <button type="button" id="trailerButton" class="watch-button" hidden>Watch trailer</button>
-                <button type="button" id="cinemaButton" class="watch-button">Cinema mode</button>
+                <button type="button" id="cinemaButton" class="watch-button" aria-pressed="false">Theater mode</button>
+                <button type="button" id="trailerFullscreen" hidden>Fullscreen</button>
                 <button type="button" id="detailsStop" onclick="closeDetailsPlayer()">Close player</button>
             </div>
         </div>
-        <p id="videoStatus" role="status" hidden></p>
         <div id="trailerContainer" style="display:none">
             <iframe id="trailerFrame" title="Movie trailer" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
         </div>
-        <div class="cinema-player" id="cinemaPlayer">
+        <div class="cinema-player" id="cinemaPlayer" tabindex="0" aria-label="Movie player">
+            <p id="videoStatus" role="status" hidden></p>
             <iframe id="youtubeTrailerPlayer" title="Movie trailer" style="display:none; border:0;"
                 referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
-            <video id="videoPlayer" width="100%" playsinline preload="metadata">
-                <source id="videoSource" type="video/mp4">
-                Your browser does not support HTML5 video.
-            </video>
-            <div class="player-controls">
-                <button type="button" onclick="togglePlay()" id="playButton" aria-label="Play or pause">▶</button>
-                <input type="range" id="progressBar" min="0" max="100" value="0" aria-label="Playback position">
-                <span id="videoTime">00:00</span>
-                <input type="range" id="volumeControl" min="0" max="1" step="0.1" value="1" aria-label="Volume">
-                <select id="speedControl" aria-label="Playback speed">
-                    <option value="0.5">0.5x</option>
-                    <option value="1" selected>1x</option>
-                    <option value="1.5">1.5x</option>
-                    <option value="2">2x</option>
-                </select>
-                <button type="button" onclick="toggleCinema()">Cinema</button>
-                <button type="button" onclick="toggleFullscreen()" aria-label="Fullscreen">⛶</button>
+            <div id="directVideoStage" class="direct-video-stage" hidden>
+                <div class="video-surface">
+                <video id="videoPlayer" width="100%" playsinline preload="metadata">
+                    <source id="videoSource" type="video/mp4">
+                    Your browser does not support HTML5 video.
+                </video>
+                <button type="button" id="centerPlay" aria-label="Play video" title="Play video">▶</button>
+                <div id="playerLoading" role="status" hidden><span>Loading video…</span></div>
+                </div>
+                <div class="player-controls" id="playerControls">
+                    <div class="player-timeline">
+                        <input type="range" id="progressBar" min="0" max="1" step="0.1" value="0" aria-label="Playback position" disabled>
+                    </div>
+                    <div class="player-control-row">
+                        <div class="player-control-group">
+                            <button type="button" id="playButton" aria-label="Play video" title="Play or pause (K or Space)">▶ Play</button>
+                            <button type="button" id="skipBack" aria-label="Back 10 seconds" title="Back 10 seconds (J)">↶ 10</button>
+                            <button type="button" id="skipForward" aria-label="Forward 10 seconds" title="Forward 10 seconds (L)">10 ↷</button>
+                            <span id="videoTime">0:00 / 0:00</span>
+                        </div>
+                        <div class="player-control-group">
+                            <button type="button" id="muteButton" aria-label="Mute" title="Mute or unmute (M)">Mute</button>
+                            <input type="range" id="volumeControl" min="0" max="1" step="0.05" value="1" aria-label="Volume">
+                            <select id="speedControl" aria-label="Playback speed" title="Playback speed">
+                                <option value="0.5">0.5×</option>
+                                <option value="0.75">0.75×</option>
+                                <option value="1" selected>1×</option>
+                                <option value="1.25">1.25×</option>
+                                <option value="1.5">1.5×</option>
+                                <option value="2">2×</option>
+                            </select>
+                            <button type="button" id="fullscreenButton" aria-label="Enter fullscreen" title="Fullscreen (F)">⛶ Fullscreen</button>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </section>
@@ -1335,110 +1320,258 @@ footer { background:#111a27; border-top:1px solid #28364a; color:#9eafc4; }
 
 <script>
 
+const player = document.getElementById("videoPlayer");
+const playerContainerForControls = document.getElementById("cinemaPlayer");
+const playerControls = document.getElementById("playerControls");
+const directStage = document.getElementById("directVideoStage");
+const progressBar = document.getElementById("progressBar");
 let controlsHideTimer;
+let currentDirectMovie = null;
+let lastAudibleVolume = 1;
+let theaterMode = false;
+let directLoading = false;
 
+function playerClock(seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+    const n = Math.floor(seconds), hours = Math.floor(n / 3600);
+    const minutes = Math.floor(n / 60) % 60, rest = String(n % 60).padStart(2, "0");
+    return hours ? hours + ":" + String(minutes).padStart(2, "0") + ":" + rest : minutes + ":" + rest;
+}
+function fullscreenElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+}
+function keyboardFocusInControls() {
+    const focused = document.activeElement;
+    return Boolean(focused && playerControls.contains(focused)
+        && (typeof focused.matches !== "function" || focused.matches(":focus-visible")));
+}
 function revealVideoControls() {
-    const playerContainer = document.getElementById("cinemaPlayer");
-    const videoElement = document.getElementById("videoPlayer");
-
-    playerContainer.classList.remove("hide-controls");
+    playerContainerForControls.classList.remove("hide-controls");
     clearTimeout(controlsHideTimer);
-
-    if (!document.fullscreenElement || videoElement.paused) return;
-
+    if (!currentDirectMovie || fullscreenElement() !== playerContainerForControls
+        || player.paused || player.ended || directLoading
+        || keyboardFocusInControls()
+        || window.matchMedia("(max-width:480px)").matches) return;
     controlsHideTimer = setTimeout(() => {
-        if (document.fullscreenElement && !videoElement.paused) {
-            playerContainer.classList.add("hide-controls");
+        if (currentDirectMovie && fullscreenElement() === playerContainerForControls
+            && !player.paused && !player.ended && !directLoading
+            && !keyboardFocusInControls()) {
+            playerContainerForControls.classList.add("hide-controls");
         }
     }, 3000);
 }
-
-const playerContainerForControls = document.getElementById("cinemaPlayer");
-
-playerContainerForControls.addEventListener("mousemove", revealVideoControls);
-playerContainerForControls.addEventListener("click", revealVideoControls);
-
-document.addEventListener("fullscreenchange", () => {
-    playerContainerForControls.classList.remove("hide-controls");
-    clearTimeout(controlsHideTimer);
-
-    if (document.fullscreenElement) {
-        revealVideoControls();
-    }
-});
-function togglePlay() {
-    const player = document.getElementById("videoPlayer");
+function setPlayerLoading(value) {
+    directLoading = Boolean(value && currentDirectMovie);
+    document.getElementById("playerLoading").hidden = !directLoading;
+    updatePlayControls();
+    if (directLoading) revealVideoControls();
+}
+function updatePlayControls() {
+    const playing = !player.paused && !player.ended;
     const button = document.getElementById("playButton");
+    button.textContent = playing ? "Ⅱ Pause" : player.ended ? "↻ Replay" : "▶ Play";
+    button.setAttribute("aria-label", playing ? "Pause video" : player.ended ? "Replay video" : "Play video");
+    const center = document.getElementById("centerPlay");
+    center.hidden = !currentDirectMovie || (playing && !directLoading) || directLoading;
+    center.textContent = player.ended ? "↻" : "▶";
+    center.setAttribute("aria-label", player.ended ? "Replay video" : "Play video");
+}
+function updateTimeline() {
+    const valid = Boolean(currentDirectMovie && Number.isFinite(player.duration) && player.duration > 0);
+    const duration = valid ? player.duration : 0;
+    const current = valid ? Math.min(duration, Math.max(0, Number(player.currentTime) || 0)) : 0;
+    const played = valid ? 100 * current / duration : 0;
+    let buffered = played;
+    // Show the buffer of the range containing the current playhead, not remote or disjoint ranges.
+    if (valid && player.buffered) {
+        for (let i=0; i<player.buffered.length; i++) {
+            if (player.buffered.start(i) <= current && player.buffered.end(i) >= current) {
+                buffered = Math.max(played, Math.min(100, 100 * player.buffered.end(i) / duration));
+                break;
+            }
+        }
+    }
+    progressBar.disabled = !valid;
+    progressBar.max = valid ? duration : 1;
+    progressBar.value = current;
+    progressBar.style.setProperty("--played", played + "%");
+    progressBar.style.setProperty("--buffered", buffered + "%");
+    progressBar.setAttribute("aria-valuetext", playerClock(current) + " of " + playerClock(duration));
+    document.getElementById("videoTime").textContent = playerClock(current) + " / " + playerClock(duration);
+    document.getElementById("skipBack").disabled = !valid || current <= 0;
+    document.getElementById("skipForward").disabled = !valid || current >= duration;
+}
+function seekVideo(seconds) {
+    if (!currentDirectMovie || !Number.isFinite(player.duration) || player.duration <= 0 || !Number.isFinite(seconds)) return;
+    player.currentTime = Math.max(0, Math.min(player.duration, seconds));
+    updateTimeline();
+    revealVideoControls();
+}
+function skipVideo(seconds) { seekVideo(player.currentTime + seconds); }
 
-    if (player.paused) {
-        player.play().catch(() => showVideoStatus("This video is not ready to play."));
-        button.textContent = "⏸";
+function syncVolume() {
+    const actualVolume = Number.isFinite(player.volume) ? player.volume : 1;
+    if (actualVolume > 0) lastAudibleVolume = actualVolume;
+    const muted = player.muted || actualVolume === 0;
+    const control = document.getElementById("volumeControl");
+    control.value = muted ? 0 : actualVolume;
+    const button = document.getElementById("muteButton");
+    button.textContent = muted ? "Unmute" : "Mute";
+    button.setAttribute("aria-label", muted ? "Unmute video" : "Mute video");
+    button.setAttribute("aria-pressed", String(muted));
+}
+function changeVolume(value) {
+    if (!Number.isFinite(value)) return;
+    player.volume = Math.max(0, Math.min(1, value));
+    player.muted = false;
+    syncVolume();
+    revealVideoControls();
+}
+function toggleMute() {
+    if (!currentDirectMovie) return;
+    if (player.muted || player.volume === 0) {
+        if (player.volume === 0) player.volume = lastAudibleVolume || 1;
+        player.muted = false;
     } else {
-        player.pause();
-        button.textContent = "▶";
+        player.muted = true;
     }
+    syncVolume();
+    revealVideoControls();
 }
-
-const player = document.getElementById("videoPlayer");
-
-player.addEventListener("play", () => {
-    document.getElementById("playButton").textContent = "⏸";
-});
-
-player.addEventListener("pause", () => {
-    document.getElementById("playButton").textContent = "▶";
-});
-
-player.addEventListener("timeupdate", () => {
-    const progress = document.getElementById("progressBar");
-
-    if (player.duration) {
-        progress.value = (player.currentTime / player.duration) * 100;
-    }
-
-    const minutes = Math.floor(player.currentTime / 60);
-    const seconds = Math.floor(player.currentTime % 60);
-
-    document.getElementById("videoTime").textContent =
-        `${minutes}:${String(seconds).padStart(2, "0")}`;
-});
-
-document.getElementById("progressBar").addEventListener("input", (event) => {
-    if (player.duration) {
-        player.currentTime = (event.target.value / 100) * player.duration;
-    }
-});
-
-document.getElementById("volumeControl").addEventListener("input", (event) => {
-    player.volume = Number(event.target.value);
-});
-
-document.getElementById("speedControl").addEventListener("change", (event) => {
-    player.playbackRate = Number(event.target.value);
-});
-
-function toggleCinema() {
-    document.getElementById("cinemaPlayer").classList.toggle("cinema-mode");
-}
-
-function toggleFullscreen() {
-    const container = document.getElementById("cinemaPlayer");
-
-    if (!document.fullscreenElement) {
-        container.requestFullscreen().catch(error => {
-            console.error("Fullscreen error:", error);
+function togglePlay() {
+    if (!currentDirectMovie) return;
+    if (player.paused || player.ended) {
+        if (player.ended && Number.isFinite(player.duration)) {
+            player.currentTime = 0;
+            activeVideoMovie = currentDirectMovie;
+            lastResumeSave = 0;
+        }
+        const token = videoLoadToken;
+        player.play().catch(error => {
+            if (token === videoLoadToken && error.name !== "AbortError") {
+                setPlayerLoading(false);
+                showVideoStatus("This video is not ready to play. Please try again.");
+                revealVideoControls();
+            }
         });
     } else {
-        document.exitFullscreen();
+        player.pause();
     }
+    updatePlayControls();
+    revealVideoControls();
 }
+function updateFullscreenButtons() {
+    const full = fullscreenElement() === playerContainerForControls;
+    const directButton = document.getElementById("fullscreenButton");
+    const trailerButton = document.getElementById("trailerFullscreen");
+    directButton.textContent = full ? "⛶ Exit fullscreen" : "⛶ Fullscreen";
+    directButton.setAttribute("aria-label", full ? "Exit fullscreen" : "Enter fullscreen");
+    trailerButton.textContent = full ? "Exit fullscreen" : "Fullscreen";
+    revealVideoControls();
+}
+async function toggleFullscreen() {
+    const container = playerContainerForControls;
+    try {
+        if (fullscreenElement()) {
+            if (document.exitFullscreen) await document.exitFullscreen();
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        } else if (container.requestFullscreen) {
+            await container.requestFullscreen();
+        } else if (container.webkitRequestFullscreen) {
+            container.webkitRequestFullscreen();
+        } else if (currentDirectMovie && player.webkitEnterFullscreen) {
+            player.webkitEnterFullscreen();
+        } else {
+            showVideoStatus("Fullscreen is not available here. Try theater mode or the trailer's own fullscreen button.");
+        }
+    } catch (error) {
+        showVideoStatus("Fullscreen could not be opened. You can still use theater mode.");
+    }
+    updateFullscreenButtons();
+}
+function syncTheaterMode() {
+    const panel = document.getElementById("player");
+    const button = document.getElementById("cinemaButton");
+    if (theaterMode) panel.classList.add("theater-mode");
+    else panel.classList.remove("theater-mode");
+    button.textContent = theaterMode ? "Exit theater mode" : "Theater mode";
+    button.setAttribute("aria-pressed", String(theaterMode));
+}
+function toggleCinema() {
+    theaterMode = !theaterMode;
+    syncTheaterMode();
+}
+playerContainerForControls.addEventListener("pointermove", revealVideoControls);
+playerContainerForControls.addEventListener("pointerdown", revealVideoControls);
+playerContainerForControls.addEventListener("focusin", revealVideoControls);
+playerContainerForControls.addEventListener("focusout", () => setTimeout(revealVideoControls, 0));
+document.addEventListener("fullscreenchange", updateFullscreenButtons);
+document.addEventListener("webkitfullscreenchange", updateFullscreenButtons);
 
-function watch(link) {
-    let player = document.getElementById("video");
-    player.src = link;
-    player.play();
-    player.scrollIntoView({behavior:"smooth"});
+document.getElementById("playButton").addEventListener("click", togglePlay);
+document.getElementById("centerPlay").addEventListener("click", togglePlay);
+document.getElementById("skipBack").addEventListener("click", () => skipVideo(-10));
+document.getElementById("skipForward").addEventListener("click", () => skipVideo(10));
+document.getElementById("muteButton").addEventListener("click", toggleMute);
+document.getElementById("fullscreenButton").addEventListener("click", toggleFullscreen);
+document.getElementById("trailerFullscreen").addEventListener("click", toggleFullscreen);
+document.getElementById("cinemaButton").addEventListener("click", toggleCinema);
+progressBar.addEventListener("input", event => seekVideo(Number(event.target.value)));
+document.getElementById("volumeControl").addEventListener("input", event => changeVolume(Number(event.target.value)));
+document.getElementById("speedControl").addEventListener("change", event => {
+    const speed = Number(event.target.value);
+    if ([0.5,0.75,1,1.25,1.5,2].includes(speed)) player.playbackRate = speed;
+    revealVideoControls();
+});
+player.addEventListener("ratechange", () => {
+    document.getElementById("speedControl").value = String(player.playbackRate);
+});
+player.addEventListener("volumechange", syncVolume);
+for (const event of ["timeupdate","durationchange","loadedmetadata","progress","seeked","ended","emptied"]) {
+    player.addEventListener(event, updateTimeline);
 }
+player.addEventListener("play", () => {
+    if (currentDirectMovie && !activeVideoMovie && player.readyState >= 1) {
+        activeVideoMovie = currentDirectMovie;
+        lastResumeSave = 0;
+    }
+    showVideoStatus("");
+    updatePlayControls();
+    revealVideoControls();
+});
+player.addEventListener("pause", () => {
+    setPlayerLoading(false);
+    updatePlayControls();
+    revealVideoControls();
+});
+for (const event of ["playing","canplay","seeked","ended","error"]) {
+    player.addEventListener(event, () => { setPlayerLoading(false); updatePlayControls(); revealVideoControls(); });
+}
+player.addEventListener("waiting", () => {
+    if (currentDirectMovie && !player.paused) setPlayerLoading(true);
+});
+player.addEventListener("seeking", () => {
+    if (currentDirectMovie && !player.paused && player.readyState < 2) setPlayerLoading(true);
+});
+player.addEventListener("click", togglePlay);
+playerContainerForControls.addEventListener("keydown", event => {
+    if (!currentDirectMovie || event.altKey || event.ctrlKey || event.metaKey || event.repeat
+        || (event.target !== playerContainerForControls && event.target !== player)) return;
+    const key = event.key.toLowerCase();
+    if (key === " " || key === "k") togglePlay();
+    else if (key === "j") skipVideo(-10);
+    else if (key === "l") skipVideo(10);
+    else if (key === "arrowleft") skipVideo(-5);
+    else if (key === "arrowright") skipVideo(5);
+    else if (key === "m") toggleMute();
+    else if (key === "f") toggleFullscreen();
+    else return;
+    event.preventDefault();
+});
+syncVolume();
+updateTimeline();
+updatePlayControls();
+syncTheaterMode();
 
 let selectedGenre = "all";
 function filterCategory(category) {
@@ -1734,6 +1867,8 @@ function saveActiveVideoProgress(force=false) {
     if (!Number.isFinite(duration) || duration <= 0 || !Number.isFinite(seconds) || seconds < 0) return;
     if (player.ended || seconds >= duration - 0.25) {
         removeResume(movie);
+    } else if (seconds < 1 && resumeHistory[String(movie.id)]) {
+        removeResume(movie);
     } else if (seconds >= 1) {
         resumeHistory[String(movie.id)] = {video: movie.video, seconds, duration, updated: now};
         // Keep just the 50 most recent entries on this browser.
@@ -1815,21 +1950,28 @@ function stopTrailers() {
 function stopDirectPlayback() {
     saveActiveVideoProgress(true);
     activeVideoMovie = null;
+    currentDirectMovie = null;
     videoLoadToken++;
     player.onloadedmetadata = null;
+    clearTimeout(controlsHideTimer);
+    playerContainerForControls.classList.remove("hide-controls");
+    setPlayerLoading(false);
     player.pause();
     document.getElementById("videoSource").removeAttribute("src");
     player.removeAttribute("src");
     player.load();
-    player.style.display = "none";
-    const controls = document.querySelector(".player-controls");
-    if (controls) controls.style.display = "none";
+    directStage.hidden = true;
+    updateTimeline();
+    updatePlayControls();
 }
 function showDetailsPlayer(movie, kind) {
     document.getElementById("player").hidden = false;
     document.getElementById("playerHeading").textContent = kind === "trailer" ? "Trailer" : "Now playing";
     document.getElementById("playerMovieTitle").textContent = movie.title;
     document.getElementById("trailerButton").hidden = kind !== "video" || !movie.trailer;
+    document.getElementById("trailerFullscreen").hidden = kind !== "trailer";
+    syncTheaterMode();
+    updateFullscreenButtons();
 }
 function closeDetailsPlayer() {
     stopDirectPlayback();
@@ -1853,10 +1995,13 @@ function startDirectPlayback(movie) {
     stopDirectPlayback();
     stopTrailers();
     showVideoStatus("");
+    currentDirectMovie = movie;
     showDetailsPlayer(movie, "video");
-    player.style.display = "block";
-    const controls = document.querySelector(".player-controls");
-    if (controls) controls.style.display = "flex";
+    directStage.hidden = false;
+    setPlayerLoading(true);
+    updateTimeline();
+    syncVolume();
+    document.getElementById("speedControl").value = String(player.playbackRate || 1);
     const token = ++videoLoadToken;
     const source = document.getElementById("videoSource");
     const saved = resumeEntry(movie)?.seconds ?? getOldProgress(movie);
@@ -1867,16 +2012,19 @@ function startDirectPlayback(movie) {
         if (Number.isFinite(saved) && saved >= 1 && saved < player.duration - 0.25) {
             player.currentTime = saved;
         }
+        updateTimeline();
     };
     source.src = movie.video;
     player.load();
     // Invoke play from the user click, then restore on loadedmetadata.
     player.play().catch(error => {
         if (token === videoLoadToken && error.name !== "AbortError") {
+            setPlayerLoading(false);
             showVideoStatus("Press the play button to start the video.");
         }
     });
     document.getElementById("player").scrollIntoView({behavior:reduceMotion.matches ? "instant" : "smooth", block:"start"});
+    playerContainerForControls.focus({preventScroll:true});
 }
 function startTrailerPlayback(movie) {
     if (!movie?.trailer) return;
@@ -1902,7 +2050,8 @@ player.addEventListener("ended", () => {
     }
 });
 player.addEventListener("error", () => {
-    if (document.getElementById("videoSource").getAttribute("src")) {
+    if (currentDirectMovie && document.getElementById("videoSource").getAttribute("src")) {
+        setPlayerLoading(false);
         showVideoStatus("This video could not be loaded. Please try again or choose a trailer.");
     }
 });
@@ -2123,7 +2272,7 @@ function closeMovieDetails() {
 }
 document.addEventListener("keydown", event => {
     const dialog = document.getElementById("movieDetails");
-    if (dialog.style.display !== "block" || document.fullscreenElement) return;
+    if (dialog.style.display !== "block" || fullscreenElement()) return;
     if (event.key === "Escape") {
         event.preventDefault();
         closeMovieDetails();
@@ -2253,26 +2402,6 @@ trailerButton.addEventListener("click", function() {
         return;
     }
     startTrailerPlayback(movie);
-});
-const cinemaButton = document.getElementById("cinemaButton");
-const cinemaContainer = document.getElementById("cinemaPlayer");
-
-cinemaButton.addEventListener("click", async function() {
-    try {
-        if (!document.fullscreenElement) {
-            await cinemaContainer.requestFullscreen();
-        } else {
-            await document.exitFullscreen();
-        }
-    } catch (error) {
-        alert("Cinema Mode could not be opened.");
-    }
-});
-
-document.addEventListener("fullscreenchange", function() {
-    cinemaButton.textContent = document.fullscreenElement
-        ? "EXIT CINEMA MODE"
-        : "CINEMA MODE";
 });
 </script>
 
