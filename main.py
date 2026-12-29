@@ -1298,13 +1298,38 @@ function openMovieDetails(title, videoUrl, genre) {
 document.getElementById("detailsWatch").onclick = function() {
     const player = document.getElementById("videoPlayer");
     const source = document.getElementById("videoSource");
+    const trailerPlayer = document.getElementById("youtubeTrailerPlayer");
+    const controls = document.querySelector(".player-controls");
 
-    const savedTime = localStorage.getItem("progress_" + videoUrl);
+    const trailerId = trailerIds[title];
+
+    if (trailerId) {
+        player.pause();
+        player.style.display = "none";
+
+        if (controls) controls.style.display = "none";
+
+        trailerPlayer.style.display = "block";
+        trailerPlayer.src =
+            "https://www.youtube-nocookie.com/embed/" +
+            trailerId +
+            "?autoplay=1&rel=0";
+
+        trailerPlayer.scrollIntoView({ behavior: "smooth" });
+        return;
+    }
+
+    trailerPlayer.src = "";
+    trailerPlayer.style.display = "none";
+
+    player.style.display = "block";
+    if (controls) controls.style.display = "flex";
 
     source.src = videoUrl;
     player.load();
 
     player.onloadedmetadata = function() {
+        const savedTime = localStorage.getItem("progress_" + videoUrl);
         const duration = player.duration;
         const saved = Number(savedTime);
 
@@ -1316,6 +1341,8 @@ document.getElementById("detailsWatch").onclick = function() {
         ) {
             player.currentTime = saved;
         }
+
+        player.play();
     };
 
     player.scrollIntoView({ behavior: "smooth" });
@@ -1463,15 +1490,6 @@ if (videoId) {
 }
 
 
-document.getElementById("featuredTitle").textContent = featured.title;
-document.getElementById("featuredDescription").textContent = featured.description;
-
-document.getElementById("featuredMovie").style.backgroundImage =
-    `linear-gradient(to right, #071326 15%, rgba(7,19,38,0.5)), url("${featured.poster}")`;
-
-document.getElementById("featuredWatch").onclick = function() {
-    openMovieDetails(featured.title, featured.video, featured.genre);
-};
 const trailerButton = document.getElementById("trailerButton");
 const trailerContainer = document.getElementById("trailerContainer");
 const trailerFrame = document.getElementById("trailerFrame");
