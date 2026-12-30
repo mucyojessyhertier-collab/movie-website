@@ -1796,7 +1796,7 @@ def migrate_local_to_cloud(path, include_accounts=False):
 OPEN_VIDEO_SOURCES = {
     "Big Buck Bunny": {
         "https://www.w3schools.com/html/mov_bbb.mp4": "Sample clip",
-        "https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4": "Full open movie",
+        # Removed the obsolete Google MP4 after a public AccessDenied response.
     },
     "Elephants Dream": {
         "https://storage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4": "Full open movie",
@@ -1805,6 +1805,23 @@ OPEN_VIDEO_SOURCES = {
         "https://storage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4": "Full open movie",
     },
 }
+
+
+# Official full open-film releases on Blender's own YouTube channel.
+# These IDs are deliberately associated with their particular catalog title.
+# The player uses the standard YouTube embed, without downloading media.
+YOUTUBE_FULL_MOVIES = {
+    "Big Buck Bunny": "YE7VzlLtp-4",
+    "Elephants Dream": "TLkA0RELQ1g",
+    "Sintel": "eRsGyueVLvQ",
+}
+
+
+def youtube_full_movie_id(movie):
+    video_id = YOUTUBE_FULL_MOVIES.get(movie.get("title"))
+    if video_id and movie.get("video") == "https://www.youtube.com/watch?v=" + video_id:
+        return video_id
+    return ""
 
 
 def public_mp4_url(value):
@@ -1841,6 +1858,8 @@ except (ValueError, TypeError):
 
 def approved_online_sources(title):
     options = dict(OPEN_VIDEO_SOURCES.get(title, {}))
+    if title in YOUTUBE_FULL_MOVIES:
+        options["https://www.youtube.com/watch?v=" + YOUTUBE_FULL_MOVIES[title]] = "Official full movie on YouTube"
     if title in AUTHORIZED_ONLINE_VIDEOS:
         options[AUTHORIZED_ONLINE_VIDEOS[title]] = "Authorized online movie"
     return options
@@ -1875,8 +1894,13 @@ def homepage_html():
         movie["video_available"] = video_is_available(movie)
         label = online_video_label(movie)
         movie["full_video"] = bool(movie["video_available"] and label != "Sample clip")
+        movie["youtube_movie_id"] = youtube_full_movie_id(movie)
         movie["video_credit"] = ("Open movie by the Blender Foundation — Creative Commons Attribution; retain original credits."
-                                 if movie["video"] in OPEN_VIDEO_SOURCES.get(movie["title"], {}) else "")
+                                 if movie["youtube_movie_id"] or movie["video"] in OPEN_VIDEO_SOURCES.get(movie["title"], {}) else "")
+        # Do not advertise the exact same full film as a distinct trailer.
+        # Keep the existing database trailer field intact for future edits.
+        if movie["youtube_movie_id"] and movie["trailer"] == movie["youtube_movie_id"]:
+            movie["trailer"] = ""
         if not movie["video_available"]:
             movie["video"] = ""
     payload = json.dumps(catalog, ensure_ascii=True).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
@@ -3084,6 +3108,7 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
                 <h2 id="playerHeading">Now playing</h2>
                 <p id="playerMovieTitle"></p>
                 <p id="playerVideoCredit" hidden style="color:#a9bdd5;font-size:12px;margin:6px 0 0"></p>
+                <a id="officialMovieLink" hidden target="_blank" rel="noopener noreferrer" style="color:#93c5fd;font-size:13px">Open official movie on YouTube ↗</a>
             </div>
             <div class="details-player-actions">
                 <button type="button" id="trailerButton" class="watch-button" hidden>Watch trailer</button>
@@ -3668,7 +3693,8 @@ function persistResumeHistory() {
     try { localStorage.setItem(resumeStorageKey, JSON.stringify(resumeHistory)); } catch (_) {}
 }
 function resumeEntry(movie) {
-    if (!movie?.video_available) return null;
+    // Direct-file progress tracking does not apply to an embedded player.
+    if (!movie?.video_available || movie.youtube_movie_id) return null;
     const entry = resumeHistory[String(movie.id)];
     if (!entry || entry.video !== movie.video || !Number.isFinite(entry.seconds) || !Number.isFinite(entry.duration) ||
         !Number.isFinite(entry.updated) || entry.seconds < 1 || entry.seconds >= entry.duration - 0.25) return null;
@@ -3781,6 +3807,9 @@ function showVideoStatus(message) {
     status.hidden = !message;
 }
 function stopTrailers() {
+    const officialLink = document.getElementById("officialMovieLink");
+    officialLink.hidden = true;
+    officialLink.removeAttribute("href");
     for (const id of ["youtubeTrailerPlayer","trailerFrame"]) {
         document.getElementById(id).removeAttribute("src");
     }
@@ -3809,10 +3838,14 @@ function showDetailsPlayer(movie, kind) {
     document.getElementById("playerHeading").textContent = kind === "trailer" ? "Trailer" : "Now playing";
     document.getElementById("playerMovieTitle").textContent = movie.title;
     const credit = document.getElementById("playerVideoCredit");
-    credit.textContent = kind === "video" ? (movie.video_credit || "") : "";
+    credit.textContent = kind !== "trailer" ? (movie.video_credit || "") : "";
     credit.hidden = !credit.textContent;
-    document.getElementById("trailerButton").hidden = kind !== "video" || !movie.trailer;
-    document.getElementById("trailerFullscreen").hidden = kind !== "trailer";
+    const officialLink = document.getElementById("officialMovieLink");
+    officialLink.hidden = kind !== "youtube";
+    if (kind === "youtube") officialLink.href = "https://www.youtube.com/watch?v=" + movie.youtube_movie_id;
+    else officialLink.removeAttribute("href");
+    document.getElementById("trailerButton").hidden = kind === "trailer" || !movie.trailer;
+    document.getElementById("trailerFullscreen").hidden = kind === "video";
     syncTheaterMode();
     updateFullscreenButtons();
 }
@@ -3833,6 +3866,10 @@ function closeDetailsPlayer() {
 function startDirectPlayback(movie) {
     if (!movie?.video_available) {
         showVideoStatus("This video is not currently available.");
+        return;
+    }
+    if (movie.youtube_movie_id) {
+        startOfficialMoviePlayback(movie);
         return;
     }
     stopDirectPlayback();
@@ -3868,6 +3905,20 @@ function startDirectPlayback(movie) {
     });
     document.getElementById("player").scrollIntoView({behavior:reduceMotion.matches ? "instant" : "smooth", block:"start"});
     playerContainerForControls.focus({preventScroll:true});
+}
+function startOfficialMoviePlayback(movie) {
+    const id = movie?.youtube_movie_id;
+    if (!movie?.video_available || !/^[A-Za-z0-9_-]{11}$/.test(id || "")) return;
+    stopDirectPlayback();
+    stopTrailers();
+    showVideoStatus("");
+    showDetailsPlayer(movie, "youtube");
+    const frame = document.getElementById("youtubeTrailerPlayer");
+    frame.title = movie.title + " — full movie";
+    frame.style.display = "block";
+    frame.src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0&playsinline=1";
+    document.getElementById("player").scrollIntoView({behavior:reduceMotion.matches ? "instant" : "smooth", block:"start"});
+    // Use YouTube's own controls; no custom progress tracking or trailer stats.
 }
 function startTrailerPlayback(movie) {
     if (!movie?.trailer) return;
@@ -4345,8 +4396,8 @@ class Website(BaseHTTPRequestHandler):
         <small>Use a poster you have permission to display. Leave blank to use the existing automatic lookup.</small>
         <label for="trailer">YouTube trailer ID</label><input id="trailer" name="trailer" maxlength="11" value="{field('trailer')}" placeholder="11-character video ID">
         <small>Use an official trailer with embedding enabled. The dashboard does not verify video availability.</small>
-        <label for="online_video">Online movie URL (MP4)</label>
-        <input id="online_video" name="online_video" type="url" maxlength="1000" list="approvedVideoSources" value="{html_escape(online_value, quote=True)}" placeholder="https://…/movie.mp4">
+        <label for="online_video">Online movie URL (MP4 or official YouTube)</label>
+        <input id="online_video" name="online_video" type="url" maxlength="1000" list="approvedVideoSources" value="{html_escape(online_value, quote=True)}" placeholder="Approved full-movie link">
         <datalist id="approvedVideoSources">{video_choices}</datalist>
         <small>{html_escape(video_hint)} Only title-matched, approved sources may be saved. Leave blank to remove an online source; existing local video paths are preserved. Additional licensed sources require server approval. Remote playback is not verified.</small>
         <div class="actions"><button type="submit">Save movie</button><a class="btn secondary" href="/admin">Cancel</a></div>
@@ -4593,8 +4644,10 @@ class Website(BaseHTTPRequestHandler):
             genre = html_escape(movie["genre"].title())
             has_video = video_is_available(movie)
             video_label = online_video_label(movie)
-            video_status = "Sample clip" if video_label == "Sample clip" else "Full video"
-            media = (video_status + " + trailer" if movie["trailer"] else video_status) if has_video else ("Trailer" if movie["trailer"] else "Not added")
+            youtube_id = youtube_full_movie_id(movie)
+            video_status = "Sample clip" if video_label == "Sample clip" else "Full movie (YouTube)" if youtube_id else "Full video"
+            distinct_trailer = bool(movie["trailer"] and movie["trailer"] != youtube_id)
+            media = (video_status + " + trailer" if distinct_trailer else video_status) if has_video else ("Trailer" if movie["trailer"] else "Not added")
             rows.append(f'<tr><td>{title}</td><td>{genre}</td><td>{media}</td><td>{movie["launches_7d"]}</td><td><a href="/admin/edit?id={movie["id"]}">Edit</a> &nbsp; <a href="/admin/delete?id={movie["id"]}">Remove</a></td></tr>')
         message = {"saved": "Movie saved. Your public catalog has been updated.", "removed": "Movie removed."}.get(parse_qs(parsed.query).get("status", [""])[0], "")
         notice = '<p class="notice">' + message + '</p>' if message else ""
@@ -4692,7 +4745,7 @@ class Website(BaseHTTPRequestHandler):
             if submitted not in approved_online_sources(movie["title"]) and not (
                 original and submitted == previous_video and movie["title"] == original["title"]
             ):
-                self.admin_form_page(session, movie, "Choose an approved online MP4 source for this movie. Existing data was not changed.", 400)
+                self.admin_form_page(session, movie, "Choose an approved online full-movie source for this title. Existing data was not changed.", 400)
                 return
             movie["video"] = submitted
         else:
