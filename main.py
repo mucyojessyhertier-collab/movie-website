@@ -2599,7 +2599,7 @@ body > [hidden], #browse [hidden], #featuredMovie [hidden] { display:none !impor
 .site-header nav a { margin:0; font-size:14px; color:#c1cede; font-weight:600; }
 .site-header nav a:hover { color:#fff; }
 .site-header .profile-button { border:1px solid #42526b; border-radius:8px; padding:9px 15px; }
-#browse, #trendingMovies { scroll-margin-top:100px; }
+#browse, #trendingMovies, #fullMovies { scroll-margin-top:100px; }
 #featuredMovie {
     display:flex; align-items:flex-end; margin:0; border:0; border-radius:0; box-shadow:none;
     min-height:clamp(430px, 50vw, 650px); padding:clamp(32px, 6vw, 90px) 5% 90px;
@@ -2689,12 +2689,41 @@ footer { background:#111a27; border-top:1px solid #28364a; color:#9eafc4; }
     .catalog-search { flex:1 1 100%; }
     .category-rail { grid-auto-columns:clamp(148px,44vw,200px); gap:12px; }
     .trending-rail { grid-auto-columns:clamp(135px,42vw,190px); }
-    #browse, #trendingMovies { scroll-margin-top:10px; }
+    #browse, #trendingMovies, #fullMovies { scroll-margin-top:10px; }
 }
 @media(prefers-reduced-motion:reduce) {
     #featuredTitle,#featuredDescription,#movies .movie,#movies .movie img { transition:none; }
     #movies .movie:hover { transform:none; }
 }
+
+/* A dedicated playback rail, separate from the complete trailer catalog. */
+#fullMovies { padding:22px 5% 24px; }
+.full-movie-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:15px; flex-wrap:wrap; }
+.full-movie-heading h2 { font-size:clamp(22px,2.5vw,29px); letter-spacing:-.5px; margin:0; }
+.full-movie-heading-right { display:flex; align-items:center; gap:12px; }
+#fullMovieCount { color:#9fb3cc; font-size:13px; }
+#fullMovieRail { display:grid; grid-auto-flow:column; grid-auto-columns:clamp(145px,16.5vw,208px); gap:14px; padding:3px 3px 13px;
+    overflow-x:auto; scroll-snap-type:x proximity; scrollbar-color:#405575 #101825; scrollbar-width:thin; }
+.full-movie-card { display:flex; flex-direction:column; align-items:stretch; text-align:left; font:inherit; color:#eef4fc;
+    background:#151f2e; border:1px solid #30435a; border-radius:12px; min-width:0; padding:8px; margin:0;
+    scroll-snap-align:start; overflow:hidden; cursor:pointer; transition:border-color .2s, background .2s; }
+.full-movie-card:hover { border-color:#76a5e0; background:#20304a; }
+.full-movie-card:focus-visible,#fullMovieRail:focus-visible,#fullMovies .rail-controls button:focus-visible { outline:2px solid #95c7ff; outline-offset:2px; }
+.full-movie-poster { position:relative; display:grid; place-items:center; aspect-ratio:2/3; border-radius:8px; overflow:hidden;
+    background:linear-gradient(145deg,#263a55,#132033); color:#c4d3e5; font-size:13px; }
+.full-movie-poster img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.full-movie-poster span { text-align:center; padding:10px; }
+.full-movie-card strong { font-size:15px; padding:12px 3px 6px; overflow-wrap:anywhere; }
+.full-movie-card small { font-size:12px; color:#a9bdd5; padding:0 3px 10px; }
+.full-movie-action { margin-top:auto; display:block; text-align:center; padding:10px 4px; border-radius:7px;
+    font-size:12px; font-weight:800; color:#fff; background:#d33d4a; }
+.full-movie-card:hover .full-movie-action { background:#e24d59; }
+#fullMovies [hidden] { display:none !important; }
+@media(max-width:700px) {
+    #fullMovieRail { grid-auto-columns:clamp(144px,43vw,192px); gap:11px; }
+    #fullMovieCount { font-size:12px; }
+}
+@media(prefers-reduced-motion:reduce) { .full-movie-card { transition:none; } }
 
 /* Cinematic movie details: independent of homepage cards and account settings. */
 #movieDetails .details-nav {
@@ -2987,6 +3016,7 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
     <a class="logo" href="/">MUCYO <span>MOVIES</span></a>
     <nav aria-label="Main navigation">
         <a href="/">Home</a>
+        <a href="#fullMovies">Full movies</a>
         <a href="#browse">Movies</a>
         <a href="#trendingMovies">Trending</a>
         <a href="/profiles" class="profile-button">Profile</a>
@@ -3024,6 +3054,20 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
         <button type="button" id="featuredNext" aria-label="Next featured movie">›</button>
     </div>
 
+</section>
+<section id="fullMovies" aria-labelledby="fullMovieHeading">
+    <div class="full-movie-heading">
+        <h2 id="fullMovieHeading">Watch Full Movies</h2>
+        <div class="full-movie-heading-right">
+            <span id="fullMovieCount" role="status"></span>
+            <div class="rail-controls" id="fullMovieControls" hidden>
+                <button id="fullMoviePrev" type="button" aria-label="Scroll full movies left">‹</button>
+                <button id="fullMovieNext" type="button" aria-label="Scroll full movies right">›</button>
+            </div>
+        </div>
+    </div>
+    <p class="trending-empty" id="fullMovieEmpty" hidden>No full movies have an approved playback source yet. Browse the catalog for trailers.</p>
+    <div id="fullMovieRail" tabindex="0" aria-label="Full movies"></div>
 </section>
 <section id="watchlistSection">
     <h2>❤️ MY WATCHLIST</h2>
@@ -3605,6 +3649,70 @@ createMovieRail(movie[1]).rail.appendChild(card);
 });
 searchMovies();
 
+function renderFullMovies() {
+    const rail = document.getElementById("fullMovieRail");
+    const section = document.getElementById("fullMovies");
+    const empty = document.getElementById("fullMovieEmpty");
+    const controls = document.getElementById("fullMovieControls");
+    const row = {section, rail, previous:document.getElementById("fullMoviePrev"), next:document.getElementById("fullMovieNext")};
+    // Exclude trailers and demo clips. The server checks that a title has
+    // an approved online source or an authorized existing local video.
+    const playable = catalog.filter(movie => movie.full_video && movie.video_available);
+    document.getElementById("fullMovieCount").textContent = playable.length + (playable.length === 1 ? " movie" : " movies");
+    empty.hidden = playable.length !== 0;
+    rail.hidden = playable.length === 0;
+    controls.hidden = playable.length === 0;
+    rail.replaceChildren();
+    for (const movie of playable) {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "full-movie-card";
+        card.setAttribute("aria-label", "Watch full movie: " + movie.title);
+        const art = document.createElement("div");
+        art.className = "full-movie-poster";
+        const fallback = document.createElement("span");
+        fallback.textContent = "Poster unavailable";
+        const poster = document.createElement("img");
+        poster.alt = "";
+        poster.loading = "lazy";
+        poster.decoding = "async";
+        poster.hidden = true;
+        poster.addEventListener("load", () => {poster.hidden = false; fallback.hidden = true;});
+        poster.addEventListener("error", () => {poster.hidden = true; fallback.hidden = false;});
+        art.append(fallback,poster);
+        const mainPoster = moviePosters.get(movie.title);
+        if (mainPoster) {
+            const copyPoster = () => { if (mainPoster.getAttribute("src")) poster.src = mainPoster.src; };
+            copyPoster();
+            mainPoster.addEventListener("load", copyPoster, {once:true});
+        }
+        const title = document.createElement("strong");
+        title.textContent = movie.title;
+        const metadata = document.createElement("small");
+        metadata.textContent = [movie.date,movie.duration].filter(Boolean).join(" · ");
+        metadata.hidden = !metadata.textContent;
+        const action = document.createElement("span");
+        action.className = "full-movie-action";
+        action.textContent = "▶ WATCH MOVIE";
+        card.append(art,title,metadata,action);
+        // Keep viewers on the same page. Reuse the existing cinematic
+        // dialog and its authorized MP4 / official YouTube playback.
+        card.addEventListener("click", () => {
+            openMovieDetails(movie.title,movie.video,movie.genre);
+            startDirectPlayback(movie);
+        });
+        rail.appendChild(card);
+    }
+    const scroll = direction => rail.scrollBy({
+        left:direction*Math.max(rail.clientWidth*.85,180),
+        behavior:reduceMotion.matches ? "instant" : "smooth"
+    });
+    row.previous.onclick = () => scroll(-1);
+    row.next.onclick = () => scroll(1);
+    rail.addEventListener("scroll",() => updateRailControls(row),{passive:true});
+    window.addEventListener("resize",() => updateRailControls(row));
+    requestAnimationFrame(() => updateRailControls(row));
+}
 function renderTrending() {
     const rail = document.getElementById("trendingRail");
     const empty = document.getElementById("trendingEmpty");
@@ -3954,6 +4062,7 @@ document.addEventListener("visibilitychange", () => {
     if (document.hidden) saveActiveVideoProgress(true);
 });
 renderContinueWatching();
+renderFullMovies();
 
 
 function renderWatchlist() {
