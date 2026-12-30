@@ -1789,7 +1789,66 @@ def migrate_local_to_cloud(path, include_accounts=False):
 
 # Existing open demo/sample links from the user's catalog. No media is downloaded
 # by this application to check them. Extra local video files are opt-in.
-EXISTING_DEMO_LINKS = frozenset(row[5] for row in DEFAULT_MOVIES[:3])
+# Approved sources are bound to the matching title, not just to a host.
+# The sample clip is retained for existing catalogs; a full-length option can
+# be selected from the admin form. These files are streamed by the browser,
+# never proxied or downloaded by this application.
+OPEN_VIDEO_SOURCES = {
+    "Big Buck Bunny": {
+        "https://www.w3schools.com/html/mov_bbb.mp4": "Sample clip",
+        "https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4": "Full open movie",
+    },
+    "Elephants Dream": {
+        "https://storage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4": "Full open movie",
+    },
+    "Sintel": {
+        "https://storage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4": "Full open movie",
+    },
+}
+
+
+def public_mp4_url(value):
+    if not isinstance(value, str) or not 1 <= len(value) <= 1000:
+        return False
+    if any(c.isspace() or ord(c) in (34, 39, 60, 62, 92) for c in value):
+        return False
+    try:
+        parsed = urlparse(value)
+        hostname = parsed.hostname or ""
+        # No credentials, private/signed query parameters, alternate ports,
+        # local names, fragments or non-MP4 URLs.
+        return (parsed.scheme == "https" and "." in hostname
+                and not parsed.username and not parsed.password
+                and parsed.port in (None, 443)
+                and not parsed.query and not parsed.fragment
+                and parsed.path.lower().endswith(".mp4"))
+    except ValueError:
+        return False
+
+
+# Optional private server configuration: a JSON object mapping exact movie
+# titles to public HTTPS MP4 URLs that the operator owns or is licensed to
+# stream. Do not place secret or signed URLs in this public video catalog.
+try:
+    configured = json.loads(os.environ.get("MUCYO_AUTHORIZED_ONLINE_VIDEOS", "{}"))
+    AUTHORIZED_ONLINE_VIDEOS = {
+        title: url for title, url in configured.items()
+        if isinstance(title, str) and public_mp4_url(url)
+    } if isinstance(configured, dict) else {}
+except (ValueError, TypeError):
+    AUTHORIZED_ONLINE_VIDEOS = {}
+
+
+def approved_online_sources(title):
+    options = dict(OPEN_VIDEO_SOURCES.get(title, {}))
+    if title in AUTHORIZED_ONLINE_VIDEOS:
+        options[AUTHORIZED_ONLINE_VIDEOS[title]] = "Authorized online movie"
+    return options
+
+
+def online_video_label(movie):
+    return approved_online_sources(movie.get("title", "")).get(movie.get("video", ""), "")
+
 try:
     authorized_raw = json.loads(os.environ.get("MUCYO_AUTHORIZED_VIDEO_TITLES", "[]"))
     AUTHORIZED_LOCAL_VIDEO_TITLES = frozenset(title for title in authorized_raw if isinstance(title, str)) if isinstance(authorized_raw, list) else frozenset()
@@ -1799,8 +1858,8 @@ except (ValueError, TypeError):
 
 def video_is_available(movie):
     video = movie.get("video", "")
-    if video and video in EXISTING_DEMO_LINKS:
-        return True  # Existing sample link; remote availability is not guaranteed.
+    if online_video_label(movie):
+        return True  # Approved direct source; actual remote availability is not guaranteed.
     if movie.get("title") not in AUTHORIZED_LOCAL_VIDEO_TITLES:
         return False
     if not re.fullmatch(r"/videos/[A-Za-z0-9_.-]+\.mp4", video, re.I):
@@ -1814,6 +1873,12 @@ def homepage_html():
     catalog = get_catalog()
     for movie in catalog:
         movie["video_available"] = video_is_available(movie)
+        label = online_video_label(movie)
+        movie["full_video"] = bool(movie["video_available"] and label != "Sample clip")
+        movie["video_credit"] = ("Open movie by the Blender Foundation — Creative Commons Attribution; retain original credits."
+                                 if movie["video"] in OPEN_VIDEO_SOURCES.get(movie["title"], {}) else "")
+        if not movie["video_available"]:
+            movie["video"] = ""
     payload = json.dumps(catalog, ensure_ascii=True).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
     return html.replace("__MUCYO_CATALOG_JSON__", payload, 1)
 
@@ -3018,6 +3083,7 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
             <div>
                 <h2 id="playerHeading">Now playing</h2>
                 <p id="playerMovieTitle"></p>
+                <p id="playerVideoCredit" hidden style="color:#a9bdd5;font-size:12px;margin:6px 0 0"></p>
             </div>
             <div class="details-player-actions">
                 <button type="button" id="trailerButton" class="watch-button" hidden>Watch trailer</button>
@@ -3385,7 +3451,7 @@ function escapeHtml(value) {
 }
 function watchLabel(title, video) {
     const movie = catalogByTitle.get(title);
-    return movie?.trailer ? "WATCH TRAILER" : movie?.video_available ? "PLAY VIDEO" : "MORE INFO";
+    return movie?.full_video ? "WATCH MOVIE" : movie?.trailer ? "WATCH TRAILER" : movie?.video_available ? "PLAY VIDEO" : "MORE INFO";
 }
 let watchlist = JSON.parse(
     localStorage.getItem("mucyoWatchlist") || "[]"
@@ -3742,6 +3808,9 @@ function showDetailsPlayer(movie, kind) {
     document.getElementById("player").hidden = false;
     document.getElementById("playerHeading").textContent = kind === "trailer" ? "Trailer" : "Now playing";
     document.getElementById("playerMovieTitle").textContent = movie.title;
+    const credit = document.getElementById("playerVideoCredit");
+    credit.textContent = kind === "video" ? (movie.video_credit || "") : "";
+    credit.hidden = !credit.textContent;
     document.getElementById("trailerButton").hidden = kind !== "video" || !movie.trailer;
     document.getElementById("trailerFullscreen").hidden = kind !== "trailer";
     syncTheaterMode();
@@ -3754,9 +3823,9 @@ function closeDetailsPlayer() {
     document.getElementById("player").hidden = true;
     const movie = catalogByTitle.get(selectedDetailTitle);
     if (movie?.video_available) {
-        const label = resumeEntry(movie) ? "▶ Resume video" : "▶ Play video";
-        document.getElementById("detailsVideo").textContent = label;
-        if (!movie.trailer) document.getElementById("detailsWatch").textContent = label;
+        const label = resumeEntry(movie) ? "▶ Resume video" : movie.full_video ? "▶ Watch movie" : "▶ Play video";
+        document.getElementById("detailsVideo").textContent = movie.full_video && movie.trailer ? "▶ Watch trailer" : label;
+        if (!movie.trailer || movie.full_video) document.getElementById("detailsWatch").textContent = label;
     }
     document.getElementById("detailsWatch").focus({preventScroll:true});
     document.querySelector(".details-hero").scrollIntoView({behavior:reduceMotion.matches ? "instant" : "smooth"});
@@ -3978,14 +4047,16 @@ function openMovieDetails(title, videoUrl, genre) {
     const availability = document.getElementById("detailsAvailability");
     const hasTrailer = Boolean(info.trailer);
     const hasVideo = Boolean(info.video_available);
-    const resumeLabel = resumeEntry(info) ? "▶ Resume video" : "▶ Play video";
-    detailsWatch.textContent = hasTrailer ? "▶ Watch trailer" : hasVideo ? resumeLabel : "Not available";
+    const resumeLabel = resumeEntry(info) ? "▶ Resume video" : info.full_video ? "▶ Watch movie" : "▶ Play video";
+    const movieFirst = hasVideo && Boolean(info.full_video);
+    detailsWatch.textContent = movieFirst ? resumeLabel : hasTrailer ? "▶ Watch trailer" : hasVideo ? resumeLabel : "Not available";
     detailsWatch.disabled = !hasTrailer && !hasVideo;
     detailsVideo.hidden = !(hasTrailer && hasVideo);
-    detailsVideo.textContent = resumeLabel;
-    detailsVideo.onclick = () => startDirectPlayback(info);
+    detailsVideo.textContent = movieFirst ? "▶ Watch trailer" : resumeLabel;
+    detailsVideo.onclick = () => movieFirst ? startTrailerPlayback(info) : startDirectPlayback(info);
     detailsWatch.onclick = () => {
-        if (hasTrailer) startTrailerPlayback(info);
+        if (movieFirst) startDirectPlayback(info);
+        else if (hasTrailer) startTrailerPlayback(info);
         else if (hasVideo) startDirectPlayback(info);
     };
     availability.hidden = hasVideo;
@@ -4252,6 +4323,13 @@ class Website(BaseHTTPRequestHandler):
             return html_escape(str(movie.get(key, "")), quote=True)
         genres = "".join(f'<option value="{g}"' + (' selected' if movie.get("genre") == g else '') + f'>{g.title()}</option>' for g in ADMIN_GENRES)
         notice = '<p class="notice error">' + html_escape(message) + '</p>' if message else ""
+        online_value = movie.get("online_video", movie.get("video", ""))
+        online_value = online_value if online_value.startswith("https://") else ""
+        video_options = approved_online_sources(movie.get("title", ""))
+        video_choices = "".join(f'<option value="{html_escape(url, quote=True)}">{html_escape(label)}</option>'
+                                for url, label in video_options.items())
+        video_hint = ("Choose an approved URL from the suggestions, or paste it into the field."
+                      if video_options else "No approved online sources for this title yet.")
         self.admin_send(title, f"""<a href="/admin">← Back to dashboard</a>
         <section class="panel"><h1>{title}</h1>{notice}
         <form method="post" action="/admin/save">
@@ -4267,6 +4345,10 @@ class Website(BaseHTTPRequestHandler):
         <small>Use a poster you have permission to display. Leave blank to use the existing automatic lookup.</small>
         <label for="trailer">YouTube trailer ID</label><input id="trailer" name="trailer" maxlength="11" value="{field('trailer')}" placeholder="11-character video ID">
         <small>Use an official trailer with embedding enabled. The dashboard does not verify video availability.</small>
+        <label for="online_video">Online movie URL (MP4)</label>
+        <input id="online_video" name="online_video" type="url" maxlength="1000" list="approvedVideoSources" value="{html_escape(online_value, quote=True)}" placeholder="https://…/movie.mp4">
+        <datalist id="approvedVideoSources">{video_choices}</datalist>
+        <small>{html_escape(video_hint)} Only title-matched, approved sources may be saved. Leave blank to remove an online source; existing local video paths are preserved. Additional licensed sources require server approval. Remote playback is not verified.</small>
         <div class="actions"><button type="submit">Save movie</button><a class="btn secondary" href="/admin">Cancel</a></div>
         </form></section>""", status)
 
@@ -4509,7 +4591,10 @@ class Website(BaseHTTPRequestHandler):
         for movie in movies:
             title = html_escape(movie["title"])
             genre = html_escape(movie["genre"].title())
-            media = "Trailer" if movie["trailer"] else "Existing video" if movie["video"] else "Not added"
+            has_video = video_is_available(movie)
+            video_label = online_video_label(movie)
+            video_status = "Sample clip" if video_label == "Sample clip" else "Full video"
+            media = (video_status + " + trailer" if movie["trailer"] else video_status) if has_video else ("Trailer" if movie["trailer"] else "Not added")
             rows.append(f'<tr><td>{title}</td><td>{genre}</td><td>{media}</td><td>{movie["launches_7d"]}</td><td><a href="/admin/edit?id={movie["id"]}">Edit</a> &nbsp; <a href="/admin/delete?id={movie["id"]}">Remove</a></td></tr>')
         message = {"saved": "Movie saved. Your public catalog has been updated.", "removed": "Movie removed."}.get(parse_qs(parsed.query).get("status", [""])[0], "")
         notice = '<p class="notice">' + message + '</p>' if message else ""
@@ -4595,14 +4680,28 @@ class Website(BaseHTTPRequestHandler):
             return
         movie = {key: val(key) for key in ("title", "genre", "summary", "poster", "trailer", "date", "duration")}
         movie["id"] = original["id"] if original else ""
+        previous_video = original["video"] if original else ""
+        submitted = val("online_video") if "online_video" in form else (previous_video if previous_video.startswith("https://") else "")
+        movie["online_video"] = submitted
         if not 1 <= len(movie["title"]) <= 160 or movie["genre"] not in ADMIN_GENRES or len(movie["summary"]) > 1200 or len(movie["poster"]) > 1000 or len(movie["date"]) > 40 or len(movie["duration"]) > 40 or not valid_poster(movie["poster"]) or (movie["trailer"] and not re.fullmatch(r"[A-Za-z0-9_-]{11}", movie["trailer"])):
             self.admin_form_page(session, movie, "Please check the title, category, field lengths, poster URL and trailer ID.", 400)
             return
-        values = tuple(movie[key] for key in ("title", "genre", "summary", "poster", "trailer", "date", "duration"))
+        # Validate exactly what will be saved. Do not treat a trailer link or
+        # another film's MP4 as an authorized full movie.
+        if submitted:
+            if submitted not in approved_online_sources(movie["title"]) and not (
+                original and submitted == previous_video and movie["title"] == original["title"]
+            ):
+                self.admin_form_page(session, movie, "Choose an approved online MP4 source for this movie. Existing data was not changed.", 400)
+                return
+            movie["video"] = submitted
+        else:
+            movie["video"] = previous_video if previous_video.startswith("/videos/") else ""
+        values = tuple(movie[key] for key in ("title", "genre", "summary", "poster", "trailer", "date", "duration", "video"))
         try:
             with get_database() as db:
                 if original:
-                    db.execute("UPDATE admin_catalog SET title=?,genre=?,summary=?,poster=?,trailer=?,date=?,duration=? WHERE id=?", values + (original["id"],))
+                    db.execute("UPDATE admin_catalog SET title=?,genre=?,summary=?,poster=?,trailer=?,date=?,duration=?,video=? WHERE id=?", values + (original["id"],))
                     if original["title"] != movie["title"]:
                         db.execute("""UPDATE watchlist SET movie_title=? WHERE movie_title=?
                             AND NOT EXISTS (SELECT 1 FROM watchlist AS existing
@@ -4610,7 +4709,7 @@ class Website(BaseHTTPRequestHandler):
                             (movie["title"], original["title"], movie["title"]))
                         db.execute("DELETE FROM watchlist WHERE movie_title=?", (original["title"],))
                 else:
-                    db.execute("INSERT INTO admin_catalog (title,genre,summary,poster,trailer,date,duration) VALUES (?,?,?,?,?,?,?)", values)
+                    db.execute("INSERT INTO admin_catalog (title,genre,summary,poster,trailer,date,duration,video) VALUES (?,?,?,?,?,?,?,?)", values)
         except INTEGRITY_ERRORS:
             self.admin_form_page(session, movie, "A movie with that title already exists.", 409)
             return
