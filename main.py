@@ -1728,11 +1728,46 @@ CONFIRMED_TV_RELEASES = (
      "2014", "55 min", "Z-VYGljQO8s", "",
      "Official full TV-movie release from Fantawild Animation. All rights remain with the rights holders; YouTube player only."),
 )
-TV_FILM_TITLES = frozenset(row[0] for row in CONFIRMED_TV_RELEASES)
+# The site operator confirmed playback of these exact public publisher embeds.
+# Durations and separate trailers remain blank unless verified.
+# TV specials are identified separately from theatrical feature films.
+CONFIRMED_BATCH_RELEASES = (
+    ('Boonie Bears: The Big Shrink', 'adventure', 'The bears and Vick face a big adventure after finding themselves unexpectedly tiny.', '2018', '', 'gYlDDZYPVI8', '', 'Publisher release from Boonie Bears Official. All rights remain with their respective holders; official YouTube player only.', 'Feature film'),
+    ('Boonie Bears: The Big Top Secret', 'adventure', 'The forest friends find themselves caught up in a circus adventure.', '2016', '', 'w5PjjVljCH0', '', 'Publisher release from Boonie Bears Official. All rights remain with their respective holders; official YouTube player only.', 'Feature film'),
+    ('Boonie Bears: Fantastica', 'adventure', 'Briar, Bramble and Vick set out on a journey through a fantastical world.', '2017', '', 'ox4NqZOafh4', '', 'Publisher release from Boonie Bears Official. All rights remain with their respective holders; official YouTube player only.', 'Feature film'),
+    ('Boonie Bears: To the Rescue', 'adventure', 'The bears and Vick join forces on a mission to help a lost child.', '2014', '', 'Z_6ZgTGqIVU', '', 'Publisher release from Boonie Bears Official. All rights remain with their respective holders; official YouTube player only.', 'Feature film'),
+    ('Boonie Bears: Homeward Journey', 'adventure', "Vick's plans to travel home for the holidays lead to a forest adventure with the bears.", '2013', '', 'WfQsmkKmhR0', '', 'Publisher release from Boonie Bears Official. All rights remain with their respective holders; official YouTube player only.', 'TV movie'),
+    ('Moomins and the Comet Chase', 'adventure', 'The Moomin family and their friends prepare for the arrival of a mysterious comet.', '2010', '', 'zzp4KZizPok', '', 'Publisher release from Moomin Official. All rights remain with their respective holders; official YouTube player only.', 'Feature film'),
+    ('Luis & the Aliens', 'comedy', 'A lonely boy befriends three unusual visitors from outer space.', '2018', '', '4S0slvwwFmw', '', 'Publisher release from Viva Kids Films. All rights remain with their respective holders; official YouTube player only.', 'Feature film'),
+    ('The Princess and the Dragon', 'adventure', 'A young princess discovers a magical world and befriends a dragon.', '2018', '', 'xnxWGVYVbwc', '', 'Publisher release from Viva Kids Films. All rights remain with their respective holders; official YouTube player only.', 'Feature film'),
+    ('Rabbit School: Guardians of the Golden Egg', 'adventure', 'A city rabbit discovers a hidden school and the traditions of Easter rabbits.', '2017', '', 'PW-gKFGQgNY', '', 'Publisher release from Viva Kids Films. All rights remain with their respective holders; official YouTube player only.', 'Feature film'),
+    ('A.C.O.R.N.S.: Operation Crackdown', 'comedy', 'A group of squirrels teams up to protect its woodland home.', '2015', '', 'hLrFwNGGexg', '', 'Publisher release from Viva Kids Films. All rights remain with their respective holders; official YouTube player only.', 'Feature film'),
+    ('The Secret Garden (animated)', 'adventure', 'A young girl discovers a secluded garden and finds friendship and renewal.', '1994', '', '81SbCR6p3Z0', '', 'Publisher release from WildBrain Family Cinema. All rights remain with their respective holders; official YouTube player only.', 'Feature film'),
+    ('Babar: King of the Elephants', 'animation', "Follow Babar's journey from his early adventures to his life as an elephant king.", '1999', '', 'Y1CeK8yjgLE', '', 'Publisher release from Treehouse Direct. All rights remain with their respective holders; official YouTube player only.', 'Feature film'),
+    ("Strawberry Shortcake: Sky's the Limit", 'animation', 'Strawberry Shortcake and her friends work together on an adventure in Berry Bitty City.', '2009', '', 'A-Bw0b2fkbI', '', 'Publisher release from WildBrain. All rights remain with their respective holders; official YouTube player only.', 'Feature film'),
+    ('Strawberry Shortcake: The Sweet Dreams Movie', 'adventure', 'Strawberry Shortcake and her friends head into a colorful world of dreams.', '2006', '', 'c5Vd8te7JFo', '', 'Publisher release from WildBrain. All rights remain with their respective holders; official YouTube player only.', 'Feature film'),
+    ('Slugterra: Ghoul from Beyond', 'adventure', 'Eli Shane and his friends face a mysterious new challenge in Slugterra.', '2014', '', 'I87q638Kgro', '', 'Publisher release from Slugterra Official. All rights remain with their respective holders; official YouTube player only.', 'TV movie'),
+    ('Slugterra: Return of the Elementals', 'adventure', 'The Shane Gang explores the powers and secrets of elemental slugs.', '2014', '', 'OS2nMC-pevk', '', 'Publisher release from Slugterra Official. All rights remain with their respective holders; official YouTube player only.', 'TV movie'),
+    ('Slugterra: Eastern Caverns', 'adventure', 'Eli and his team journey into the Eastern Caverns of Slugterra.', '2015', '', 'GpMUe7A4_00', '', 'Publisher release from Slugterra Official. All rights remain with their respective holders; official YouTube player only.', 'TV movie'),
+    ('Slugterra: Into the Shadows', 'adventure', 'The Shane Gang returns for another adventure in the underground world of Slugterra.', '2016', '', 'lLxs7LiIgXQ', '', 'Publisher release from Slugterra Official. All rights remain with their respective holders; official YouTube player only.', 'TV movie'),
+    ('Thomas & Friends: The Adventure Begins', 'animation', 'Thomas arrives on the Island of Sodor and begins learning how to be a useful engine.', '2015', '', 'AAQy9tjeivk', '', 'Publisher release from Thomas & Friends Official. All rights remain with their respective holders; official YouTube player only.', 'TV movie'),
+    ("Pororo's Exciting Space Adventure", 'adventure', 'Pororo and his friends embark on an adventure in outer space.', '2014', '', '87m6TH3XrNE', '', 'Publisher release from Pororo Official. All rights remain with their respective holders; official YouTube player only.', 'TV special'),
+    ('Porong Porong Rescue Mission', 'adventure', 'Pororo and his friends team up for a rescue mission.', '', '', 'j7lcd9vjtog', '', 'Publisher release from Pororo Official. All rights remain with their respective holders; official YouTube player only.', 'TV special'),
+    ('Pororo: The Great Rescue of Lina Kingdom', 'adventure', 'Pororo and friends set out on a rescue adventure in Lina Kingdom.', '', '', '758-QLpPFBg', '', 'Publisher release from Pororo Official. All rights remain with their respective holders; official YouTube player only.', 'TV special'),
+    ("Franklin's Magic Christmas", 'animation', 'Franklin and his family share a holiday adventure at Christmas.', '2001', '', 'lLuZXsLSpIU', '', 'Publisher release from Treehouse Direct. All rights remain with their respective holders; official YouTube player only.', 'TV movie'),
+    ('Back to School with Franklin', 'animation', 'Franklin and his classmates prepare for another school year.', '2003', '', 'pBLyRhR_G0w', '', 'Publisher release from Treehouse Direct. All rights remain with their respective holders; official YouTube player only.', 'TV movie'),
+    ('Aladdin and the Adventure of All Time', 'adventure', 'Aladdin embarks on a magical journey through time.', '2000', '', '2SOVAB13iFo', '', 'Publisher release from Shout! Studios. All rights remain with their respective holders; official YouTube player only.', 'Feature film'),
+)
+BATCH_FEATURE_TITLES = frozenset(row[0] for row in CONFIRMED_BATCH_RELEASES if row[8] == "Feature film")
+TV_SPECIAL_TITLES = frozenset(row[0] for row in CONFIRMED_BATCH_RELEASES if row[8] == "TV special")
+BATCH_THUMBNAILS = {row[0]: "https://i.ytimg.com/vi/" + row[5] + "/hqdefault.jpg" for row in CONFIRMED_BATCH_RELEASES}
+BATCH_VIDEO_IDS = {row[0]: row[5] for row in CONFIRMED_BATCH_RELEASES}
+TV_FILM_TITLES = frozenset(row[0] for row in CONFIRMED_TV_RELEASES) | frozenset(row[0] for row in CONFIRMED_BATCH_RELEASES if row[8] in ("TV movie", "TV special"))
 CONFIRMED_FEATURE_CREDITS = {row[0]: row[7] for row in CONFIRMED_FEATURE_RELEASES + ADDITIONAL_CONFIRMED_FEATURE_RELEASES}
 COMPLETE_RELEASE_CREDITS.update(CONFIRMED_FEATURE_CREDITS)
 COMPLETE_RELEASE_CREDITS.update({row[0]: row[7] for row in CONFIRMED_TV_RELEASES})
-FEATURE_FILM_TITLES = frozenset(FEATURE_FILM_CREDITS) | frozenset(CONFIRMED_FEATURE_CREDITS)
+COMPLETE_RELEASE_CREDITS.update({row[0]: row[7] for row in CONFIRMED_BATCH_RELEASES})
+FEATURE_FILM_TITLES = frozenset(FEATURE_FILM_CREDITS) | frozenset(CONFIRMED_FEATURE_CREDITS) | BATCH_FEATURE_TITLES
 
 # Create tables once; import starter movies only if no catalog was imported before.
 def initialize_catalog(seed=True):
@@ -1840,6 +1875,24 @@ def initialize_catalog(seed=True):
                     VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING""",
                     (title, genre, summary, "https://i.ytimg.com/vi/" + video_id + "/hqdefault.jpg",
                      trailer_id, "https://www.youtube.com/watch?v=" + video_id, year, duration, 0))
+
+        # Add these 25 confirmed sources once. Leave all previously saved
+        # catalog records, accounts, watchlists, custom videos and metadata intact.
+        if seed and db.execute("""INSERT INTO admin_catalog_meta (key)
+            VALUES (?) ON CONFLICT DO NOTHING RETURNING key""", ("confirmed_batch_25_2027_v1",)).fetchone():
+            for title, genre, summary, year, duration, video_id, trailer_id, _credit, _kind in CONFIRMED_BATCH_RELEASES:
+                video_url = "https://www.youtube.com/watch?v=" + video_id
+                poster_url = "https://i.ytimg.com/vi/" + video_id + "/hqdefault.jpg"
+                db.execute("""INSERT INTO admin_catalog
+                    (title,genre,summary,poster,trailer,video,date,duration,featured_rank)
+                    VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING""",
+                    (title, genre, summary, poster_url, trailer_id, video_url, year, duration, 0))
+                # If an exact entry already exists, fill only an empty source
+                # or poster; never overwrite a custom source or other fields.
+                db.execute("""UPDATE admin_catalog SET video=?
+                    WHERE title=? AND video=''""", (video_url, title))
+                db.execute("""UPDATE admin_catalog SET poster=?
+                    WHERE title=? AND poster='' AND video=?""", (poster_url, title, video_url))
 
 
 def launch_cutoff(days):
@@ -1964,7 +2017,7 @@ YOUTUBE_FULL_MOVIES = {
 }
 YOUTUBE_FULL_MOVIES.update({title: video_id for title, _, _, _, _, video_id, _ in OPEN_SHORT_FILMS})
 # Do not add the region-unavailable distributor links to the playable allowlist.
-YOUTUBE_FULL_MOVIES.update({row[0]: row[5] for row in CONFIRMED_FEATURE_RELEASES + ADDITIONAL_CONFIRMED_FEATURE_RELEASES + CONFIRMED_TV_RELEASES})
+YOUTUBE_FULL_MOVIES.update({row[0]: row[5] for row in CONFIRMED_FEATURE_RELEASES + ADDITIONAL_CONFIRMED_FEATURE_RELEASES + CONFIRMED_TV_RELEASES + CONFIRMED_BATCH_RELEASES})
 
 
 def youtube_full_movie_id(movie):
@@ -2050,6 +2103,8 @@ def homepage_html():
         movie["short_film"] = bool(movie["full_video"] and movie["title"] in SHORT_FILM_TITLES)
         movie["feature_film"] = bool(movie["full_video"] and movie["title"] in FEATURE_FILM_TITLES)
         movie["tv_film"] = bool(movie["full_video"] and movie["title"] in TV_FILM_TITLES)
+        movie["tv_special"] = bool(movie["full_video"] and movie["title"] in TV_SPECIAL_TITLES)
+        movie["batch_artwork_id"] = BATCH_VIDEO_IDS.get(movie["title"], "")
         movie["region_unavailable"] = bool(
             movie["title"] in REGION_UNAVAILABLE_FEATURE_TITLES and not movie["video_available"]
         )
@@ -2147,11 +2202,25 @@ def needs_trailer(movie):
     return not (movie.get("trailer") or "").strip()
 
 
+def needs_poster(movie):
+    """A blank poster or one of our exact batch-seeded default thumbnails."""
+    saved = (movie.get("poster") or "").strip()
+    return not saved or saved == BATCH_THUMBNAILS.get(movie.get("title"))
+
+
+def poster_review_status(movie):
+    if not (movie.get("poster") or "").strip():
+        return "Missing"
+    if needs_poster(movie):
+        return "Auto thumbnail"
+    return "Saved"
+
+
 def find_missing_media(movie):
     """Suggest metadata only; do not write to the database."""
     if not TMDB_TOKEN:
         raise MetadataError("Configure TMDB_READ_TOKEN on the server first.")
-    need_poster = not (movie["poster"] or "").strip()
+    need_poster = needs_poster(movie)
     need_trailer = needs_trailer(movie)
     if not (need_poster or need_trailer):
         return {"message": "Already complete."}
@@ -2214,7 +2283,8 @@ def find_missing_media(movie):
             trailer = candidates[0]["key"]
     result = {"id": int(movie["id"]), "title": title, "matched_title": found_movie["title"],
               "year": movie_year(found_movie["release_date"]), "tmdb_id": movie_id, "poster": poster, "trailer": trailer,
-              "source_date": movie["date"]}
+              "source_date": movie["date"], "source_poster": movie["poster"],
+              "replace_thumbnail": bool(need_poster and (movie["poster"] or "").strip())}
     if not poster and not trailer:
         return {"message": "No suitable missing assets were returned."}
     result["message"] = "Review the match and the available links before saving."
@@ -2222,7 +2292,7 @@ def find_missing_media(movie):
 
 
 def apply_missing_media(selected, proposals):
-    """Populate only still-empty fields on the unchanged movie identity; one transaction."""
+    """Fill missing fields or replace an unchanged batch auto-thumbnail, with approval."""
     poster_count = trailer_count = 0
     with get_database() as db:
         for selection in selected:
@@ -2230,12 +2300,15 @@ def apply_missing_media(selected, proposals):
             proposal = proposals.get(key)
             if not proposal:
                 continue
-            # Do not overwrite a field populated after preview; do not change a renamed movie.
+            # Only the exact reviewed previous poster can be replaced. A saved,
+            # manually selected poster or a concurrent edit is never overwritten.
             if selection.get("poster") is True and proposal["poster"]:
-                row = db.execute("""UPDATE admin_catalog SET poster=?
-                    WHERE id=? AND title=? AND date=? AND TRIM(COALESCE(poster,''))=''
-                    RETURNING id""", (proposal["poster"], proposal["id"], proposal["title"], proposal["source_date"])).fetchone()
-                poster_count += bool(row)
+                previous = proposal.get("source_poster")
+                if previous is not None and needs_poster({"title": proposal["title"], "poster": previous}):
+                    row = db.execute("""UPDATE admin_catalog SET poster=?
+                        WHERE id=? AND title=? AND date=? AND poster=?
+                        RETURNING id""", (proposal["poster"], proposal["id"], proposal["title"], proposal["source_date"], previous)).fetchone()
+                    poster_count += bool(row)
             if selection.get("trailer") is True and proposal["trailer"]:
                 row = db.execute("""UPDATE admin_catalog SET trailer=?
                     WHERE id=? AND title=? AND date=? AND TRIM(COALESCE(trailer,''))=''
@@ -3694,6 +3767,71 @@ let watchlist = JSON.parse(
 );
 const movieContainer = document.getElementById("movies");
 const moviePosters = new Map();
+// Original text-only title artwork as an offline fallback. It is not an
+// official movie poster and is never saved in the catalog as one.
+const placeholderArtwork = new Map();
+function titleArtwork(movie) {
+    if (placeholderArtwork.has(movie.title)) return placeholderArtwork.get(movie.title);
+    const canvas = document.createElement("canvas");
+    canvas.width = 420;
+    canvas.height = 630;
+    const ctx = canvas.getContext("2d");
+    const gradient = ctx.createLinearGradient(0,0,420,630);
+    gradient.addColorStop(0,"#142b44");
+    gradient.addColorStop(1,"#080e19");
+    ctx.fillStyle = gradient; ctx.fillRect(0,0,420,630);
+    ctx.strokeStyle = "#527aa2"; ctx.lineWidth = 2; ctx.strokeRect(24,24,372,582);
+    ctx.fillStyle = "#a9cbed"; ctx.font = "bold 15px Arial"; ctx.fillText("MUCYO MOVIES",42,64);
+    let fontSize = 34, lines = [];
+    const words = movie.title.split(/\\s+/);
+    do {
+        ctx.font = "bold "+fontSize+"px Arial";
+        lines = []; let line = "";
+        for (const word of words) {
+            const next = line ? line+" "+word : word;
+            if (line && ctx.measureText(next).width > 334) { lines.push(line); line = word; }
+            else line = next;
+        }
+        if (line) lines.push(line);
+        if ((lines.length <= 7 && lines.every(x=>ctx.measureText(x).width<=334)) || fontSize<=16) break;
+        fontSize -= 2;
+    } while (true);
+    const lineHeight = fontSize*1.18;
+    ctx.fillStyle="#f0f5fd"; ctx.textBaseline="middle";
+    lines.forEach((line,i)=>ctx.fillText(line,42,295+(i-(lines.length-1)/2)*lineHeight,334));
+    ctx.textBaseline="alphabetic"; ctx.fillStyle="#a9cbed"; ctx.font="16px Arial";
+    if (movie.date) ctx.fillText(movie.date,42,529);
+    ctx.font="14px Arial";ctx.fillStyle="#b6c5d7";ctx.fillText("Poster pending",42,566);
+    const url = canvas.toDataURL("image/png");
+    placeholderArtwork.set(movie.title,url);
+    return url;
+}
+function loadBatchPoster(img,movie,onReady) {
+    const id = movie.batch_artwork_id;
+    // Hidden images with native lazy loading may never start loading.
+    if (img.hidden) img.loading = "eager";
+    const choices = [...new Set([
+        movie.poster,
+        "https://i.ytimg.com/vi/"+id+"/hqdefault.jpg",
+        "https://img.youtube.com/vi/"+id+"/hqdefault.jpg"
+    ].filter(Boolean))];
+    const loaded = img.onload, failed = img.onerror;
+    let nextIndex=0, fallbackUsed=false;
+    img.onload = event => {
+        if (loaded) loaded.call(img,event);
+        if (onReady) onReady(img.getAttribute("src"),fallbackUsed);
+    };
+    function next(event) {
+        if (nextIndex < choices.length) { img.src=choices[nextIndex++]; return; }
+        if (!fallbackUsed) {
+            fallbackUsed=true;
+            try {img.src=titleArtwork(movie);return;} catch (_) {}
+        }
+        if (failed) failed.call(img,event);
+    }
+    img.onerror=next;
+    next();
+}
 const movieRails = new Map();
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 function updateRailControls(row) {
@@ -3763,8 +3901,11 @@ card.innerHTML = `
 const poster = card.querySelector(".poster");
 moviePosters.set(movie[0], poster);
 card.querySelector(".description").textContent = catalogByTitle.get(movie[0]).summary || "No synopsis available.";
-const customPoster = catalogByTitle.get(movie[0]).poster;
-if (customPoster) {
+const posterMovie = catalogByTitle.get(movie[0]);
+const customPoster = posterMovie.poster;
+if (posterMovie.batch_artwork_id) {
+    loadBatchPoster(poster,posterMovie);
+} else if (customPoster) {
     poster.src = customPoster;
 } else {
     fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(movie[0])}`)
@@ -3852,7 +3993,9 @@ function renderFullMovies() {
         poster.addEventListener("error", () => {poster.hidden = true; fallback.hidden = false;});
         art.append(fallback,poster);
         const mainPoster = moviePosters.get(movie.title);
-        if (mainPoster) {
+        if (movie.batch_artwork_id) {
+            loadBatchPoster(poster,movie);
+        } else if (mainPoster) {
             const copyPoster = () => { if (mainPoster.getAttribute("src")) poster.src = mainPoster.src; };
             copyPoster();
             mainPoster.addEventListener("load", copyPoster, {once:true});
@@ -3860,7 +4003,7 @@ function renderFullMovies() {
         const title = document.createElement("strong");
         title.textContent = movie.title;
         const metadata = document.createElement("small");
-        metadata.textContent = [movie.feature_film ? "Feature film" : movie.tv_film ? "TV movie" : movie.short_film ? "Short film" : "",movie.date,movie.duration].filter(Boolean).join(" · ");
+        metadata.textContent = [movie.feature_film ? "Feature film" : movie.tv_special ? "TV special" : movie.tv_film ? "TV movie" : movie.short_film ? "Short film" : "",movie.date,movie.duration].filter(Boolean).join(" · ");
         metadata.hidden = !metadata.textContent;
         const action = document.createElement("span");
         action.className = "full-movie-action";
@@ -3901,7 +4044,9 @@ function renderTrending() {
         poster.alt = movie.title + " poster";
         poster.loading = "lazy";
         const mainPoster = moviePosters.get(movie.title);
-        if (mainPoster) {
+        if (movie.batch_artwork_id) {
+            loadBatchPoster(poster,movie);
+        } else if (mainPoster) {
             const updatePoster = () => {
                 if (mainPoster.getAttribute("src")) poster.src = mainPoster.src;
             };
@@ -4029,7 +4174,9 @@ function createResumePoster(movie) {
     poster.alt = movie.title + " poster";
     poster.loading = "lazy";
     const mainPoster = moviePosters.get(movie.title);
-    if (mainPoster) {
+    if (movie.batch_artwork_id) {
+        loadBatchPoster(poster,movie);
+    } else if (mainPoster) {
         const refresh = () => { if (mainPoster.getAttribute("src")) poster.src = mainPoster.src; };
         refresh();
         mainPoster.addEventListener("load", refresh, {once:true});
@@ -4367,11 +4514,18 @@ function openMovieDetails(title, videoUrl, genre) {
         fallback.hidden = false;
         backdrop.style.backgroundImage = "none";
     };
-    useCatalogPoster(info, source => {
-        if (selectedDetailTitle !== title || !source) return;
-        backdrop.style.backgroundImage = "url(" + JSON.stringify(source) + ")";
-        artwork.src = source;
-    });
+    if (info.batch_artwork_id) {
+        loadBatchPoster(artwork,info,(source,isFallback)=>{
+            if(selectedDetailTitle!==title || !source)return;
+            backdrop.style.backgroundImage = isFallback ? "none" : "url(" + JSON.stringify(source) + ")";
+        });
+    } else {
+        useCatalogPoster(info, source => {
+            if (selectedDetailTitle !== title || !source) return;
+            backdrop.style.backgroundImage = "url(" + JSON.stringify(source) + ")";
+            artwork.src = source;
+        });
+    }
 
     const detailsWatch = document.getElementById("detailsWatch");
     const detailsVideo = document.getElementById("detailsVideo");
@@ -4414,7 +4568,8 @@ function openMovieDetails(title, videoUrl, genre) {
         image.hidden = true;
         image.onload = () => { image.hidden = false; noPoster.hidden = true; };
         image.onerror = () => { image.hidden = true; noPoster.hidden = false; };
-        useCatalogPoster(movie, source => { if (source) image.src = source; });
+        if (movie.batch_artwork_id) loadBatchPoster(image,movie);
+        else useCatalogPoster(movie, source => { if (source) image.src = source; });
         imageWrap.append(noPoster, image);
         const label = document.createElement("strong");
         label.textContent = movie.title;
@@ -4696,22 +4851,22 @@ class Website(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def admin_media_page(self, session):
-        missing = [m for m in get_catalog() if not (m["poster"] or "").strip() or needs_trailer(m)]
-        missing_posters = sum(not (m["poster"] or "").strip() for m in missing)
+        missing = [m for m in get_catalog() if needs_poster(m) or needs_trailer(m)]
+        missing_posters = sum(needs_poster(m) for m in missing)
         missing_trailers = sum(needs_trailer(m) for m in missing)
         rows = []
         for m in missing:
             mid = int(m["id"])
             trailer_status = "Saved" if m["trailer"].strip() else ("Missing" if needs_trailer(m) else "Optional (full film)")
-            rows.append(f'<tr data-movie="{mid}"><td><strong>{html_escape(m["title"])}</strong><br><small>{html_escape(m["date"] or "Year not set")}</small> · <a href="/admin/edit?id={mid}">Edit</a></td><td>{"Missing" if not m["poster"].strip() else "Saved"}</td><td>{trailer_status}</td><td class="candidate">Not scanned</td></tr>')
+            rows.append(f'<tr data-movie="{mid}"><td><strong>{html_escape(m["title"])}</strong><br><small>{html_escape(m["date"] or "Year not set")}</small> · <a href="/admin/edit?id={mid}">Edit</a></td><td>{poster_review_status(m)}</td><td>{trailer_status}</td><td class="candidate">Not scanned</td></tr>')
         setup = "" if TMDB_TOKEN else '<p class="notice">Automatic lookup is not configured yet. Add your authorized TMDB API Read Access Token as the private server environment variable <b>TMDB_READ_TOKEN</b>, then restart the server. Manual editing is still available.</p>'
         disabled = "" if TMDB_TOKEN and missing else " disabled"
         content = f"""<a href="/admin">← Back to dashboard</a>
         <section class="panel"><h1>Fill missing posters &amp; trailers</h1>
-        <p class="muted">Search official metadata, review each match and save selected missing fields. Existing links are never overwritten.</p>
-        <div class="media-counts"><div><strong>{len(missing)}</strong><small>Movies with gaps</small></div><div><strong>{missing_posters}</strong><small>Missing saved posters</small></div><div><strong>{missing_trailers}</strong><small>Missing trailers</small></div></div>
+        <p class="muted">Review official metadata to fill missing fields or replace our automatically assigned video thumbnails with movie posters. Custom posters and existing trailers are preserved.</p>
+        <div class="media-counts"><div><strong>{len(missing)}</strong><small>Movies with gaps</small></div><div><strong>{missing_posters}</strong><small>Posters needing review</small></div><div><strong>{missing_trailers}</strong><small>Missing trailers</small></div></div>
         {setup}
-        <p class="muted">A missing saved poster may already have an automatic thumbnail. Ambiguous titles or unconfirmed ratings are skipped. Separate trailers are optional for curated complete films. Preview trailer links separately to check playback and embedding availability.</p>
+        <p class="muted">Auto thumbnails are eligible for replacement with approved TMDB posters. Ambiguous titles or unconfirmed ratings are skipped. Separate trailers are optional for curated complete films. Preview trailer links separately to check playback and embedding availability.</p>
         <input type="hidden" id="mediaCsrf" value="{html_escape(session['csrf'], quote=True)}">
         <div class="actions"><button id="mediaScan" type="button"{disabled}>Find missing media</button>
         <button id="mediaStop" class="secondary" type="button" disabled>Stop scan</button>
@@ -4777,7 +4932,7 @@ class Website(BaseHTTPRequestHandler):
                     const label = document.createElement('label'); label.className='media-choice';
                     const checkbox=document.createElement('input'); checkbox.type='checkbox'; checkbox.dataset.asset=field; checkbox.dataset.id=row.dataset.movie;
                     checkbox.addEventListener('change', refresh); label.appendChild(checkbox);
-                    const name=document.createElement('span'); name.textContent=field==='poster'?'Add poster':'Add official trailer'; label.appendChild(name);
+                    const name=document.createElement('span'); name.textContent=field==='poster'?(data.replace_thumbnail?'Replace auto thumbnail':'Add poster'):'Add official trailer'; label.appendChild(name);
                     cell.appendChild(label);
                     if (field==='poster') {
                         const img=document.createElement('img'); img.src=data.poster; img.loading='lazy'; img.alt='Proposed poster'; img.referrerPolicy='no-referrer';
@@ -4812,10 +4967,10 @@ class Website(BaseHTTPRequestHandler):
             apply.addEventListener('click',async()=>{
                 if(running||saving||!rights.checked)return;
                 const grouped={};checkboxes().filter(x=>x.checked&&!x.disabled).forEach(x=>{(grouped[x.dataset.id] ||= {id:Number(x.dataset.id)})[x.dataset.asset]=true;});
-                if(!Object.keys(grouped).length || !window.confirm('Save these selected missing links to the current database? Existing links will be preserved.'))return;
+                if(!Object.keys(grouped).length || !window.confirm('Save selected assets to the current database? Only blank fields and reviewed automatic thumbnails will change.'))return;
                 saving=true;scan.disabled=true;refresh();
                 try { const result=await request('apply',{selection:JSON.stringify(Object.values(grouped)),confirmed:'yes'});
-                    progress.textContent='Saved '+result.posters+' posters and '+result.trailers+' trailers. Existing links were preserved. Reload this page for the updated list.';
+                    progress.textContent='Saved '+result.posters+' posters and '+result.trailers+' trailers. Custom posters and saved trailers were preserved. Reload this page for the updated list.';
                     rows.forEach(row=>row.querySelector('.candidate').textContent='Reload this page to see remaining gaps.');rights.checked=false;
                 } catch(error){progress.textContent=error.message;}
                 finally{saving=false;scan.disabled=false;refresh();}
