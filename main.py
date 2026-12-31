@@ -1678,6 +1678,24 @@ OPEN_SHORT_FILMS = (
 OPEN_SHORT_CREDITS = {title: credit for title, _, _, _, _, _, credit in OPEN_SHORT_FILMS}
 SHORT_FILM_TITLES = frozenset(OPEN_SHORT_CREDITS) | {"Big Buck Bunny", "Elephants Dream", "Sintel"}
 
+# Complete family features made available by their authorized distributors.
+# Standard YouTube player only. Never download, proxy, rehost or bypass
+# the publisher's embedding, age, regional, advertising or other restrictions.
+FEATURE_FILM_RELEASES = (
+    ('Khumba', 'adventure', 'A young zebra sets off across the Karoo to discover where he belongs and learns to value what makes him different.', '2013', 'Approx. 86 min', 'tf7sVfOjWYU', 'Official full-film release from FilmRise Movies (Radial Entertainment). All rights remain with the rights holders; YouTube player only.'),
+    ('Tad: The Lost Explorer', 'adventure', 'A daydreaming construction worker is mistaken for an explorer and joins a search for a legendary lost city in Peru.', '2012', 'Approx. 92 min', 'BCiJ_oEZp10', 'Official licensed full-film release from Family Central (VA Media). All rights remain with the rights holders; YouTube player only.'),
+    ('Boonie Bears: Blast Into the Past', 'adventure', 'Two bear brothers and their friend Vick travel to prehistoric times and have to find their way back home.', '2019', 'Approx. 90 min', 'ALFoKncGFew', 'Official licensed full-film release from Family Central (VA Media). All rights remain with the rights holders; YouTube player only.'),
+    ('The Jungle Bunch', 'comedy', 'A penguin raised by a tiger leads an unlikely team of jungle friends on a quest to protect their home.', '2017', 'Approx. 97 min', 'ginVeOgYhF0', 'Official full-film release from Shout! Studios (Radial Entertainment). All rights remain with the rights holders; YouTube player only.'),
+    ('Cats', 'adventure', 'When an adventurous kitten goes searching for a legendary paradise, his cautious father sets out to bring him home.', '2018', 'Approx. 91 min', 'QrnXZgFYMbk', 'Official full-film release from Shout! Studios (Radial Entertainment). All rights remain with the rights holders; YouTube player only.'),
+    ('Space Dogs: Adventure to the Moon', 'adventure', 'A young canine astronaut teams up with unlikely friends on a mission to find his father.', '2014', 'Approx. 81 min', 'rnl9rrARyNc', 'Official licensed full-film release from Family Central (VA Media). All rights remain with the rights holders; YouTube player only.'),
+    ('Bunyan & Babe', 'adventure', 'A brother and sister meet the legendary lumberjack Paul Bunyan and his blue ox on a magical adventure.', '2017', 'Approx. 85 min', '_f9pyIOgrAs', 'Official licensed full-film release from Family Central (VA Media). All rights remain with the rights holders; YouTube player only.'),
+    ('Guardians of the Lost Code', 'adventure', 'Three friends learn about an ancient connection between humans and magical animal guardians.', '2010', 'Approx. 89 min', 'saDOmJVEjjQ', 'Official licensed full-film release from Family Central (VA Media). All rights remain with the rights holders; YouTube player only.'),
+    ("Izzie's Way Home", 'adventure', 'An aquarium fish who becomes lost in the ocean meets new friends and discovers the courage to find her way home.', '2016', 'Approx. 78 min', 'Ydk-EnUbpIQ', 'Official licensed full-film release from Family Central (VA Media). All rights remain with the rights holders; YouTube player only.'),
+    ('Jumbo', 'comedy', "A friendly elephant and his pals prepare for their town's spelling competition and overcome an unexpected setback.", '2019', 'Approx. 76 min', 'LE8z71LEqbY', 'Official licensed full-film release from Family Central (VA Media). All rights remain with the rights holders; YouTube player only.'),
+)
+FEATURE_FILM_CREDITS = {title: credit for title, _, _, _, _, _, credit in FEATURE_FILM_RELEASES}
+COMPLETE_RELEASE_CREDITS = dict(OPEN_SHORT_CREDITS, **FEATURE_FILM_CREDITS)
+
 # Create tables once; import starter movies only if no catalog was imported before.
 def initialize_catalog(seed=True):
     title_type = "TEXT NOT NULL" if USE_POSTGRES else "TEXT NOT NULL COLLATE NOCASE UNIQUE"
@@ -1717,6 +1735,16 @@ def initialize_catalog(seed=True):
         if seed and db.execute("""INSERT INTO admin_catalog_meta (key)
             VALUES (?) ON CONFLICT DO NOTHING RETURNING key""", ("open_shorts_2027_v1",)).fetchone():
             for title, genre, summary, year, duration, video_id, _credit in OPEN_SHORT_FILMS:
+                db.execute("""INSERT INTO admin_catalog
+                    (title,genre,summary,poster,trailer,video,date,duration,featured_rank)
+                    VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING""",
+                    (title, genre, summary, "https://i.ytimg.com/vi/" + video_id + "/hqdefault.jpg",
+                     "", "https://www.youtube.com/watch?v=" + video_id, year, duration, 0))
+        # One-time additive feature-film upgrade. Preserve all existing records,
+        # including user edits to titles, images, sources and watchlist entries.
+        if seed and db.execute("""INSERT INTO admin_catalog_meta (key)
+            VALUES (?) ON CONFLICT DO NOTHING RETURNING key""", ("licensed_features_2027_v1",)).fetchone():
+            for title, genre, summary, year, duration, video_id, _credit in FEATURE_FILM_RELEASES:
                 db.execute("""INSERT INTO admin_catalog
                     (title,genre,summary,poster,trailer,video,date,duration,featured_rank)
                     VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING""",
@@ -1836,7 +1864,7 @@ OPEN_VIDEO_SOURCES = {
 }
 
 
-# Official full open-film releases on creators' or authorized publishers' YouTube channels.
+# Official complete film releases on creators' or authorized publishers' YouTube channels.
 # These IDs are deliberately associated with their particular catalog title.
 # The player uses the standard YouTube embed, without downloading media.
 YOUTUBE_FULL_MOVIES = {
@@ -1845,6 +1873,7 @@ YOUTUBE_FULL_MOVIES = {
     "Sintel": "eRsGyueVLvQ",
 }
 YOUTUBE_FULL_MOVIES.update({title: video_id for title, _, _, _, _, video_id, _ in OPEN_SHORT_FILMS})
+YOUTUBE_FULL_MOVIES.update({title: video_id for title, _, _, _, _, video_id, _ in FEATURE_FILM_RELEASES})
 
 
 def youtube_full_movie_id(movie):
@@ -1928,8 +1957,9 @@ def homepage_html():
         movie["video_credit"] = ("Open movie by the Blender Foundation — Creative Commons Attribution; retain original credits."
                                  if movie["youtube_movie_id"] or movie["video"] in OPEN_VIDEO_SOURCES.get(movie["title"], {}) else "")
         movie["short_film"] = bool(movie["full_video"] and movie["title"] in SHORT_FILM_TITLES)
-        if movie["youtube_movie_id"] and movie["title"] in OPEN_SHORT_CREDITS:
-            movie["video_credit"] = OPEN_SHORT_CREDITS[movie["title"]]
+        movie["feature_film"] = bool(movie["youtube_movie_id"] and movie["title"] in FEATURE_FILM_CREDITS)
+        if movie["youtube_movie_id"] and movie["title"] in COMPLETE_RELEASE_CREDITS:
+            movie["video_credit"] = COMPLETE_RELEASE_CREDITS[movie["title"]]
         # Do not advertise the exact same full film as a distinct trailer.
         # Keep the existing database trailer field intact for future edits.
         if movie["youtube_movie_id"] and movie["trailer"] == movie["youtube_movie_id"]:
@@ -2015,9 +2045,9 @@ def catalog_movie(movie_id):
 
 
 def needs_trailer(movie):
-    # Standalone new shorts already provide the whole official film; a separate
-    # promotional trailer is optional. Do not count those as missing media.
-    if movie.get("title") in OPEN_SHORT_CREDITS and youtube_full_movie_id(movie):
+    # These curated releases already provide the whole official film; a separate
+    # promotional trailer is optional. Do not label full films as trailers.
+    if movie.get("title") in COMPLETE_RELEASE_CREDITS and youtube_full_movie_id(movie):
         return False
     return not (movie.get("trailer") or "").strip()
 
@@ -3699,7 +3729,8 @@ function renderFullMovies() {
     const row = {section, rail, previous:document.getElementById("fullMoviePrev"), next:document.getElementById("fullMovieNext")};
     // Exclude trailers and demo clips. The server checks that a title has
     // an approved online source or an authorized existing local video.
-    const playable = catalog.filter(movie => movie.full_video && movie.video_available);
+    const playable = catalog.filter(movie => movie.full_video && movie.video_available)
+        .sort((a,b) => Number(Boolean(b.feature_film)) - Number(Boolean(a.feature_film)));
     document.getElementById("fullMovieCount").textContent = playable.length + (playable.length === 1 ? " movie" : " movies");
     empty.hidden = playable.length !== 0;
     rail.hidden = playable.length === 0;
@@ -3712,7 +3743,7 @@ function renderFullMovies() {
         card.setAttribute("aria-label", "Watch full movie: " + movie.title);
         const art = document.createElement("div");
         art.className = "full-movie-poster";
-        if (movie.short_film && (movie.poster || "").startsWith("https://i.ytimg.com/vi/")) {
+        if ((movie.short_film || movie.feature_film) && (movie.poster || "").startsWith("https://i.ytimg.com/vi/")) {
             art.classList.add("full-short-art");
         }
         const fallback = document.createElement("span");
@@ -3734,7 +3765,7 @@ function renderFullMovies() {
         const title = document.createElement("strong");
         title.textContent = movie.title;
         const metadata = document.createElement("small");
-        metadata.textContent = [movie.short_film ? "Short film" : "",movie.date,movie.duration].filter(Boolean).join(" · ");
+        metadata.textContent = [movie.feature_film ? "Feature film" : movie.short_film ? "Short film" : "",movie.date,movie.duration].filter(Boolean).join(" · ");
         metadata.hidden = !metadata.textContent;
         const action = document.createElement("span");
         action.className = "full-movie-action";
@@ -4574,7 +4605,7 @@ class Website(BaseHTTPRequestHandler):
         rows = []
         for m in missing:
             mid = int(m["id"])
-            trailer_status = "Saved" if m["trailer"].strip() else ("Missing" if needs_trailer(m) else "Optional (full short)")
+            trailer_status = "Saved" if m["trailer"].strip() else ("Missing" if needs_trailer(m) else "Optional (full film)")
             rows.append(f'<tr data-movie="{mid}"><td><strong>{html_escape(m["title"])}</strong><br><small>{html_escape(m["date"] or "Year not set")}</small> · <a href="/admin/edit?id={mid}">Edit</a></td><td>{"Missing" if not m["poster"].strip() else "Saved"}</td><td>{trailer_status}</td><td class="candidate">Not scanned</td></tr>')
         setup = "" if TMDB_TOKEN else '<p class="notice">Automatic lookup is not configured yet. Add your authorized TMDB API Read Access Token as the private server environment variable <b>TMDB_READ_TOKEN</b>, then restart the server. Manual editing is still available.</p>'
         disabled = "" if TMDB_TOKEN and missing else " disabled"
@@ -4583,7 +4614,7 @@ class Website(BaseHTTPRequestHandler):
         <p class="muted">Search official metadata, review each match and save selected missing fields. Existing links are never overwritten.</p>
         <div class="media-counts"><div><strong>{len(missing)}</strong><small>Movies with gaps</small></div><div><strong>{missing_posters}</strong><small>Missing saved posters</small></div><div><strong>{missing_trailers}</strong><small>Missing trailers</small></div></div>
         {setup}
-        <p class="muted">A missing saved poster may already have an automatic thumbnail. Ambiguous titles or unconfirmed ratings are skipped. Separate trailers are optional for complete open shorts. Preview trailer links separately to check playback and embedding availability.</p>
+        <p class="muted">A missing saved poster may already have an automatic thumbnail. Ambiguous titles or unconfirmed ratings are skipped. Separate trailers are optional for curated complete films. Preview trailer links separately to check playback and embedding availability.</p>
         <input type="hidden" id="mediaCsrf" value="{html_escape(session['csrf'], quote=True)}">
         <div class="actions"><button id="mediaScan" type="button"{disabled}>Find missing media</button>
         <button id="mediaStop" class="secondary" type="button" disabled>Stop scan</button>
