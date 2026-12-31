@@ -1707,7 +1707,20 @@ CONFIRMED_FEATURE_RELEASES = (
      "2015", "Approx. 96 min", "2nIQcU_IurQ", "uxdEtn15TBI",
      "Official full-film release from Fantawild Animation. All rights remain with the rights holders; YouTube player only."),
 )
-CONFIRMED_FEATURE_CREDITS = {row[0]: row[7] for row in CONFIRMED_FEATURE_RELEASES}
+# The two official English film embeds below were separately tested and
+# confirmed playable by the site operator. The unsuccessful test candidates
+# are deliberately not included.
+ADDITIONAL_CONFIRMED_FEATURE_RELEASES = (
+    ("Boonie Bears: Blast Into the Past", "adventure",
+     "Two bear brothers and their friend Vick travel to prehistoric times and have to find their way back home.",
+     "2019", "Approx. 89 min", "-hcZxxgdP70", "z53A2VvzWJA",
+     "Official full-film release from Boonie Bears / Fantawild Animation. All rights remain with the rights holders; YouTube player only."),
+    ("Boonie Bears: Time Twist", "adventure",
+     "A new life in the city changes Vick's timeline, and he journeys through time to reunite with his forest friends.",
+     "2024", "Approx. 105 min", "M0W6Fnti7Vk", "GHoPxpQHavU",
+     "Official full-film release from Boonie Bears / Fantawild Animation. All rights remain with the rights holders; YouTube player only."),
+)
+CONFIRMED_FEATURE_CREDITS = {row[0]: row[7] for row in CONFIRMED_FEATURE_RELEASES + ADDITIONAL_CONFIRMED_FEATURE_RELEASES}
 COMPLETE_RELEASE_CREDITS.update(CONFIRMED_FEATURE_CREDITS)
 FEATURE_FILM_TITLES = frozenset(FEATURE_FILM_CREDITS) | frozenset(CONFIRMED_FEATURE_CREDITS)
 
@@ -1783,6 +1796,29 @@ def initialize_catalog(seed=True):
                     VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING""",
                     (title, genre, summary, "https://i.ytimg.com/vi/" + video_id + "/hqdefault.jpg",
                      trailer_id, "https://www.youtube.com/watch?v=" + video_id, year, duration, 0))
+        # One-time activation of tested sources. Blast Into the Past is already
+        # in the catalog, so retain its ID, watchlist, metadata and any custom
+        # source. Replace only missing video links or the exact blocked release.
+        if seed and db.execute("""INSERT INTO admin_catalog_meta (key)
+            VALUES (?) ON CONFLICT DO NOTHING RETURNING key""", ("confirmed_fantawild_blast_time_2027_v1",)).fetchone():
+            for title, genre, summary, year, duration, video_id, trailer_id, _credit in ADDITIONAL_CONFIRMED_FEATURE_RELEASES:
+                video_url = "https://www.youtube.com/watch?v=" + video_id
+                poster_url = "https://i.ytimg.com/vi/" + video_id + "/hqdefault.jpg"
+                db.execute("""INSERT INTO admin_catalog
+                    (title,genre,summary,poster,trailer,video,date,duration,featured_rank)
+                    VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING""",
+                    (title, genre, summary, poster_url, trailer_id, video_url, year, duration, 0))
+                previous_id = REGION_UNAVAILABLE_FEATURE_IDS.get(title, "")
+                previous_url = "https://www.youtube.com/watch?v=" + previous_id if previous_id else ""
+                previous_poster = "https://i.ytimg.com/vi/" + previous_id + "/hqdefault.jpg" if previous_id else ""
+                db.execute("""UPDATE admin_catalog SET video=?
+                    WHERE title=? AND (video='' OR video=?)""",
+                    (video_url, title, previous_url))
+                db.execute("""UPDATE admin_catalog SET poster=?
+                    WHERE title=? AND (poster='' OR poster=?)""",
+                    (poster_url, title, previous_poster))
+                db.execute("""UPDATE admin_catalog SET trailer=?
+                    WHERE title=? AND trailer=''""", (trailer_id, title))
 
 
 def launch_cutoff(days):
@@ -1907,7 +1943,7 @@ YOUTUBE_FULL_MOVIES = {
 }
 YOUTUBE_FULL_MOVIES.update({title: video_id for title, _, _, _, _, video_id, _ in OPEN_SHORT_FILMS})
 # Do not add the region-unavailable distributor links to the playable allowlist.
-YOUTUBE_FULL_MOVIES.update({row[0]: row[5] for row in CONFIRMED_FEATURE_RELEASES})
+YOUTUBE_FULL_MOVIES.update({row[0]: row[5] for row in CONFIRMED_FEATURE_RELEASES + ADDITIONAL_CONFIRMED_FEATURE_RELEASES})
 
 
 def youtube_full_movie_id(movie):
