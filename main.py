@@ -1769,6 +1769,46 @@ COMPLETE_RELEASE_CREDITS.update({row[0]: row[7] for row in CONFIRMED_TV_RELEASES
 COMPLETE_RELEASE_CREDITS.update({row[0]: row[7] for row in CONFIRMED_BATCH_RELEASES})
 FEATURE_FILM_TITLES = frozenset(FEATURE_FILM_CREDITS) | frozenset(CONFIRMED_FEATURE_CREDITS) | BATCH_FEATURE_TITLES
 
+# MUCYO non-YouTube movie collection v1. The operator tested these exact
+# public source pages. Use Archive's own embed player; never proxy its video.
+# Hero is the complete CC BY 4.0 short, streamed from Wikimedia Commons.
+def commons_asset_url(filename):
+    filename = filename.replace(" ", "_")
+    digest = hashlib.md5(filename.encode("utf-8")).hexdigest()
+    return "https://upload.wikimedia.org/wikipedia/commons/" + digest[0] + "/" + digest[:2] + "/" + quote(filename)
+
+ARCHIVE_MOVIE_RELEASES = (
+    ("Robin Hood", "adventure", "A nobleman returns home and becomes an outlaw who defends the people of Sherwood Forest.", "1922", "Approx. 133 min", "silent-robin-hood", "Douglas_Fairbanks_Robin_Hood_1922_film_poster.jpg"),
+    ("The General", "comedy", "A locomotive engineer sets out to recover his stolen train in this classic silent adventure.", "1926", "Approx. 79 min", "The_General_Buster_Keaton", "Buster_Keaton_in_The_General;_poster.jpg"),
+    ("The Navigator", "comedy", "Two passengers unexpectedly find themselves alone on a ship and must work together.", "1924", "Approx. 60 min", "mymovie_202004", "Buster_Keaton_-_The_Navigator_film_poster.jpg"),
+    ("Sherlock Jr.", "comedy", "A cinema projectionist dreams of becoming a detective and finds himself inside a movie.", "1924", "Approx. 44 min", "MyMovie_20190318", "Sherlock_jr_poster.jpg"),
+)
+ARCHIVE_MOVIE_IDS = {row[0]: row[5] for row in ARCHIVE_MOVIE_RELEASES}
+HERO_TITLE = "Hero"
+HERO_VIDEO_URL = commons_asset_url("HERO_-_Blender_Open_Movie-full_movie.webm")
+HERO_POSTER_FILE = "Hero_-_screenshot-intro_scene.png"
+HERO_SOURCE_PAGE = "https://commons.wikimedia.org/wiki/File:HERO_-_Blender_Open_Movie-full_movie.webm"
+HERO_CREDIT = "Hero (2018) — Blender Foundation / Daniel M. Lara. CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Film and still unchanged."
+NON_YOUTUBE_MOVIES = tuple(
+    (title, genre, summary + " Original silent film with English intertitles.", commons_asset_url(poster), "",
+     "https://archive.org/details/" + item_id, year, duration, 0)
+    for title, genre, summary, year, duration, item_id, poster in ARCHIVE_MOVIE_RELEASES
+) + (
+    (HERO_TITLE, "animation", "A stylized 2D animated adventure from the Blender Open Movie project.", commons_asset_url(HERO_POSTER_FILE), "", HERO_VIDEO_URL, "2018", "3 min 57 sec", 0),
+)
+NON_YOUTUBE_SOURCES = {row[0]: row[5] for row in NON_YOUTUBE_MOVIES}
+FEATURE_FILM_TITLES = FEATURE_FILM_TITLES | frozenset(ARCHIVE_MOVIE_IDS)
+SHORT_FILM_TITLES = SHORT_FILM_TITLES | {HERO_TITLE}
+
+def archive_movie_id(movie):
+    item = ARCHIVE_MOVIE_IDS.get(movie.get("title"), "")
+    return item if item and movie.get("video") == NON_YOUTUBE_SOURCES.get(movie.get("title")) else ""
+
+def is_curated_non_youtube(movie):
+    title = movie.get("title")
+    return title in NON_YOUTUBE_SOURCES and movie.get("video") == NON_YOUTUBE_SOURCES[title]
+
+
 # Create tables once; import starter movies only if no catalog was imported before.
 def initialize_catalog(seed=True):
     title_type = "TEXT NOT NULL" if USE_POSTGRES else "TEXT NOT NULL COLLATE NOCASE UNIQUE"
@@ -1893,6 +1933,15 @@ def initialize_catalog(seed=True):
                     WHERE title=? AND video=''""", (video_url, title))
                 db.execute("""UPDATE admin_catalog SET poster=?
                     WHERE title=? AND poster='' AND video=?""", (poster_url, title, video_url))
+
+        # One-time transactional insert; never overwrite an existing catalog
+        # entry (even if it has the same title), nor resurrect deleted entries.
+        if seed and db.execute("""INSERT INTO admin_catalog_meta (key)
+            VALUES (?) ON CONFLICT DO NOTHING RETURNING key""", ("non_youtube_five_2027_v1",)).fetchone():
+            for row in NON_YOUTUBE_MOVIES:
+                db.execute("""INSERT INTO admin_catalog
+                    (title,genre,summary,poster,trailer,video,date,duration,featured_rank)
+                    VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING""", row)
 
 
 def launch_cutoff(days):
@@ -2061,6 +2110,8 @@ except (ValueError, TypeError):
 
 def approved_online_sources(title):
     options = dict(OPEN_VIDEO_SOURCES.get(title, {}))
+    if title in NON_YOUTUBE_SOURCES:
+        options[NON_YOUTUBE_SOURCES[title]] = "Internet Archive full movie" if title in ARCHIVE_MOVIE_IDS else "Open movie (Wikimedia WebM)"
     if title in YOUTUBE_FULL_MOVIES:
         options["https://www.youtube.com/watch?v=" + YOUTUBE_FULL_MOVIES[title]] = "Official full movie on YouTube"
     if title in AUTHORIZED_ONLINE_VIDEOS:
@@ -2098,6 +2149,10 @@ def homepage_html():
         label = online_video_label(movie)
         movie["full_video"] = bool(movie["video_available"] and label != "Sample clip")
         movie["youtube_movie_id"] = youtube_full_movie_id(movie)
+        movie["archive_movie_id"] = archive_movie_id(movie)
+        movie["non_youtube_release"] = is_curated_non_youtube(movie)
+        movie["video_mime"] = "video/webm" if movie["non_youtube_release"] and movie["title"] == HERO_TITLE else "video/mp4"
+        movie["source_page"] = (HERO_SOURCE_PAGE if movie["title"] == HERO_TITLE else movie["video"]) if movie["non_youtube_release"] else ""
         movie["video_credit"] = ("Open movie by the Blender Foundation — Creative Commons Attribution; retain original credits."
                                  if movie["youtube_movie_id"] or movie["video"] in OPEN_VIDEO_SOURCES.get(movie["title"], {}) else "")
         movie["short_film"] = bool(movie["full_video"] and movie["title"] in SHORT_FILM_TITLES)
@@ -2110,6 +2165,10 @@ def homepage_html():
         )
         if movie["youtube_movie_id"] and movie["title"] in COMPLETE_RELEASE_CREDITS:
             movie["video_credit"] = COMPLETE_RELEASE_CREDITS[movie["title"]]
+        if movie["non_youtube_release"]:
+            movie["video_credit"] = HERO_CREDIT if movie["title"] == HERO_TITLE else "Original silent classic • Internet Archive • Public-domain original film. Poster from Wikimedia Commons."
+            if movie["archive_movie_id"]:
+                movie["language"] = "Silent film (English intertitles)"
         # Do not advertise the exact same full film as a distinct trailer.
         # Keep the existing database trailer field intact for future edits.
         if movie["youtube_movie_id"] and movie["trailer"] == movie["youtube_movie_id"]:
@@ -2197,6 +2256,8 @@ def catalog_movie(movie_id):
 def needs_trailer(movie):
     # These curated releases already provide the whole official film; a separate
     # promotional trailer is optional. Do not label full films as trailers.
+    if is_curated_non_youtube(movie):
+        return False
     if movie.get("title") in COMPLETE_RELEASE_CREDITS and youtube_full_movie_id(movie):
         return False
     return not (movie.get("trailer") or "").strip()
@@ -3548,6 +3609,7 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
     <div id="credits" style="margin:16px auto 0;max-width:640px;line-height:1.6;font-size:12px;color:#a8b9c9">
         <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer"><img src="https://www.themoviedb.org/assets/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB" width="85" loading="lazy" style="vertical-align:middle;margin-right:8px">Metadata credits</a>
         <p style="margin:8px 0 0">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+        <p style="margin:8px 0 0"><a href="https://studio.blender.org/projects/hero/" target="_blank" rel="noopener noreferrer">Hero (2018)</a> — Blender Foundation / Daniel M. Lara. Film and <a href="https://commons.wikimedia.org/wiki/File:Hero_-_screenshot-intro_scene.png" target="_blank" rel="noopener noreferrer">still image</a> licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>; unchanged. Classic posters sourced from Wikimedia Commons; classic films from Internet Archive.</p>
     </div>
 </footer>
 
@@ -4087,7 +4149,7 @@ function renderFullMovies() {
         const title = document.createElement("strong");
         title.textContent = movie.title;
         const metadata = document.createElement("small");
-        metadata.textContent = [movie.feature_film ? "Feature film" : movie.tv_special ? "TV special" : movie.tv_film ? "TV movie" : movie.short_film ? "Short film" : "",movie.date,movie.duration].filter(Boolean).join(" · ");
+        metadata.textContent = [movie.feature_film ? "Feature film" : movie.tv_special ? "TV special" : movie.tv_film ? "TV movie" : movie.short_film ? "Short film" : "",movie.date,movie.duration,movie.non_youtube_release ? "No YouTube" : ""].filter(Boolean).join(" · ");
         metadata.hidden = !metadata.textContent;
         const action = document.createElement("span");
         action.className = "full-movie-action";
@@ -4202,7 +4264,7 @@ function persistResumeHistory() {
 }
 function resumeEntry(movie) {
     // Direct-file progress tracking does not apply to an embedded player.
-    if (!movie?.video_available || movie.youtube_movie_id) return null;
+    if (!movie?.video_available || movie.youtube_movie_id || movie.archive_movie_id) return null;
     const entry = resumeHistory[String(movie.id)];
     if (!entry || entry.video !== movie.video || !Number.isFinite(entry.seconds) || !Number.isFinite(entry.duration) ||
         !Number.isFinite(entry.updated) || entry.seconds < 1 || entry.seconds >= entry.duration - 0.25) return null;
@@ -4351,9 +4413,17 @@ function showDetailsPlayer(movie, kind) {
     credit.textContent = kind !== "trailer" ? (movie.video_credit || "") : "";
     credit.hidden = !credit.textContent;
     const officialLink = document.getElementById("officialMovieLink");
-    officialLink.hidden = kind !== "youtube";
-    if (kind === "youtube") officialLink.href = "https://www.youtube.com/watch?v=" + movie.youtube_movie_id;
-    else officialLink.removeAttribute("href");
+    officialLink.hidden = true;
+    officialLink.removeAttribute("href");
+    if (kind === "youtube") {
+        officialLink.href = "https://www.youtube.com/watch?v=" + movie.youtube_movie_id;
+        officialLink.textContent = "Open official movie on YouTube ↗";
+        officialLink.hidden = false;
+    } else if (kind !== "trailer" && movie.non_youtube_release && movie.source_page) {
+        officialLink.href = movie.source_page;
+        officialLink.textContent = "Open original source ↗";
+        officialLink.hidden = false;
+    }
     document.getElementById("trailerButton").hidden = kind === "trailer" || !movie.trailer;
     document.getElementById("trailerFullscreen").hidden = kind === "video";
     syncTheaterMode();
@@ -4376,6 +4446,10 @@ function closeDetailsPlayer() {
 function startDirectPlayback(movie) {
     if (!movie?.video_available) {
         showVideoStatus("This video is not currently available.");
+        return;
+    }
+    if (movie.archive_movie_id) {
+        startArchiveMoviePlayback(movie);
         return;
     }
     if (movie.youtube_movie_id) {
@@ -4404,6 +4478,7 @@ function startDirectPlayback(movie) {
         }
         updateTimeline();
     };
+    source.type = movie.video_mime === "video/webm" ? "video/webm" : "video/mp4";
     source.src = movie.video;
     player.load();
     // Invoke play from the user click, then restore on loadedmetadata.
@@ -4415,6 +4490,21 @@ function startDirectPlayback(movie) {
     });
     document.getElementById("player").scrollIntoView({behavior:reduceMotion.matches ? "instant" : "smooth", block:"start"});
     playerContainerForControls.focus({preventScroll:true});
+}
+function startArchiveMoviePlayback(movie) {
+    const item = movie?.archive_movie_id;
+    if (!movie?.video_available || !/^[A-Za-z0-9_-]+$/.test(item || "")) return;
+    stopDirectPlayback();
+    stopTrailers();
+    showVideoStatus("");
+    showDetailsPlayer(movie, "archive");
+    const frame = document.getElementById("youtubeTrailerPlayer");
+    frame.title = movie.title + " — Internet Archive player";
+    frame.style.display = "block";
+    frame.src = "https://archive.org/embed/" + item;
+    document.getElementById("player").scrollIntoView({behavior:reduceMotion.matches ? "instant" : "smooth", block:"start"});
+    // Archive controls belong to Archive; no synthetic ads, ad blockers,
+    // or custom resume tracking for this cross-origin player.
 }
 function startOfficialMoviePlayback(movie) {
     const id = movie?.youtube_movie_id;
@@ -4456,7 +4546,7 @@ player.addEventListener("ended", () => {
 player.addEventListener("error", () => {
     if (currentDirectMovie && document.getElementById("videoSource").getAttribute("src")) {
         setPlayerLoading(false);
-        showVideoStatus("This video could not be loaded. Please try again or choose a trailer.");
+        showVideoStatus("This video could not be loaded. Try again or use the original source link, if available.");
     }
 });
 window.addEventListener("pagehide", () => saveActiveVideoProgress(true));
@@ -4917,7 +5007,7 @@ class Website(BaseHTTPRequestHandler):
         <small>Use a poster you have permission to display. Leave blank to use the existing automatic lookup.</small>
         <label for="trailer">YouTube trailer ID</label><input id="trailer" name="trailer" maxlength="11" value="{field('trailer')}" placeholder="11-character video ID">
         <small>Use an official trailer with embedding enabled. The dashboard does not verify video availability.</small>
-        <label for="online_video">Online movie URL (MP4 or official YouTube)</label>
+        <label for="online_video">Online movie URL (approved MP4, WebM, Archive or YouTube)</label>
         <input id="online_video" name="online_video" type="url" maxlength="1000" list="approvedVideoSources" value="{html_escape(online_value, quote=True)}" placeholder="Approved full-movie link">
         <datalist id="approvedVideoSources">{video_choices}</datalist>
         <small>{html_escape(video_hint)} Only title-matched, approved sources may be saved. Leave blank to remove an online source; existing local video paths are preserved. Additional licensed sources require server approval. Remote playback is not verified.</small>
