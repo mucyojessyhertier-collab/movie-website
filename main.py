@@ -2983,7 +2983,7 @@ body > [hidden], #browse [hidden], #featuredMovie [hidden] { display:none !impor
 .site-header nav a { margin:0; font-size:14px; color:#c1cede; font-weight:600; }
 .site-header nav a:hover { color:#fff; }
 .site-header .profile-button { border:1px solid #42526b; border-radius:8px; padding:9px 15px; }
-#browse, #trendingMovies, #fullMovies { scroll-margin-top:100px; }
+#browse, #trendingMovies, #fullMovies, #adFreeMovies { scroll-margin-top:100px; }
 #featuredMovie {
     display:flex; align-items:flex-end; margin:0; border:0; border-radius:0; box-shadow:none;
     min-height:clamp(430px, 50vw, 650px); padding:clamp(32px, 6vw, 90px) 5% 90px;
@@ -3073,7 +3073,7 @@ footer { background:#111a27; border-top:1px solid #28364a; color:#9eafc4; }
     .catalog-search { flex:1 1 100%; }
     .category-rail { grid-auto-columns:clamp(148px,44vw,200px); gap:12px; }
     .trending-rail { grid-auto-columns:clamp(135px,42vw,190px); }
-    #browse, #trendingMovies, #fullMovies { scroll-margin-top:10px; }
+    #browse, #trendingMovies, #fullMovies, #adFreeMovies { scroll-margin-top:10px; }
 }
 @media(prefers-reduced-motion:reduce) {
     #featuredTitle,#featuredDescription,#movies .movie,#movies .movie img { transition:none; }
@@ -3081,21 +3081,27 @@ footer { background:#111a27; border-top:1px solid #28364a; color:#9eafc4; }
 }
 
 /* A dedicated playback rail, separate from the complete trailer catalog. */
-#fullMovies { padding:22px 5% 24px; }
+#fullMovies, #adFreeMovies { padding:22px 5% 24px; }
+#adFreeMovies[hidden], #adFreeNav[hidden] { display:none !important; }
 .full-movie-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:15px; flex-wrap:wrap; }
 .full-movie-heading h2 { font-size:clamp(22px,2.5vw,29px); letter-spacing:-.5px; margin:0; }
 .full-movie-heading-right { display:flex; align-items:center; gap:12px; }
-#fullMovieCount { color:#9fb3cc; font-size:13px; }
-#fullMovieRail { display:grid; grid-auto-flow:column; grid-auto-columns:clamp(145px,16.5vw,208px); gap:14px; padding:3px 3px 13px;
+#fullMovieCount, #adFreeCount { color:#9fb3cc; font-size:13px; }
+#fullMovieRail, #adFreeRail { display:grid; grid-auto-flow:column; grid-auto-columns:clamp(145px,16.5vw,208px); gap:14px; padding:3px 3px 13px;
     overflow-x:auto; scroll-snap-type:x proximity; scrollbar-color:#405575 #101825; scrollbar-width:thin; }
 .full-movie-card { display:flex; flex-direction:column; align-items:stretch; text-align:left; font:inherit; color:#eef4fc;
     background:#151f2e; border:1px solid #30435a; border-radius:12px; min-width:0; padding:8px; margin:0;
     scroll-snap-align:start; overflow:hidden; cursor:pointer; transition:border-color .2s, background .2s; }
 .full-movie-card:hover { border-color:#76a5e0; background:#20304a; }
-.full-movie-card:focus-visible,#fullMovieRail:focus-visible,#fullMovies .rail-controls button:focus-visible { outline:2px solid #95c7ff; outline-offset:2px; }
+.full-movie-card:focus-visible,#fullMovieRail:focus-visible,#adFreeRail:focus-visible,#fullMovies .rail-controls button:focus-visible,#adFreeMovies .rail-controls button:focus-visible { outline:2px solid #95c7ff; outline-offset:2px; }
 .full-movie-poster { position:relative; display:grid; place-items:center; aspect-ratio:2/3; border-radius:8px; overflow:hidden;
     background:linear-gradient(145deg,#263a55,#132033); color:#c4d3e5; font-size:13px; }
-.full-movie-poster img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+/* Opacity preserves the image's layout box, so native lazy loading works.
+   display:none / hidden on a lazy image can deadlock the load event. */
+.full-movie-poster img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; }
+.full-movie-poster img.poster-ready { opacity:1; }
+#adFreeMovies .full-movie-heading { margin-bottom:8px; }
+.ad-free-note { color:#a9bdd5; font-size:13px; margin:0 0 15px; }
 .full-movie-poster span { text-align:center; padding:10px; }
 .full-movie-poster.full-short-art img { object-fit:contain; }
 .full-movie-card strong { font-size:15px; padding:12px 3px 6px; overflow-wrap:anywhere; }
@@ -3103,10 +3109,10 @@ footer { background:#111a27; border-top:1px solid #28364a; color:#9eafc4; }
 .full-movie-action { margin-top:auto; display:block; text-align:center; padding:10px 4px; border-radius:7px;
     font-size:12px; font-weight:800; color:#fff; background:#d33d4a; }
 .full-movie-card:hover .full-movie-action { background:#e24d59; }
-#fullMovies [hidden] { display:none !important; }
+#fullMovies [hidden], #adFreeMovies [hidden] { display:none !important; }
 @media(max-width:700px) {
-    #fullMovieRail { grid-auto-columns:clamp(144px,43vw,192px); gap:11px; }
-    #fullMovieCount { font-size:12px; }
+    #fullMovieRail, #adFreeRail { grid-auto-columns:clamp(144px,43vw,192px); gap:11px; }
+    #fullMovieCount, #adFreeCount { font-size:12px; }
 }
 @media(prefers-reduced-motion:reduce) { .full-movie-card { transition:none; } }
 
@@ -3401,6 +3407,7 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
     <a class="logo" href="/">MUCYO <span>MOVIES</span></a>
     <nav aria-label="Main navigation">
         <a href="/">Home</a>
+        <a href="#adFreeMovies" id="adFreeNav" hidden>Ad-free</a>
         <a href="#fullMovies">Full movies</a>
         <a href="#browse">Movies</a>
         <a href="#trendingMovies">Trending</a>
@@ -3439,6 +3446,21 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
         <button type="button" id="featuredNext" aria-label="Next featured movie">›</button>
     </div>
 
+</section>
+<section id="adFreeMovies" aria-labelledby="adFreeHeading" hidden>
+    <div class="full-movie-heading">
+        <h2 id="adFreeHeading">Ad-Free Movies</h2>
+        <div class="full-movie-heading-right">
+            <span id="adFreeCount" role="status"></span>
+            <div class="rail-controls" id="adFreeControls" hidden>
+                <button id="adFreePrev" type="button" aria-label="Scroll ad-free movies left">‹</button>
+                <button id="adFreeNext" type="button" aria-label="Scroll ad-free movies right">›</button>
+            </div>
+        </div>
+    </div>
+    <p class="ad-free-note">Complete films and shorts from non-YouTube sources. Playback is provided by the original hosts.</p>
+    <p class="trending-empty" id="adFreeEmpty" hidden>No movies are currently available in this collection.</p>
+    <div id="adFreeRail" tabindex="0" aria-label="Ad-free movies"></div>
 </section>
 <section id="fullMovies" aria-labelledby="fullMovieHeading">
     <div class="full-movie-heading">
@@ -4103,49 +4125,110 @@ createMovieRail(movie[1]).rail.appendChild(card);
 });
 searchMovies();
 
-function renderFullMovies() {
-    const rail = document.getElementById("fullMovieRail");
-    const section = document.getElementById("fullMovies");
-    const empty = document.getElementById("fullMovieEmpty");
-    const controls = document.getElementById("fullMovieControls");
-    const row = {section, rail, previous:document.getElementById("fullMoviePrev"), next:document.getElementById("fullMovieNext")};
-    // Exclude trailers and demo clips. The server checks that a title has
-    // an approved online source or an authorized existing local video.
-    const playable = catalog.filter(movie => movie.full_video && movie.video_available)
-        .sort((a,b) => Number(Boolean(b.feature_film || b.tv_film)) - Number(Boolean(a.feature_film || a.tv_film)));
-    document.getElementById("fullMovieCount").textContent = playable.length + (playable.length === 1 ? " movie" : " movies");
-    empty.hidden = playable.length !== 0;
-    rail.hidden = playable.length === 0;
-    controls.hidden = playable.length === 0;
+// MUCYO_POSTERS_AND_AD_FREE_RAIL_V1
+function loadCollectionPoster(art, poster, fallback, movie, eager) {
+    // A saved, approved poster is first choice. Do not depend on whether a
+    // different card further down the page has finished loading its image.
+    poster.loading = eager ? "eager" : "lazy";
+    poster.decoding = "async";
+    const mainPoster = moviePosters.get(movie.title);
+    const youtubeId = movie.youtube_movie_id || movie.batch_artwork_id;
+    const candidates = [];
+    const tried = new Set();
+    let displayed = "";
+    let usedTitleArt = false;
+    let observer = null;
+    let loading = false;
+    function add(source) {
+        if (source && !tried.has(source) && !candidates.includes(source)) candidates.push(source);
+    }
+    add(movie.poster);
+    add(mainPoster?.getAttribute("src"));
+    if (/^[A-Za-z0-9_-]{11}$/.test(youtubeId || "")) {
+        add("https://i.ytimg.com/vi/" + youtubeId + "/hqdefault.jpg");
+        add("https://img.youtube.com/vi/" + youtubeId + "/hqdefault.jpg");
+    }
+    function attempt(source) {
+        loading = true;
+        displayed = source;
+        tried.add(source);
+        poster.classList.remove("poster-ready");
+        fallback.hidden = false;
+        // A landscape still fits within its frame rather than being cropped.
+        art.classList.toggle("full-short-art",
+            source.startsWith("https://i.ytimg.com/") ||
+            source.startsWith("https://img.youtube.com/") ||
+            (movie.non_youtube_release && movie.title === "Hero"));
+        poster.src = source;
+    }
+    function next() {
+        if (candidates.length) {
+            attempt(candidates.shift());
+        } else if (!usedTitleArt) {
+            usedTitleArt = true;
+            // Clearly labeled, locally generated title card (not a movie poster).
+            try { attempt(titleArtwork(movie)); }
+            catch (_) { fallback.hidden = false; }
+        } else {
+            loading = false;
+            poster.classList.remove("poster-ready");
+            fallback.hidden = false;
+        }
+    }
+    poster.addEventListener("load", () => {
+        loading = false;
+        // If automatic artwork arrived while the title card was loading,
+        // prefer the real image rather than leaving the temporary card.
+        if (displayed.startsWith("data:") && candidates.length) {
+            next();
+            return;
+        }
+        poster.classList.add("poster-ready");
+        fallback.hidden = true;
+    });
+    poster.addEventListener("error", () => {
+        loading = false;
+        next();
+    });
+    // Movies without saved artwork can receive an automatic image later.
+    // Observe src instead of waiting for an off-screen lazy image to load.
+    if (!movie.poster && mainPoster && typeof MutationObserver !== "undefined") {
+        observer = new MutationObserver(() => {
+            const source = mainPoster.getAttribute("src");
+            if (source && !tried.has(source)) {
+                add(source);
+                if (!loading) next();
+                observer.disconnect();
+            }
+        });
+        observer.observe(mainPoster,{attributes:true,attributeFilter:["src"]});
+    }
+    next();
+}
+function renderMovieCollection(prefix, sectionId, movies) {
+    const rail = document.getElementById(prefix + "Rail");
+    const section = document.getElementById(sectionId);
+    const empty = document.getElementById(prefix + "Empty");
+    const controls = document.getElementById(prefix + "Controls");
+    const row = {section, rail, previous:document.getElementById(prefix + "Prev"), next:document.getElementById(prefix + "Next")};
+    document.getElementById(prefix + "Count").textContent = movies.length + (movies.length === 1 ? " movie" : " movies");
+    empty.hidden = movies.length !== 0;
+    rail.hidden = movies.length === 0;
+    controls.hidden = movies.length === 0;
     rail.replaceChildren();
-    for (const movie of playable) {
+    for (const [index, movie] of movies.entries()) {
         const card = document.createElement("button");
         card.type = "button";
         card.className = "full-movie-card";
         card.setAttribute("aria-label", "Watch full movie: " + movie.title);
         const art = document.createElement("div");
         art.className = "full-movie-poster";
-        if ((movie.short_film || movie.feature_film || movie.tv_film) && (movie.poster || "").startsWith("https://i.ytimg.com/vi/")) {
-            art.classList.add("full-short-art");
-        }
         const fallback = document.createElement("span");
         fallback.textContent = "Poster unavailable";
         const poster = document.createElement("img");
         poster.alt = "";
-        poster.loading = "lazy";
-        poster.decoding = "async";
-        poster.hidden = true;
-        poster.addEventListener("load", () => {poster.hidden = false; fallback.hidden = true;});
-        poster.addEventListener("error", () => {poster.hidden = true; fallback.hidden = false;});
+        // Never set hidden on a lazy image. It must have a rendered box.
         art.append(fallback,poster);
-        const mainPoster = moviePosters.get(movie.title);
-        if (movie.batch_artwork_id) {
-            loadBatchPoster(poster,movie);
-        } else if (mainPoster) {
-            const copyPoster = () => { if (mainPoster.getAttribute("src")) poster.src = mainPoster.src; };
-            copyPoster();
-            mainPoster.addEventListener("load", copyPoster, {once:true});
-        }
         const title = document.createElement("strong");
         title.textContent = movie.title;
         const metadata = document.createElement("small");
@@ -4155,13 +4238,12 @@ function renderFullMovies() {
         action.className = "full-movie-action";
         action.textContent = "▶ WATCH MOVIE";
         card.append(art,title,metadata,action);
-        // Keep viewers on the same page. Reuse the existing cinematic
-        // dialog and its authorized MP4 / official YouTube playback.
         card.addEventListener("click", () => {
             openMovieDetails(movie.title,movie.video,movie.genre);
             startDirectPlayback(movie);
         });
         rail.appendChild(card);
+        loadCollectionPoster(art,poster,fallback,movie,index < 6);
     }
     const scroll = direction => rail.scrollBy({
         left:direction*Math.max(rail.clientWidth*.85,180),
@@ -4172,6 +4254,17 @@ function renderFullMovies() {
     rail.addEventListener("scroll",() => updateRailControls(row),{passive:true});
     window.addEventListener("resize",() => updateRailControls(row));
     requestAnimationFrame(() => updateRailControls(row));
+}
+function renderFullMovies() {
+    // Approved complete files and official embeds only; never classify
+    // a YouTube stream as ad-free, even if none were shown in one test.
+    const playable = catalog.filter(movie => movie.full_video && movie.video_available)
+        .sort((a,b) => Number(Boolean(b.feature_film || b.tv_film)) - Number(Boolean(a.feature_film || a.tv_film)));
+    const adFree = playable.filter(movie => movie.non_youtube_release && !movie.youtube_movie_id);
+    document.getElementById("adFreeMovies").hidden = adFree.length === 0;
+    document.getElementById("adFreeNav").hidden = adFree.length === 0;
+    renderMovieCollection("adFree","adFreeMovies",adFree);
+    renderMovieCollection("fullMovie","fullMovies",playable);
 }
 function renderTrending() {
     const rail = document.getElementById("trendingRail");
