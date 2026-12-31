@@ -3409,6 +3409,7 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
         <a href="/">Home</a>
         <a href="#adFreeMovies" id="adFreeNav" hidden>Ad-free</a>
         <a href="#fullMovies">Full movies</a>
+        <a href="/series">TV Series</a>
         <a href="#browse">Movies</a>
         <a href="#trendingMovies">Trending</a>
         <a href="/profiles" class="profile-button">Profile</a>
@@ -5016,6 +5017,170 @@ if (linkedTitle && catalogByTitle.has(linkedTitle)) {
 </html>
 """
 
+
+# MUCYO_TV_SERIES_V1: curated official episode embeds; no local copies.
+# Seasons and episode numbering follow the publishers' video listings.
+TV_SERIES = [
+    {"id": "boonie-bears", "title": "Boonie Bears", "publisher": "Boonie Bears - Official Channel",
+     "description": "Two forest-loving bears and their neighbor Vick find themselves in comic adventures.",
+     "seasons": [{"label": "Season 1", "episodes": [
+         {"label": "Episode 1", "title": "A New Neighbor", "video": "H17xn-oJlfA"},
+     ]}]},
+    {"id": "slugterra", "title": "Slugterra", "publisher": "Slugterra - WildBrain",
+     "description": "Eli Shane and his friends explore an extraordinary underground world.",
+     "seasons": [
+         {"label": "Season 1", "episodes": [
+             {"label": "Episode 1", "title": "The World Beneath Our Feet: Part 1", "video": "niQb2tReuRo"},
+             {"label": "Episode 2", "title": "The World Beneath Our Feet: Part 2", "video": "Qms_t8HiZO4"},
+             {"label": "Episode 3", "title": "The Trade", "video": "mY9KVNmy11w"},
+             {"label": "Episode 4", "title": "The Slugout", "video": "GgSOgGR1XjE"},
+         ]},
+         {"label": "Season 2", "episodes": [
+             {"label": "Episode 1", "title": "Ghoul from Beyond: Part 1", "video": "IRc9UUPtMJk"},
+             {"label": "Episode 2", "title": "Ghoul from Beyond: Part 2", "video": "pY32JmcYLXI"},
+         ]},
+     ]},
+    {"id": "boonie-summer", "title": "Boonie Bears: Sunsational Summer", "publisher": "Boonie Bears - Official Channel",
+     "description": "Summer brings new adventures in the forest.",
+     "seasons": [{"label": "Season 1", "episodes": [
+         {"label": "Episode 1", "title": "The Cool Spot", "video": "pXn9-3ElKfE"},
+         {"label": "Episode 2", "title": "Vick's Wildlife Resort", "video": "OfFTkcHFzc8"},
+         {"label": "Episode 3", "title": "Bramble's Bug Buddies", "video": "pRKJCtmcdw0"},
+     ]}]},
+    {"id": "pororo", "title": "Pororo the Little Penguin", "publisher": "Pororo the Little Penguin",
+     "description": "Small adventures, discoveries and friendship in a snowy village. Available as official episode collections.",
+     "seasons": [
+         {"label": "Season 1", "episodes": [
+             {"label": "Episodes 1–10", "title": "Episode collection", "video": "uQye3mhGsRw"},
+             {"label": "Episodes 11–20", "title": "Episode collection", "video": "ZnSi_DpFmbY"},
+             {"label": "Episodes 21–30", "title": "Episode collection", "video": "w8U_Xy0Pg0c"},
+         ]},
+         {"label": "Season 2", "episodes": [
+             {"label": "Episodes 1–10", "title": "Episode collection", "video": "sTmg1lQ3vYM"},
+         ]},
+     ]},
+]
+
+TV_SERIES_HTML = r"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>TV Series | MUCYO MOVIES</title>
+<link rel="icon" href="/favicon.ico">
+<style>
+:root{color-scheme:dark;--bg:#0d121c;--panel:#151e2c;--border:#2b394d;--text:#f0f5fc;--muted:#a9b9cc;--blue:#86baff;--accent:#eb4b59}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--blue)}button,select{font:inherit}button,a,select{-webkit-tap-highlight-color:transparent}button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:4px}button{cursor:pointer}button:disabled{cursor:default;opacity:.4}button,select{color:inherit}header{border-bottom:1px solid var(--border);background:#101824}header .inner{max-width:1420px;margin:auto;padding:17px clamp(16px,4vw,48px);display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}.logo{font-weight:900;font-size:21px;text-decoration:none;color:white;letter-spacing:.055em}.logo span{color:var(--accent)}nav{display:flex;align-items:center;gap:20px;flex-wrap:wrap}nav a{font-size:14px;text-decoration:none;color:var(--muted)}nav a[aria-current]{color:white;font-weight:700;border-bottom:2px solid var(--accent)}
+main{max-width:1420px;margin:auto;padding:32px clamp(16px,4vw,48px) 60px}h1{font-size:clamp(28px,5vw,42px);line-height:1.15;margin:0 0 9px}h2,h3,p{margin:0}h2{font-size:23px;line-height:1.25}.muted{color:var(--muted)}.section-heading{margin:29px 0 14px}.show-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}.show-card{padding:0;text-align:left;background:var(--panel);border:1px solid var(--border);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;min-width:0;transition:border-color .16s,transform .16s}.show-card:hover{border-color:var(--blue);transform:translateY(-2px)}.show-card[aria-pressed=true]{border:2px solid var(--blue);background:#1e3047}.thumb{width:100%;aspect-ratio:16/9;background:linear-gradient(135deg,#23364f,#111b2a);display:grid;place-items:center;overflow:hidden;color:var(--muted);font-size:14px;text-align:center;padding:0}.thumb img{width:100%;height:100%;object-fit:cover;display:block}.show-meta{padding:13px 14px 15px;flex:1;display:grid;gap:6px}.show-title{font-weight:750;line-height:1.3;font-size:16px}.show-count{font-size:13px;color:var(--muted)}
+.watch-panel{margin-top:28px;border:1px solid var(--border);border-radius:18px;overflow:hidden;background:var(--panel)}.watch-head{padding:24px 25px 19px;border-bottom:1px solid var(--border);display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}.watch-head p{margin-top:8px;max-width:640px}.season-control{display:grid;gap:5px;min-width:158px;font-size:13px;color:var(--muted)}select{padding:10px 14px;border:1px solid #4c607a;background:#0c1523;border-radius:8px;font-weight:600;color:var(--text)}.watch-layout{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(235px,1fr);align-items:start}.player-column{padding:20px 22px 23px;min-width:0}.screen{aspect-ratio:16/9;position:relative;display:grid;place-items:center;text-align:center;background:#060a10;border:1px solid var(--border);border-radius:12px;overflow:hidden}.screen iframe{display:block;width:100%;height:100%;position:absolute;inset:0;border:0}.player-placeholder{padding:24px;max-width:340px}.play-icon{display:block;font-size:36px;color:var(--blue);margin-bottom:10px}.now-playing{margin-top:15px}.now-playing h3{font-size:19px;margin-bottom:6px}.player-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:15px}.action{border:1px solid #3e536c;background:#20334b;color:white;font-weight:650;text-decoration:none;border-radius:8px;padding:9px 14px;font-size:14px;min-height:42px;display:inline-flex;align-items:center;justify-content:center}.action:hover:not(:disabled){background:#2c4563}.action.primary{border-color:#d74351;background:#cb3545}.action.primary:hover:not(:disabled){background:#e64454}.episode-column{border-left:1px solid var(--border);padding:20px 18px;min-width:0}.episode-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}.episode-heading h3{font-size:17px}.episode-heading span{font-size:12px;color:var(--muted)}.episodes{display:grid;gap:9px;max-height:520px;overflow:auto}.episode-button{display:flex;gap:10px;align-items:center;text-align:left;width:100%;min-width:0;padding:10px;border:1px solid var(--border);border-radius:10px;background:#101a28}.episode-button:hover{border-color:#7a9bc3}.episode-button[aria-pressed=true]{background:#253d59;border-color:var(--blue)}.episode-button .thumb{width:104px;flex:0 0 104px;border-radius:6px;font-size:11px}.episode-text{min-width:0;display:grid;gap:3px}.episode-text span:first-child{font-size:12px;color:var(--blue);font-weight:700}.episode-text span:last-child{font-size:14px;line-height:1.3;font-weight:650;overflow-wrap:anywhere}.source-note{font-size:13px;color:var(--muted);margin-top:15px}.source-note a{color:var(--blue)}[hidden]{display:none!important}
+@media(max-width:950px){.show-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.watch-layout{grid-template-columns:1fr}.episode-column{border-left:0;border-top:1px solid var(--border)}.episodes{max-height:none;grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:580px){header .inner{padding:12px 16px;gap:10px}nav{gap:14px}main{padding-top:24px}.show-grid{gap:10px}.show-meta{padding:11px}.show-title{font-size:14px}.watch-head,.player-column,.episode-column{padding:15px}.season-control{width:100%}.episodes{grid-template-columns:1fr}.player-actions .action{flex:1 1 auto}.player-placeholder{padding:12px;font-size:13px}.play-icon{font-size:24px;margin:0}.watch-panel{border-radius:12px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}.show-card:hover{transform:none}}
+</style>
+</head>
+<body>
+<header><div class="inner"><a href="/" class="logo">MUCYO <span>MOVIES</span></a><nav aria-label="Main navigation"><a href="/">Home</a><a href="/#fullMovies">Movies</a><a href="/series" aria-current="page">TV Series</a><a href="/profiles">Profile</a></nav></div></header>
+<main>
+<h1>TV Series</h1><p class="muted">Choose a series, season and episode.</p>
+<h2 class="section-heading">Browse series</h2><div class="show-grid" id="seriesGrid"></div>
+<section class="watch-panel" aria-labelledby="showTitle" id="watchPanel">
+<div class="watch-head"><div><h2 id="showTitle"></h2><p id="showDescription" class="muted"></p></div><label class="season-control" for="seasonSelect">Season<select id="seasonSelect"></select></label></div>
+<div class="watch-layout"><div class="player-column"><div class="screen" id="screen"><div class="player-placeholder" id="playerPlaceholder"><span class="play-icon" aria-hidden="true">▶</span><p>Choose an episode to start watching.</p></div></div><div class="now-playing" aria-live="polite"><h3 id="nowTitle">No episode selected</h3><p id="nowMeta" class="muted"></p></div><div class="player-actions"><button type="button" id="previous" class="action" disabled>Previous episode</button><button type="button" id="next" class="action primary" disabled>Next episode</button><a id="officialLink" class="action" hidden target="_blank" rel="noopener noreferrer">Open official video ↗</a></div><p class="source-note">Official YouTube episodes may contain ads and can be unavailable in some regions. If an episode cannot play here, try its official video page. <span id="credit"></span></p></div>
+<aside class="episode-column" aria-labelledby="episodeHeading"><div class="episode-heading"><h3 id="episodeHeading">Episodes</h3><span id="episodeCount"></span></div><div class="episodes" id="episodeList"></div></aside></div>
+</section>
+<noscript><p>Enable JavaScript to select a series and watch official episodes.</p></noscript>
+</main>
+<script type="application/json" id="seriesData">__MUCYO_TV_SERIES_JSON__</script>
+<script>
+'use strict';
+const shows = JSON.parse(document.getElementById('seriesData').textContent);
+const get = id => document.getElementById(id);
+const grid = get('seriesGrid'), seasonSelect = get('seasonSelect');
+let showIndex = 0, seasonIndex = 0, episodeIndex = -1;
+const selectedShow = () => shows[showIndex];
+const selectedSeason = () => selectedShow().seasons[seasonIndex];
+function safeVideoId(id) { return typeof id === 'string' && /^[A-Za-z0-9_-]{11}$/.test(id); }
+function node(tag, cls, content) { const el = document.createElement(tag); if (cls) el.className = cls; if (content !== undefined) el.textContent = content; return el; }
+function thumb(id) {
+    const wrap = node('span','thumb');
+    if (!safeVideoId(id)) { wrap.textContent = 'Episode'; return wrap; }
+    const image = document.createElement('img');
+    image.alt = ''; image.loading = 'lazy'; image.decoding = 'async';
+    image.referrerPolicy = 'strict-origin-when-cross-origin';
+    image.addEventListener('error', () => { wrap.replaceChildren(document.createTextNode('Preview unavailable')); }, {once:true});
+    image.src = 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg';
+    wrap.appendChild(image); return wrap;
+}
+function renderShows() {
+    grid.replaceChildren();
+    shows.forEach((show, i) => {
+        const card = node('button','show-card'); card.type = 'button'; card.setAttribute('aria-pressed', String(i === showIndex));
+        card.appendChild(thumb(show.seasons[0].episodes[0].video));
+        const meta = node('span','show-meta');
+        meta.append(node('span','show-title',show.title),node('span','show-count',show.seasons.length + (show.seasons.length === 1 ? ' season available' : ' seasons available')));
+        card.appendChild(meta); card.onclick = () => { if (i !== showIndex) selectShow(i); }; grid.appendChild(card);
+    });
+}
+function stopEpisode() {
+    const current = get('screen').querySelector('iframe'); if (current) current.remove();
+    get('playerPlaceholder').hidden = false;
+    episodeIndex = -1; get('officialLink').hidden = true; get('officialLink').removeAttribute('href');
+    get('nowTitle').textContent = 'No episode selected'; get('nowMeta').textContent = selectedSeason().label;
+    updateButtons();
+}
+function renderEpisodes() {
+    const episodes = selectedSeason().episodes; const list = get('episodeList'); list.replaceChildren();
+    get('episodeCount').textContent = episodes.length + (episodes.length === 1 ? ' video' : ' videos');
+    episodes.forEach((ep,i) => {
+        const button = node('button','episode-button'); button.type = 'button'; button.setAttribute('aria-pressed',String(i === episodeIndex));
+        const info = node('span','episode-text'); info.append(node('span','',ep.label),node('span','',ep.title));
+        button.append(thumb(ep.video),info); button.onclick = () => playEpisode(i); list.appendChild(button);
+    });
+}
+function updateButtons() {
+    get('previous').disabled = episodeIndex <= 0;
+    get('next').disabled = episodeIndex < 0 || episodeIndex >= selectedSeason().episodes.length - 1;
+}
+function selectShow(i) {
+    showIndex = i; seasonIndex = 0;
+    const show = selectedShow();
+    get('showTitle').textContent = show.title; get('showDescription').textContent = show.description;
+    get('credit').textContent = 'Source: ' + show.publisher + '.';
+    seasonSelect.replaceChildren(); show.seasons.forEach((season,j) => { const option = node('option','',season.label); option.value = String(j); seasonSelect.appendChild(option); });
+    seasonSelect.value = '0';
+    stopEpisode(); renderEpisodes();
+    [...grid.children].forEach((card,j) => card.setAttribute('aria-pressed',String(j === i)));
+}
+function playEpisode(i) {
+    const ep = selectedSeason().episodes[i]; if (!ep || !safeVideoId(ep.video)) return;
+    const current = get('screen').querySelector('iframe'); if (current) current.remove();
+    episodeIndex = i; get('playerPlaceholder').hidden = true;
+    const frame = document.createElement('iframe');
+    frame.title = selectedShow().title + ' — ' + ep.label + ': ' + ep.title;
+    frame.src = 'https://www.youtube-nocookie.com/embed/' + ep.video + '?autoplay=1&playsinline=1&rel=0';
+    frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    frame.allowFullscreen = true; frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    get('screen').appendChild(frame);
+    get('nowTitle').textContent = ep.title; get('nowMeta').textContent = selectedSeason().label + ' · ' + ep.label;
+    const link = get('officialLink'); link.href = 'https://www.youtube.com/watch?v=' + ep.video; link.hidden = false;
+    [...get('episodeList').children].forEach((button,j) => button.setAttribute('aria-pressed',String(j === i)));
+    updateButtons();
+    if (window.matchMedia('(max-width:950px)').matches) get('screen').scrollIntoView({block:'start',behavior:'auto'});
+}
+seasonSelect.addEventListener('change', () => { const i = Number(seasonSelect.value); if (!Number.isInteger(i) || !selectedShow().seasons[i]) return; seasonIndex = i; stopEpisode(); renderEpisodes(); });
+get('previous').onclick = () => { if (episodeIndex > 0) playEpisode(episodeIndex - 1); };
+get('next').onclick = () => { if (episodeIndex >= 0) playEpisode(episodeIndex + 1); };
+renderShows(); selectShow(0);
+</script>
+</body></html>"""
+
+
+def tv_series_html():
+    payload = json.dumps(TV_SERIES, ensure_ascii=True, separators=(",", ":"))
+    payload = payload.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+    return TV_SERIES_HTML.replace("__MUCYO_TV_SERIES_JSON__", payload, 1)
+
+
 class Website(BaseHTTPRequestHandler):
     def admin_send(self, title, content, status=200, cookie=None, media_page=False):
         page = admin_document(title, content).encode("utf-8")
@@ -6282,6 +6447,13 @@ p{margin:0;color:#adbed3}
             self.wfile.write(data)
 
     def do_HEAD(self):
+        if urlparse(self.path).path == "/series":
+            content = tv_series_html().encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(content)))
+            self.end_headers()
+            return
         if urlparse(self.path).path.startswith("/avatars/"):
             self.send_avatar(head_only=True)
             return
@@ -6291,6 +6463,14 @@ p{margin:0;color:#adbed3}
         self.send_error(501, "Unsupported method ('HEAD')")
 
     def do_GET(self):
+        if urlparse(self.path).path == "/series":
+            content = tv_series_html().encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(content)))
+            self.end_headers()
+            self.wfile.write(content)
+            return
         if urlparse(self.path).path.startswith("/avatars/"):
             self.send_avatar()
             return
