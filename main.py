@@ -1660,6 +1660,24 @@ def create_database():
 
 DEFAULT_MOVIES = [('Big Buck Bunny', 'animation', 'A fun animated adventure.', 'https://upload.wikimedia.org/wikipedia/commons/c/c5/Big_buck_bunny_poster_big.jpg', 'YE7VzlLtp-4', 'https://www.w3schools.com/html/mov_bbb.mp4', '', '', 1), ('Elephants Dream', 'animation', 'Explore a mysterious animated world.', 'https://upload.wikimedia.org/wikipedia/commons/0/0c/ElephantsDreamPoster.jpg', 'TLkA0RELQ1g', 'https://storage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4', '', '', 2), ('Sintel', 'adventure', 'A fantasy adventure.', 'https://upload.wikimedia.org/wikipedia/commons/8/8f/Sintel_poster.jpg', 'eRsGyueVLvQ', 'https://storage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4', '', '', 3), ('The Lion King', 'adventure', '', '', '', '/videos/lionking.mp4', '', '', 0), ('Finding Nemo', 'adventure', 'A clownfish travels across the ocean to find his missing son.', '', 'SPHfeNgogVs', '/videos/findingnemo.mp4', '2003', '100 minutes', 12), ('Toy Story', 'comedy', 'Toys come to life when humans are not around.', '', '4KPTXpQehio', '/videos/toystory.mp4', '1995', '81 minutes', 11), ('Shrek', 'comedy', 'An ogre goes on an adventure to rescue a princess.', '', '', '/videos/shrek.mp4', '2001', '90 minutes', 0), ('Cars', 'adventure', 'A racing car discovers friendship in a small town.', '', '', '/videos/cars.mp4', '2006', '117 minutes', 0), ('Frozen', 'adventure', 'Two sisters face an icy adventure in their kingdom.', '/posters/frozen.jpg', 'QpYMGqMPYlY', '/videos/frozen.mp4', '2013', '102 minutes', 4), ('Moana', 'adventure', 'An ocean adventure.', '/posters/moana.jpg', 'LKFuXETZUsI', '/videos/moana.mp4', '', '', 15), ('Coco', 'adventure', 'A musical family adventure.', '/posters/coco.jpg', 'awzWdtCezDo', '/videos/coco.mp4', '', '', 17), ('The Incredibles', 'action', 'A superhero family adventure.', '', 'SOKY7XyOHTA', '/videos/incredibles.mp4', '', '', 16), ('Madagascar', 'comedy', '', '', '', '/videos/madagascar.mp4', '', '', 0), ('Kung Fu Panda', 'action', '', '/posters/kungfupanda.jpg', '', '/videos/kungfupanda.mp4', '', '', 0), ('Ratatouille', 'comedy', 'A cooking adventure.', '', 'niD-jahFURU', '/videos/ratatouille.mp4', '', '', 13), ('Up', 'adventure', 'An unforgettable adventure.', '/posters/up.jpg', 'HWEW_qTLSEE', '/videos/up.mp4', '', '', 10), ('WALL-E', 'adventure', "A robot's space adventure.", '', 'alIq_wG9FNk', '/videos/walle.mp4', '', '', 9), ('Monsters Inc', 'comedy', '', '', '', '/videos/monstersinc.mp4', '', '', 0), ('Despicable Me', 'comedy', '', '', '', '/videos/despicableme.mp4', '', '', 0), ('How to Train Your Dragon', 'adventure', '', '', '', '/videos/dragon.mp4', '', '', 0), ('The Croods', 'adventure', '', '', '', '/videos/croods.mp4', '', '', 0), ('Ice Age', 'comedy', '', '/posters/iceage.jpg', '', '/videos/iceage.mp4', '', '', 0), ('Tangled', 'adventure', '', '', '', '/videos/tangled.mp4', '', '', 0), ('Puss in Boots', 'adventure', '', '', '', '/videos/pussinboots.mp4', '', '', 0), ('The Secret Life of Pets', 'comedy', '', '', '', '/videos/secretlife.mp4', '', '', 0), ('Sing', 'comedy', '', '', '', '/videos/sing.mp4', '', '', 0), ('Brave', 'adventure', 'A courageous adventure.', '', 'SJdtPSruy48', '/videos/brave.mp4', '', '', 14), ('The Good Dinosaur', 'adventure', '', '', '', '/videos/gooddinosaur.mp4', '', '', 0), ('Inside Out', 'comedy', '', '', '', '/videos/insideout.mp4', '', '', 0), ('Inside Out 2', 'comedy', '', '', '', '/videos/insideout2.mp4', '', '', 0), ('Elemental', 'adventure', '', '', '', '/videos/elemental.mp4', '', '', 0), ('Encanto', 'adventure', 'A magical family adventure.', '', 'a6h3pj76rQY', '/videos/encanto.mp4', '', '', 5), ('The Bad Guys', 'comedy', '', '', '', '/videos/badguys.mp4', '', '', 0), ('Megamind', 'comedy', '', '', '', '/videos/megamind.mp4', '', '', 0), ('Hotel Transylvania', 'comedy', '', '', '', '/videos/hoteltransylvania.mp4', '', '', 0), ('Rio', 'adventure', '', '', '', '/videos/rio.mp4', '', '', 0), ('The Angry Birds Movie', 'comedy', '', '', '', '/videos/angrybirds.mp4', '', '', 0), ('The Lorax', 'adventure', '', '', '', '/videos/lorax.mp4', '', '', 0), ('Minions', 'comedy', '', '', '', '/videos/minions.mp4', '', '', 0), ('Lightyear', 'adventure', '', '', '', '/videos/lightyear.mp4', '', '', 0), ('Onward', 'adventure', '', '', '', '/videos/onward.mp4', '', '', 0), ('Luca', 'adventure', '', '', '', '/videos/luca.mp4', '', '', 0), ('The Super Mario Bros. Movie', 'adventure', 'A gaming adventure.', '', 'TnGl01FkMMo', '/videos/mario.mp4', '', '', 8), ('Spider-Man: Into the Spider-Verse', 'action', 'A superhero adventure.', '', 'g4Hbz2jLxvQ', '/videos/spiderman.mp4', '', '', 6), ('Spider-Man: Across the Spider-Verse', 'action', 'A superhero adventure.', '', 'cqGjhVJWtEg', '/videos/spiderman2.mp4', '', '', 7), ('The Lego Movie', 'comedy', 'A brick-built adventure.', '', 'fZ_J8p5R9d0', '/videos/lego.mp4', '', '', 19), ('The Lego Batman Movie', 'comedy', '', '', '', '/videos/legobatman.mp4', '', '', 0), ('Paddington', 'comedy', '', '', '', '/videos/paddington.mp4', '', '', 0), ('Paddington 2', 'comedy', '', '', '', '/videos/paddington2.mp4', '', '', 0), ('The Jungle Book', 'adventure', '', '', '', '/videos/junglebook.mp4', '', '', 0), ('Mulan', 'action', '', '', '', '/videos/mulan.mp4', '', '', 0), ('Aladdin', 'adventure', '', '', '', '/videos/aladdin.mp4', '', '', 0), ('Beauty and the Beast', 'adventure', '', '', '', '/videos/beautybeast.mp4', '', '', 0), ('The Little Mermaid', 'adventure', '', '', '', '/videos/mermaid.mp4', '', '', 0), ('Zootopia', 'comedy', 'An animal city adventure.', '', 'jWM0ct-OLsM', '/videos/zootopia.mp4', '', '', 18), ('Wreck-It Ralph', 'comedy', '', '', '', '/videos/ralph.mp4', '', '', 0), ('Ralph Breaks the Internet', 'comedy', '', '', '', '/videos/ralph2.mp4', '', '', 0), ('Bolt', 'adventure', '', '', '', '/videos/bolt.mp4', '', '', 0), ('Chicken Run', 'comedy', '', '', '', '/videos/chickenrun.mp4', '', '', 0), ('The Peanuts Movie', 'comedy', '', '', '', '/videos/peanuts.mp4', '', '', 0), ('Ferdinand', 'comedy', '', '', '', '/videos/ferdinand.mp4', '', '', 0), ('The Boss Baby', 'comedy', '', '', '', '/videos/bossbaby.mp4', '', '', 0), ('The Boss Baby: Family Business', 'comedy', '', '', '', '/videos/bossbaby2.mp4', '', '', 0), ('Trolls', 'comedy', '', '', '', '/videos/trolls.mp4', '', '', 0), ('Trolls World Tour', 'comedy', '', '', '', '/videos/trolls2.mp4', '', '', 0), ('The SpongeBob Movie', 'comedy', '', '', '', '/videos/spongebob.mp4', '', '', 0), ('Sonic the Hedgehog', 'adventure', '', '', '', '/videos/sonic.mp4', '', '', 0), ('Sonic the Hedgehog 2', 'adventure', '', '', '', '/videos/sonic2.mp4', '', '', 0), ('Sonic the Hedgehog 3', 'adventure', '', '', '', '/videos/sonic3.mp4', '', '', 0), ('The Mitchells vs. the Machines', 'comedy', '', '', '', '/videos/mitchells.mp4', '', '', 0), ('The Sea Beast', 'adventure', '', '', '', '/videos/seabeast.mp4', '', '', 0), ('Nimona', 'adventure', '', '', '', '/videos/nimona.mp4', '', '', 0), ('Klaus', 'adventure', '', '', '', '/videos/klaus.mp4', '', '', 0), ('The Polar Express', 'adventure', '', '', '', '/videos/polarexpress.mp4', '', '', 0), ('Arthur Christmas', 'comedy', '', '', '', '/videos/arthurchristmas.mp4', '', '', 0), ('Rise of the Guardians', 'adventure', '', '', '', '/videos/guardians.mp4', '', '', 0), ('Over the Hedge', 'comedy', '', '', '', '/videos/hedge.mp4', '', '', 0), ('Bee Movie', 'comedy', '', '', '', '/videos/beemovie.mp4', '', '', 0), ('The Adventures of Tintin', 'adventure', '', '', '', '/videos/tintin.mp4', '', '', 0), ('Cloudy with a Chance of Meatballs', 'comedy', '', '', '', '/videos/cloudy.mp4', '', '', 0), ('Cloudy with a Chance of Meatballs 2', 'comedy', '', '', '', '/videos/cloudy2.mp4', '', '', 0), ('The Princess and the Frog', 'adventure', '', '', '', '/videos/princessfrog.mp4', '', '', 0), ("The Emperor's New Groove", 'comedy', '', '', '', '/videos/emperor.mp4', '', '', 0), ('Atlantis: The Lost Empire', 'adventure', '', '', '', '/videos/atlantis.mp4', '', '', 0), ('Treasure Planet', 'adventure', '', '', '', '/videos/treasureplanet.mp4', '', '', 0), ('Spirit: Stallion of the Cimarron', 'adventure', '', '', '', '/videos/spirit.mp4', '', '', 0), ('The Iron Giant', 'adventure', '', '', '', '/videos/irongiant.mp4', '', '', 0), ('Coraline', 'adventure', '', '', '', '/videos/coraline.mp4', '', '', 0), ('ParaNorman', 'comedy', '', '', '', '/videos/paranorman.mp4', '', '', 0), ('The Boxtrolls', 'adventure', '', '', '', '/videos/boxtrolls.mp4', '', '', 0), ('The Addams Family', 'comedy', '', '', '', '/videos/addams.mp4', '', '', 0), ('The Addams Family 2', 'comedy', '', '', '', '/videos/addams2.mp4', '', '', 0), ('The Wild Robot', 'adventure', '', '', '', '/videos/wildrobot.mp4', '', '', 0), ('Migration', 'adventure', '', '', '', '/videos/migration.mp4', '', '', 0), ('Ruby Gillman: Teenage Kraken', 'comedy', '', '', '', '/videos/rubygillman.mp4', '', '', 0), ('Wish', 'adventure', '', '', '', '/videos/wish.mp4', '', '', 0), ('The Garfield Movie', 'comedy', '', '', '', '/videos/garfield.mp4', '', '', 0), ('PAW Patrol: The Movie', 'adventure', '', '', '', '/videos/pawpatrol.mp4', '', '', 0), ('PAW Patrol: The Mighty Movie', 'adventure', '', '', '', '/videos/pawpatrol2.mp4', '', '', 0)]
 
+# Ten complete creator-published open shorts. Standard YouTube embeds, not
+# downloaded or rehosted copies. Use release thumbnails and retain film credits.
+OPEN_SHORT_FILMS = (
+    ('Spring', 'adventure', 'A young shepherd and her dog venture into the mountains as the seasons begin to change.', '2019', '7 min 44 sec', 'WhWc3b3KhnY', '© Blender Foundation — Spring | CC BY 4.0. https://studio.blender.org/films/spring/'),
+    ('Wing It!', 'comedy', 'An engineer and an eager pilot accidentally launch a shuttle into an unexpected adventure.', '2023', '', 'u9lj-c29dxI', '© Blender Foundation — Wing It! | CC BY 4.0. https://studio.blender.org/'),
+    ('Caminandes: Llama Drama', 'comedy', 'Koro the llama faces a surprising obstacle on a Patagonian road.', '2013', '1 min 30 sec', 'JOhiWY7XmoY', 'Pablo Vazquez, Beorn Leonard and Francesco Siddi — Creative Commons Attribution. Retain the original credits.'),
+    ('Caminandes: Gran Dillama', 'comedy', 'Koro tries to find his way past a fence in the countryside.', '2013', '2 min 26 sec', 'Z4C82eyhwgU', 'Blender Foundation and the Caminandes creators — Creative Commons Attribution. Retain the original credits.'),
+    ('Caminandes: Llamigos', 'comedy', 'Koro and a penguin named Oti compete for a berry on a wintry day.', '2016', '2 min 30 sec', 'SkVqJ1SGeL0', 'Blender Foundation and the Caminandes creators — Creative Commons Attribution. Retain the original credits.'),
+    ('Glass Half', 'comedy', 'Two art critics have very different opinions as they visit a gallery.', '2015', '3 min 13 sec', 'lqiN98z6Dak', '© Blender Foundation — Glass Half | CC BY 3.0. Retain the original credits.'),
+    ('The Daily Dweebs', 'animation', 'Dixey the pet dog encounters a comical series of surprises in this animated pilot short.', '2017', '50 sec', 'RJnKaAtBPhA', 'Blender Foundation — The Daily Dweebs | Creative Commons Attribution. Retain the original credits.'),
+    ('Coffee Run', 'animation', 'A young woman revisits her memories during a fast-moving journey through a stylized world.', '2020', '', 'PVGeM40dABA', '© Blender Foundation — Coffee Run | CC BY 4.0. Retain the original credits.'),
+    ('Singularity', 'adventure', 'A tiny space creature seeks safety among glowing beings after a cosmic event.', '2026', '', 'l5OZu-IrXpw', '© Blender Foundation — Singularity | CC BY 4.0. Retain the original credits.'),
+    ('Monkaa', 'adventure', 'A curious monkey discovers unusual powers and explores a strange universe.', '2014', 'Approx. 5 min', '0SohjW1hQos', '© Weybec — Monkaa | Creative Commons Attribution; released by Blender Institute. Retain the original credits.'),
+)
+
+OPEN_SHORT_CREDITS = {title: credit for title, _, _, _, _, _, credit in OPEN_SHORT_FILMS}
+SHORT_FILM_TITLES = frozenset(OPEN_SHORT_CREDITS) | {"Big Buck Bunny", "Elephants Dream", "Sintel"}
+
 # Create tables once; import starter movies only if no catalog was imported before.
 def initialize_catalog(seed=True):
     title_type = "TEXT NOT NULL" if USE_POSTGRES else "TEXT NOT NULL COLLATE NOCASE UNIQUE"
@@ -1693,6 +1711,17 @@ def initialize_catalog(seed=True):
                 (title,genre,summary,poster,trailer,video,date,duration,featured_rank)
                 VALUES (?,?,?,?,?,?,?,?,?)""", DEFAULT_MOVIES)
             db.execute("INSERT INTO admin_catalog_meta VALUES ('seeded')")
+        # One-time, transactional addition for both fresh and existing databases.
+        # No existing movie, poster, trailer, profile or watchlist entry is replaced.
+        # The marker also respects later manual removals of these new films.
+        if seed and db.execute("""INSERT INTO admin_catalog_meta (key)
+            VALUES (?) ON CONFLICT DO NOTHING RETURNING key""", ("open_shorts_2027_v1",)).fetchone():
+            for title, genre, summary, year, duration, video_id, _credit in OPEN_SHORT_FILMS:
+                db.execute("""INSERT INTO admin_catalog
+                    (title,genre,summary,poster,trailer,video,date,duration,featured_rank)
+                    VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING""",
+                    (title, genre, summary, "https://i.ytimg.com/vi/" + video_id + "/hqdefault.jpg",
+                     "", "https://www.youtube.com/watch?v=" + video_id, year, duration, 0))
 
 
 def launch_cutoff(days):
@@ -1807,7 +1836,7 @@ OPEN_VIDEO_SOURCES = {
 }
 
 
-# Official full open-film releases on Blender's own YouTube channel.
+# Official full open-film releases on creators' or authorized publishers' YouTube channels.
 # These IDs are deliberately associated with their particular catalog title.
 # The player uses the standard YouTube embed, without downloading media.
 YOUTUBE_FULL_MOVIES = {
@@ -1815,6 +1844,7 @@ YOUTUBE_FULL_MOVIES = {
     "Elephants Dream": "TLkA0RELQ1g",
     "Sintel": "eRsGyueVLvQ",
 }
+YOUTUBE_FULL_MOVIES.update({title: video_id for title, _, _, _, _, video_id, _ in OPEN_SHORT_FILMS})
 
 
 def youtube_full_movie_id(movie):
@@ -1897,6 +1927,9 @@ def homepage_html():
         movie["youtube_movie_id"] = youtube_full_movie_id(movie)
         movie["video_credit"] = ("Open movie by the Blender Foundation — Creative Commons Attribution; retain original credits."
                                  if movie["youtube_movie_id"] or movie["video"] in OPEN_VIDEO_SOURCES.get(movie["title"], {}) else "")
+        movie["short_film"] = bool(movie["full_video"] and movie["title"] in SHORT_FILM_TITLES)
+        if movie["youtube_movie_id"] and movie["title"] in OPEN_SHORT_CREDITS:
+            movie["video_credit"] = OPEN_SHORT_CREDITS[movie["title"]]
         # Do not advertise the exact same full film as a distinct trailer.
         # Keep the existing database trailer field intact for future edits.
         if movie["youtube_movie_id"] and movie["trailer"] == movie["youtube_movie_id"]:
@@ -1976,9 +2009,17 @@ def movie_year(value):
 
 def catalog_movie(movie_id):
     with get_database() as db:
-        cursor = db.execute("SELECT id,title,genre,date,poster,trailer FROM admin_catalog WHERE id=?", (movie_id,))
+        cursor = db.execute("SELECT id,title,genre,date,poster,trailer,video FROM admin_catalog WHERE id=?", (movie_id,))
         row = cursor.fetchone()
         return dict(zip((d[0] for d in cursor.description), row)) if row else None
+
+
+def needs_trailer(movie):
+    # Standalone new shorts already provide the whole official film; a separate
+    # promotional trailer is optional. Do not count those as missing media.
+    if movie.get("title") in OPEN_SHORT_CREDITS and youtube_full_movie_id(movie):
+        return False
+    return not (movie.get("trailer") or "").strip()
 
 
 def find_missing_media(movie):
@@ -1986,7 +2027,7 @@ def find_missing_media(movie):
     if not TMDB_TOKEN:
         raise MetadataError("Configure TMDB_READ_TOKEN on the server first.")
     need_poster = not (movie["poster"] or "").strip()
-    need_trailer = not (movie["trailer"] or "").strip()
+    need_trailer = needs_trailer(movie)
     if not (need_poster or need_trailer):
         return {"message": "Already complete."}
     title = movie["title"]
@@ -2713,6 +2754,7 @@ footer { background:#111a27; border-top:1px solid #28364a; color:#9eafc4; }
     background:linear-gradient(145deg,#263a55,#132033); color:#c4d3e5; font-size:13px; }
 .full-movie-poster img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
 .full-movie-poster span { text-align:center; padding:10px; }
+.full-movie-poster.full-short-art img { object-fit:contain; }
 .full-movie-card strong { font-size:15px; padding:12px 3px 6px; overflow-wrap:anywhere; }
 .full-movie-card small { font-size:12px; color:#a9bdd5; padding:0 3px 10px; }
 .full-movie-action { margin-top:auto; display:block; text-align:center; padding:10px 4px; border-radius:7px;
@@ -3670,6 +3712,9 @@ function renderFullMovies() {
         card.setAttribute("aria-label", "Watch full movie: " + movie.title);
         const art = document.createElement("div");
         art.className = "full-movie-poster";
+        if (movie.short_film && (movie.poster || "").startsWith("https://i.ytimg.com/vi/")) {
+            art.classList.add("full-short-art");
+        }
         const fallback = document.createElement("span");
         fallback.textContent = "Poster unavailable";
         const poster = document.createElement("img");
@@ -3689,7 +3734,7 @@ function renderFullMovies() {
         const title = document.createElement("strong");
         title.textContent = movie.title;
         const metadata = document.createElement("small");
-        metadata.textContent = [movie.date,movie.duration].filter(Boolean).join(" · ");
+        metadata.textContent = [movie.short_film ? "Short film" : "",movie.date,movie.duration].filter(Boolean).join(" · ");
         metadata.hidden = !metadata.textContent;
         const action = document.createElement("span");
         action.className = "full-movie-action";
@@ -4523,13 +4568,14 @@ class Website(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def admin_media_page(self, session):
-        missing = [m for m in get_catalog() if not (m["poster"] or "").strip() or not (m["trailer"] or "").strip()]
+        missing = [m for m in get_catalog() if not (m["poster"] or "").strip() or needs_trailer(m)]
         missing_posters = sum(not (m["poster"] or "").strip() for m in missing)
-        missing_trailers = sum(not (m["trailer"] or "").strip() for m in missing)
+        missing_trailers = sum(needs_trailer(m) for m in missing)
         rows = []
         for m in missing:
             mid = int(m["id"])
-            rows.append(f'<tr data-movie="{mid}"><td><strong>{html_escape(m["title"])}</strong><br><small>{html_escape(m["date"] or "Year not set")}</small> · <a href="/admin/edit?id={mid}">Edit</a></td><td>{"Missing" if not m["poster"].strip() else "Saved"}</td><td>{"Missing" if not m["trailer"].strip() else "Saved"}</td><td class="candidate">Not scanned</td></tr>')
+            trailer_status = "Saved" if m["trailer"].strip() else ("Missing" if needs_trailer(m) else "Optional (full short)")
+            rows.append(f'<tr data-movie="{mid}"><td><strong>{html_escape(m["title"])}</strong><br><small>{html_escape(m["date"] or "Year not set")}</small> · <a href="/admin/edit?id={mid}">Edit</a></td><td>{"Missing" if not m["poster"].strip() else "Saved"}</td><td>{trailer_status}</td><td class="candidate">Not scanned</td></tr>')
         setup = "" if TMDB_TOKEN else '<p class="notice">Automatic lookup is not configured yet. Add your authorized TMDB API Read Access Token as the private server environment variable <b>TMDB_READ_TOKEN</b>, then restart the server. Manual editing is still available.</p>'
         disabled = "" if TMDB_TOKEN and missing else " disabled"
         content = f"""<a href="/admin">← Back to dashboard</a>
@@ -4537,7 +4583,7 @@ class Website(BaseHTTPRequestHandler):
         <p class="muted">Search official metadata, review each match and save selected missing fields. Existing links are never overwritten.</p>
         <div class="media-counts"><div><strong>{len(missing)}</strong><small>Movies with gaps</small></div><div><strong>{missing_posters}</strong><small>Missing saved posters</small></div><div><strong>{missing_trailers}</strong><small>Missing trailers</small></div></div>
         {setup}
-        <p class="muted">A missing saved poster may already have an automatic thumbnail. Ambiguous titles or unconfirmed ratings are skipped. Preview trailer links separately to check playback and embedding availability.</p>
+        <p class="muted">A missing saved poster may already have an automatic thumbnail. Ambiguous titles or unconfirmed ratings are skipped. Separate trailers are optional for complete open shorts. Preview trailer links separately to check playback and embedding availability.</p>
         <input type="hidden" id="mediaCsrf" value="{html_escape(session['csrf'], quote=True)}">
         <div class="actions"><button id="mediaScan" type="button"{disabled}>Find missing media</button>
         <button id="mediaStop" class="secondary" type="button" disabled>Stop scan</button>
