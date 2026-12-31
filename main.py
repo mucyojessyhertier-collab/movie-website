@@ -1678,7 +1678,8 @@ OPEN_SHORT_FILMS = (
 OPEN_SHORT_CREDITS = {title: credit for title, _, _, _, _, _, credit in OPEN_SHORT_FILMS}
 SHORT_FILM_TITLES = frozenset(OPEN_SHORT_CREDITS) | {"Big Buck Bunny", "Elephants Dream", "Sintel"}
 
-# Complete family features made available by their authorized distributors.
+# Catalog metadata for the ten distributor releases reported unavailable in the
+# site operator's country. Preserve the entries but do not offer these streams.
 # Standard YouTube player only. Never download, proxy, rehost or bypass
 # the publisher's embedding, age, regional, advertising or other restrictions.
 FEATURE_FILM_RELEASES = (
@@ -1694,7 +1695,9 @@ FEATURE_FILM_RELEASES = (
     ('Jumbo', 'comedy', "A friendly elephant and his pals prepare for their town's spelling competition and overcome an unexpected setback.", '2019', 'Approx. 76 min', 'LE8z71LEqbY', 'Official licensed full-film release from Family Central (VA Media). All rights remain with the rights holders; YouTube player only.'),
 )
 FEATURE_FILM_CREDITS = {title: credit for title, _, _, _, _, _, credit in FEATURE_FILM_RELEASES}
-COMPLETE_RELEASE_CREDITS = dict(OPEN_SHORT_CREDITS, **FEATURE_FILM_CREDITS)
+COMPLETE_RELEASE_CREDITS = dict(OPEN_SHORT_CREDITS)
+REGION_UNAVAILABLE_FEATURE_TITLES = frozenset(FEATURE_FILM_CREDITS)
+REGION_UNAVAILABLE_FEATURE_IDS = {title: video_id for title, _, _, _, _, video_id, _ in FEATURE_FILM_RELEASES}
 
 # Create tables once; import starter movies only if no catalog was imported before.
 def initialize_catalog(seed=True):
@@ -1749,7 +1752,16 @@ def initialize_catalog(seed=True):
                     (title,genre,summary,poster,trailer,video,date,duration,featured_rank)
                     VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING""",
                     (title, genre, summary, "https://i.ytimg.com/vi/" + video_id + "/hqdefault.jpg",
-                     "", "https://www.youtube.com/watch?v=" + video_id, year, duration, 0))
+                     "", "", year, duration, 0))
+        # The operator tested these ten precise distributor links and could
+        # not watch them in their country. Disable only those exact previously
+        # seeded links. Preserve records and any alternate/custom video sources.
+        if seed and db.execute("""INSERT INTO admin_catalog_meta (key)
+            VALUES (?) ON CONFLICT DO NOTHING RETURNING key""", ("region_unavailable_features_2027_v1",)).fetchone():
+            for title, video_id in REGION_UNAVAILABLE_FEATURE_IDS.items():
+                db.execute("""UPDATE admin_catalog SET video=''
+                    WHERE lower(title)=lower(?) AND video=?""",
+                    (title, "https://www.youtube.com/watch?v=" + video_id))
 
 
 def launch_cutoff(days):
@@ -1873,7 +1885,7 @@ YOUTUBE_FULL_MOVIES = {
     "Sintel": "eRsGyueVLvQ",
 }
 YOUTUBE_FULL_MOVIES.update({title: video_id for title, _, _, _, _, video_id, _ in OPEN_SHORT_FILMS})
-YOUTUBE_FULL_MOVIES.update({title: video_id for title, _, _, _, _, video_id, _ in FEATURE_FILM_RELEASES})
+# Do not add the region-unavailable distributor links to the playable allowlist.
 
 
 def youtube_full_movie_id(movie):
@@ -1957,7 +1969,10 @@ def homepage_html():
         movie["video_credit"] = ("Open movie by the Blender Foundation — Creative Commons Attribution; retain original credits."
                                  if movie["youtube_movie_id"] or movie["video"] in OPEN_VIDEO_SOURCES.get(movie["title"], {}) else "")
         movie["short_film"] = bool(movie["full_video"] and movie["title"] in SHORT_FILM_TITLES)
-        movie["feature_film"] = bool(movie["youtube_movie_id"] and movie["title"] in FEATURE_FILM_CREDITS)
+        movie["feature_film"] = bool(movie["full_video"] and movie["title"] in FEATURE_FILM_CREDITS)
+        movie["region_unavailable"] = bool(
+            movie["title"] in REGION_UNAVAILABLE_FEATURE_TITLES and not movie["video_available"]
+        )
         if movie["youtube_movie_id"] and movie["title"] in COMPLETE_RELEASE_CREDITS:
             movie["video_credit"] = COMPLETE_RELEASE_CREDITS[movie["title"]]
         # Do not advertise the exact same full film as a distinct trailer.
@@ -4296,7 +4311,9 @@ function openMovieDetails(title, videoUrl, genre) {
         else if (hasVideo) startDirectPlayback(info);
     };
     availability.hidden = hasVideo;
-    availability.textContent = hasTrailer ? "Trailer available. Full video is not currently available." : "No trailer or video is available yet.";
+    availability.textContent = info.region_unavailable
+        ? "Full movie temporarily unavailable. An authorized source that plays in our region is needed."
+        : hasTrailer ? "Trailer available. Full video is not currently available." : "No trailer or video is available yet.";
 
     detailSimilarRail.innerHTML = "";
     const matchingMovies = catalog.filter(movie => movie.title !== title && movie.genre === info.genre);
