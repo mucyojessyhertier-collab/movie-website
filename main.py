@@ -1699,6 +1699,18 @@ COMPLETE_RELEASE_CREDITS = dict(OPEN_SHORT_CREDITS)
 REGION_UNAVAILABLE_FEATURE_TITLES = frozenset(FEATURE_FILM_CREDITS)
 REGION_UNAVAILABLE_FEATURE_IDS = {title: video_id for title, _, _, _, _, video_id, _ in FEATURE_FILM_RELEASES}
 
+# The site operator confirmed both the official watch page and an embedded
+# player for this exact Fantawild English release worked in their region.
+CONFIRMED_FEATURE_RELEASES = (
+    ("Boonie Bears: A Mystical Winter", "adventure",
+     "A harsh winter brings Bramble face to face with an old friend, and the bears and Vick must work together to protect Pine Tree Mountain.",
+     "2015", "Approx. 96 min", "2nIQcU_IurQ", "uxdEtn15TBI",
+     "Official full-film release from Fantawild Animation. All rights remain with the rights holders; YouTube player only."),
+)
+CONFIRMED_FEATURE_CREDITS = {row[0]: row[7] for row in CONFIRMED_FEATURE_RELEASES}
+COMPLETE_RELEASE_CREDITS.update(CONFIRMED_FEATURE_CREDITS)
+FEATURE_FILM_TITLES = frozenset(FEATURE_FILM_CREDITS) | frozenset(CONFIRMED_FEATURE_CREDITS)
+
 # Create tables once; import starter movies only if no catalog was imported before.
 def initialize_catalog(seed=True):
     title_type = "TEXT NOT NULL" if USE_POSTGRES else "TEXT NOT NULL COLLATE NOCASE UNIQUE"
@@ -1762,6 +1774,15 @@ def initialize_catalog(seed=True):
                 db.execute("""UPDATE admin_catalog SET video=''
                     WHERE lower(title)=lower(?) AND video=?""",
                     (title, "https://www.youtube.com/watch?v=" + video_id))
+        # Add confirmed regional playback without replacing any catalog rows.
+        if seed and db.execute("""INSERT INTO admin_catalog_meta (key)
+            VALUES (?) ON CONFLICT DO NOTHING RETURNING key""", ("confirmed_fantawild_winter_2027_v1",)).fetchone():
+            for title, genre, summary, year, duration, video_id, trailer_id, credit in CONFIRMED_FEATURE_RELEASES:
+                db.execute("""INSERT INTO admin_catalog
+                    (title,genre,summary,poster,trailer,video,date,duration,featured_rank)
+                    VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING""",
+                    (title, genre, summary, "https://i.ytimg.com/vi/" + video_id + "/hqdefault.jpg",
+                     trailer_id, "https://www.youtube.com/watch?v=" + video_id, year, duration, 0))
 
 
 def launch_cutoff(days):
@@ -1886,6 +1907,7 @@ YOUTUBE_FULL_MOVIES = {
 }
 YOUTUBE_FULL_MOVIES.update({title: video_id for title, _, _, _, _, video_id, _ in OPEN_SHORT_FILMS})
 # Do not add the region-unavailable distributor links to the playable allowlist.
+YOUTUBE_FULL_MOVIES.update({row[0]: row[5] for row in CONFIRMED_FEATURE_RELEASES})
 
 
 def youtube_full_movie_id(movie):
@@ -1969,7 +1991,7 @@ def homepage_html():
         movie["video_credit"] = ("Open movie by the Blender Foundation — Creative Commons Attribution; retain original credits."
                                  if movie["youtube_movie_id"] or movie["video"] in OPEN_VIDEO_SOURCES.get(movie["title"], {}) else "")
         movie["short_film"] = bool(movie["full_video"] and movie["title"] in SHORT_FILM_TITLES)
-        movie["feature_film"] = bool(movie["full_video"] and movie["title"] in FEATURE_FILM_CREDITS)
+        movie["feature_film"] = bool(movie["full_video"] and movie["title"] in FEATURE_FILM_TITLES)
         movie["region_unavailable"] = bool(
             movie["title"] in REGION_UNAVAILABLE_FEATURE_TITLES and not movie["video_available"]
         )
