@@ -2216,6 +2216,85 @@ def poster_review_status(movie):
     return "Saved"
 
 
+
+# Only independently checked existing family releases, for artwork lookup.
+CURATED_POSTER_IDENTITIES = {
+    'Boonie Bears: The Big Shrink': ('tt8028526', ('2018',), 'TV-Y7 (Tubi family listing)', 'https://tubitv.com/movies/610367/boonie-bears-the-big-shrink'),
+    'Boonie Bears: The Big Top Secret': ('tt5471154', ('2016',), 'PG (Netflix Australia listing)', 'https://www.netflix.com/au/title/80230623'),
+    'Boonie Bears: Fantastica': ('tt6857250', ('2017',), 'PG (Australian Classification)', 'https://www.classification.gov.au/titles/fantastica-0'),
+    'Boonie Bears: To the Rescue': ('tt3564806', ('2014',), 'TV-Y7 (Tubi family listing)', 'https://tubitv.com/movies/632454/boonie-bears-to-the-rescue'),
+    'Boonie Bears: Homeward Journey': ('tt2943974', ('2013', '2014'), 'Age 5+ (Common Sense Media)', 'https://www.commonsensemedia.org/movie-reviews/boonie-bears-homeward-journey'),
+    'Moomins and the Comet Chase': ('tt1606636', ('2010',), 'All audiences (mk2 Films)', 'https://mk2films.com/film/les-moomins-et-la-chasse-a-la-comete/'),
+    'Luis & the Aliens': ('tt4410000', ('2018',), 'PG (Raising Children Network)', 'https://raisingchildren.net.au/guides/movie-reviews/luis-and-the-aliens'),
+    'The Princess and the Dragon': ('tt7403574', ('2018',), 'G (Apple TV Australia listing)', 'https://tv.apple.com/au/movie/the-princess-and-the-dragon/umc.cmc.15fe6hvr71xeiqlm2vuwfd816'),
+    'Rabbit School: Guardians of the Golden Egg': ('tt5029776', ('2017',), 'G (Australian Classification)', 'https://www.classification.gov.au/titles/rabbit-school-guardians-golden-egg'),
+    'A.C.O.R.N.S.: Operation Crackdown': ('tt2097333', ('2015',), 'G (Australian Classification: Get Squirrely)', 'https://www.classification.gov.au/titles/get-squirrely'),
+    'The Secret Garden (animated)': ('tt0111105', ('1994',), 'TV-Y (Rotten Tomatoes listing)', 'https://www.rottentomatoes.com/m/the_secret_garden_1994'),
+    'Babar: King of the Elephants': ('tt0166090', ('1999',), 'G (Common Sense Media)', 'https://www.commonsensemedia.org/movie-reviews/babar-king-of-the-elephants'),
+    "Strawberry Shortcake: Sky's the Limit": ('tt1773768', ('2009',), 'G (Common Sense Media)', 'https://www.commonsensemedia.org/movie-reviews/the-strawberry-shortcake-movie-skys-the-limit'),
+    'Strawberry Shortcake: The Sweet Dreams Movie': ('tt0876287', ('2006',), 'G (AFI Catalog)', 'https://catalog.afi.com/Film/64056-STRAWBERRY-SHORTCAKETHESWEETDREAMSMOVIE'),
+    'Slugterra: Ghoul from Beyond': ('tt3631284', ('2014',), 'Age 7+ (Common Sense Media)', 'https://www.commonsensemedia.org/movie-reviews/slugterra-ghoul-from-beyond'),
+    'Slugterra: Return of the Elementals': ('tt3839992', ('2014',), 'TV-Y7 (Netflix listing)', 'https://www.netflix.com/title/80028210'),
+    'Slugterra: Eastern Caverns': ('tt4886780', ('2015',), 'TV-Y7 (Apple TV listing)', 'https://tv.apple.com/us/movie/slugterra-eastern-caverns/umc.cmc.4a5v46jk7h70vr0aajjc8c31e'),
+    'Slugterra: Into the Shadows': ('tt5894410', ('2016',), 'TV-Y7 (Tubi family listing)', 'https://tubitv.com/movies/615360/slugterra-into-the-shadows'),
+    'Thomas & Friends: The Adventure Begins': ('tt4327382', ('2015',), 'Age 3+ (Common Sense Media)', 'https://www.commonsensemedia.org/movie-reviews/thomas-friends-the-adventure-begins'),
+    'Porong Porong Rescue Mission': ('tt7919528', ('2013', '2014'), 'TV-Y7 (Netflix listing)', 'https://www.netflix.com/title/80142621'),
+    "Franklin's Magic Christmas": ('tt0329098', ('2001',), 'G (Apple TV listing)', 'https://tv.apple.com/us/movie/franklins-magic-christmas/umc.cmc.1nm7c7js1jbd9yihh2waga5u5'),
+    'Back to School with Franklin': ('tt0420511', ('2003',), 'G (Apple TV listing)', 'https://tv.apple.com/us/movie/back-to-school-with-franklin/umc.cmc.n3ijqdaepd3ernuusqnchx8o'),
+    'Aladdin and the Adventure of All Time': ('tt0197220', ('1999', '2000'), 'G (Apple TV listing)', 'https://tv.apple.com/us/movie/aladdin-and-the-adventure-of-all-time/umc.cmc.2wgt0nkrlyw86lpm9axgsbyky'),
+}
+
+def verified_curated_poster(movie, identity):
+    """Poster-only lookup using a checked IMDb identity and family reference.
+
+    The current catalog title, already-approved source, adult flag, family/
+    animation genres, release year and external identity must all agree.
+    Do not use this for new titles, videos, trailers or arbitrary user IDs.
+    """
+    imdb_id, years, age_evidence, evidence_url = identity
+    found = tmdb_json("find/" + imdb_id, {"external_source": "imdb_id", "language":"en-US"})
+    matches = {}
+    for candidate in found.get("movie_results", []):
+        if not isinstance(candidate, dict) or candidate.get("adult") is not False:
+            continue
+        if not ({16,10751} & set(candidate.get("genre_ids") or [])):
+            continue
+        if movie_year(candidate.get("release_date")) not in years:
+            continue
+        if type(candidate.get("id")) is not int or candidate["id"] <= 0:
+            continue
+        matches[candidate["id"]] = candidate
+    if len(matches) != 1:
+        return {"message":"No unique matching TMDB movie record for the verified edition. Keep the title card or add a permitted poster manually."}
+    movie_id, candidate = next(iter(matches.items()))
+    details = tmdb_json("movie/" + str(movie_id), {"language":"en-US","append_to_response":"release_dates"})
+    if (details.get("adult") is not False or details.get("id") != movie_id
+        or details.get("imdb_id") != imdb_id or movie_year(details.get("release_date")) not in years):
+        return {"message":"The movie identity could not be confirmed. Review manually."}
+    # Never accept conflicting US certifications or known restrictive
+    # classifications, even if our independent source was a family listing.
+    allowed_us = {"G","PG","PG-13","TV-Y","TV-Y7","TV-Y7-FV","TV-G","TV-PG"}
+    unknown = {"","NR","NOT RATED","UNRATED"}
+    blocked_by_country = {"GB":{"15","18","R18"},"AU":{"MA15+","R18+","X18+","RC"},"NZ":{"R13","R15","R16","R18","R","RP16","RP18"},"CA":{"18A","R","A"}}
+    for country in (details.get("release_dates") or {}).get("results", []):
+        code = country.get("iso_3166_1")
+        ratings = {str(r.get("certification") or "").strip().upper() for r in country.get("release_dates", [])}
+        ratings -= unknown
+        if (code == "US" and not ratings.issubset(allowed_us)) or ratings & blocked_by_country.get(code,set()):
+            return {"message":"Conflicting age classifications. Review this poster manually."}
+    poster_path = details.get("poster_path")
+    if not isinstance(poster_path,str) or not re.fullmatch(r"/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp)",poster_path,re.I):
+        return {"message":"The verified record has no suitable poster. Keep the title card or add permitted artwork manually."}
+    return {
+        "id": int(movie["id"]), "title":movie["title"], "matched_title":details.get("title") or candidate.get("title") or movie["title"],
+        "year":movie_year(details["release_date"]), "tmdb_id":movie_id,
+        "poster":"https://image.tmdb.org/t/p/w500"+poster_path, "trailer":"",
+        "source_date":movie["date"], "source_poster":movie["poster"], "replace_thumbnail":bool((movie["poster"] or "").strip()),
+        "age_evidence":age_evidence,"evidence_url":evidence_url,
+        "message":"Verified family-edition identity. Review the poster before saving."
+    }
+
+
 def find_missing_media(movie):
     """Suggest metadata only; do not write to the database."""
     if not TMDB_TOKEN:
@@ -2225,6 +2304,11 @@ def find_missing_media(movie):
     if not (need_poster or need_trailer):
         return {"message": "Already complete."}
     title = movie["title"]
+    # For the existing verified releases, check the exact film identity
+    # instead of relying on an English title or unavailable US certification.
+    # This branch supplies artwork only; it cannot introduce new video links.
+    if need_poster and title in CURATED_POSTER_IDENTITIES and youtube_full_movie_id(movie) == BATCH_VIDEO_IDS.get(title):
+        return verified_curated_poster(movie, CURATED_POSTER_IDENTITIES[title])
     wanted_year = movie_year(movie["date"])
     title_key = canonical_movie_title(title)
     params = {"query": title, "include_adult": "false", "language": "en-US", "page": 1}
@@ -4866,7 +4950,7 @@ class Website(BaseHTTPRequestHandler):
         <p class="muted">Review official metadata to fill missing fields or replace our automatically assigned video thumbnails with movie posters. Custom posters and existing trailers are preserved.</p>
         <div class="media-counts"><div><strong>{len(missing)}</strong><small>Movies with gaps</small></div><div><strong>{missing_posters}</strong><small>Posters needing review</small></div><div><strong>{missing_trailers}</strong><small>Missing trailers</small></div></div>
         {setup}
-        <p class="muted">Auto thumbnails are eligible for replacement with approved TMDB posters. Ambiguous titles or unconfirmed ratings are skipped. Separate trailers are optional for curated complete films. Preview trailer links separately to check playback and embedding availability.</p>
+        <p class="muted">Auto thumbnails are eligible for replacement with approved TMDB posters. For independently checked family releases, lookup uses verified film IDs and shows the age-suitability source. Unmatched or conflicting entries are skipped. Separate trailers are optional for curated complete films. Preview trailer links separately to check playback and embedding availability.</p>
         <input type="hidden" id="mediaCsrf" value="{html_escape(session['csrf'], quote=True)}">
         <div class="actions"><button id="mediaScan" type="button"{disabled}>Find missing media</button>
         <button id="mediaStop" class="secondary" type="button" disabled>Stop scan</button>
@@ -4926,6 +5010,12 @@ class Website(BaseHTTPRequestHandler):
                 const cell = row.querySelector('.candidate'); cell.replaceChildren();
                 if (!data.poster && !data.trailer) { text(cell, data.message || 'No suggestion.'); return; }
                 text(cell, data.matched_title + ' (' + data.year + ')', 'media-match');
+                if (data.age_evidence && data.evidence_url) {
+                    const evidence=document.createElement('a');
+                    evidence.href=data.evidence_url; evidence.target='_blank'; evidence.rel='noopener noreferrer';
+                    evidence.textContent=data.age_evidence;
+                    const line=document.createElement('div'); line.className='muted';line.appendChild(evidence);cell.appendChild(line);
+                }
                 const ref = document.createElement('a'); ref.href='https://www.themoviedb.org/movie/'+encodeURIComponent(data.tmdb_id); ref.target='_blank'; ref.rel='noopener noreferrer'; ref.textContent='Check movie match'; cell.appendChild(ref);
                 for (const field of ['poster','trailer']) {
                     if (!data[field]) continue;
