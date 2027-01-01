@@ -3450,6 +3450,15 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
 }
 
 /* MUCYO_TV_WATCHLIST_NAV_V1 — latest additions use catalog insertion order. */
+
+/* Advanced movie filters */
+.advanced-movie-filters{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin:16px 0 20px}
+.advanced-movie-filters label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#bfd1e7;min-width:140px}
+.advanced-movie-filters select,.advanced-movie-filters button{background:#172438;color:#eaf1fa;border:1px solid #40546e;font:inherit;padding:11px 13px;border-radius:8px;min-height:44px}
+.advanced-movie-filters button{cursor:pointer;font-weight:650}.advanced-movie-filters button:hover{background:#2c405a}
+#movieFilterCount{font-size:14px;color:#a9bed9;align-self:center;margin-left:auto}.advanced-movie-filters :focus-visible{outline:2px solid #94c8ff;outline-offset:3px}
+@media(max-width:650px){.advanced-movie-filters label{flex:1;min-width:136px}#movieFilterCount{margin-left:0;width:100%}}
+
 #recentlyAdded{padding:21px 5% 24px;scroll-margin-top:96px}
 #recentlyAdded .recent-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 15px}
 #recentlyAdded .recent-heading h2{font-size:clamp(23px,2.8vw,30px);margin:0}
@@ -3630,6 +3639,14 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
         <button type="button" data-genre="adventure" aria-pressed="false" onclick="filterCategory('adventure')">Adventure</button>
         <button type="button" data-genre="animation" aria-pressed="false" onclick="filterCategory('animation')">Animation</button>
     </div>
+
+    <div class="advanced-movie-filters" aria-label="Advanced movie filters">
+      <label>Release year<select id="movieYearFilter"><option value="">All years</option><option value="unknown">Year not set</option></select></label>
+      <label>Duration<select id="movieDurationFilter"><option value="">Any duration</option><option value="short">Under 30 minutes</option><option value="medium">30–89 minutes</option><option value="long">90 minutes or more</option><option value="unknown">Duration not set</option></select></label>
+      <label>Availability<select id="movieAvailableFilter"><option value="">All movies</option><option value="full">Full movie available</option><option value="trailer">Trailer only</option><option value="details">Details only</option></select></label>
+      <button type="button" id="movieResetFilters">Reset filters</button>
+      <span id="movieFilterCount" role="status"></span>
+    </div>
     <p id="catalogEmpty" role="status" hidden>No movies match your search.</p>
     <div id="movies" class="catalog-rows"></div>
 </section>
@@ -3752,6 +3769,7 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
         <p style="margin:8px 0 0">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
         <p style="margin:8px 0 0"><a href="https://studio.blender.org/projects/hero/" target="_blank" rel="noopener noreferrer">Hero (2018)</a> — Blender Foundation / Daniel M. Lara. Film and <a href="https://commons.wikimedia.org/wiki/File:Hero_-_screenshot-intro_scene.png" target="_blank" rel="noopener noreferrer">still image</a> licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>; unchanged. Classic posters sourced from Wikimedia Commons; classic films from Internet Archive.</p>
     </div>
+<p style="font-size:12px;color:#a9bcd0">Anonymous aggregate player activity helps maintain the catalog. <a href="/history">Manage optional account history</a>.</p>
 </footer>
 
 <script>
@@ -4017,6 +4035,53 @@ function filterCategory(category) {
     });
     searchMovies();
 }
+
+function movieYear(movie){
+    const match=String(movie.date||'').match(/(?:^|[^0-9])((?:18|19|20)[0-9]{2})(?:[^0-9]|$)/);
+    return match?match[1]:'';
+}
+function movieMinutes(movie){
+    const value=String(movie.duration||'').toLowerCase();
+    const h=value.match(/([0-9]+(?:[.][0-9]+)?)\\s*(?:hours?|hrs?|h)\\b/);
+    const m=value.match(/([0-9]+(?:[.][0-9]+)?)\\s*(?:minutes?|mins?|m)\\b/);
+    const s=value.match(/([0-9]+)\\s*(?:seconds?|secs?|s)\\b/);
+    if(!h&&!m&&!s)return null;
+    const total=(h?Number(h[1])*60:0)+(m?Number(m[1]):0)+(s?Number(s[1])/60:0);
+    return total>0&&total<1440?total:null;
+}
+function movieMatchesFilters(movie){
+    const year=document.getElementById('movieYearFilter').value, duration=document.getElementById('movieDurationFilter').value, availability=document.getElementById('movieAvailableFilter').value;
+    const y=movieYear(movie),minutes=movieMinutes(movie);
+    if(year&&(year==='unknown'?!!y:y!==year))return false;
+    if(duration==='unknown'&&minutes!==null)return false;
+    if(duration==='short'&&(minutes===null||minutes>=30))return false;
+    if(duration==='medium'&&(minutes===null||minutes<30||minutes>=90))return false;
+    if(duration==='long'&&(minutes===null||minutes<90))return false;
+    if(availability==='full'&&!movie.full_video)return false;
+    if(availability==='trailer'&&(movie.full_video||!movie.trailer))return false;
+    if(availability==='details'&&(movie.full_video||movie.trailer))return false;
+    return true;
+}
+function setupMovieFilters(){
+    const year=document.getElementById('movieYearFilter');
+    for(const y of [...new Set(catalog.map(movieYear).filter(Boolean))].sort((a,b)=>Number(b)-Number(a))){
+        const option=document.createElement('option');option.value=y;option.textContent=y;year.appendChild(option);
+    }
+    for(const id of ['movieYearFilter','movieDurationFilter','movieAvailableFilter'])document.getElementById(id).addEventListener('change',searchMovies);
+    document.getElementById('movieResetFilters').onclick=()=>{
+        document.getElementById('search').value='';
+        for(const id of ['movieYearFilter','movieDurationFilter','movieAvailableFilter'])document.getElementById(id).value='';
+        filterCategory('all');
+    };
+}
+
+// Anonymous aggregate catalog events only: no account or browser IDs.
+// Failure to record an event must never interrupt playback.
+function mucyoMediaEvent(event,key){
+    fetch('/api/media-event',{method:'POST',credentials:'omit',cache:'no-store',
+        headers:{'Content-Type':'application/json'},body:JSON.stringify({event,key:String(key)}),keepalive:true}).catch(()=>{});
+}
+
 function searchMovies() {
     const search = document.getElementById("search");
     const value = search.value.trim().toLowerCase();
@@ -4024,8 +4089,10 @@ function searchMovies() {
     for (const [genre, row] of movieRails) {
         let count = 0;
         row.rail.querySelectorAll(".movie").forEach(card => {
-            const matches = (selectedGenre === "all" || selectedGenre === genre)
-                && card.querySelector("h3").textContent.toLowerCase().includes(value);
+            const movie=catalogByTitle.get(card.querySelector("h3").textContent);
+            const matches = !!movie && (selectedGenre === "all" || selectedGenre === genre)
+                && [movie.title,movie.summary,movie.date].filter(Boolean).join(" ").toLowerCase().includes(value)
+                && movieMatchesFilters(movie);
             card.hidden = !matches;
             if (matches) count++;
         });
@@ -4036,6 +4103,7 @@ function searchMovies() {
         }
         total += count;
     }
+    document.getElementById("movieFilterCount").textContent=total+" of "+catalog.length+" movies";
     document.getElementById("catalogEmpty").hidden = total !== 0;
     document.getElementById("clearSearch").hidden = search.value === "";
 }
@@ -4242,7 +4310,7 @@ card.addEventListener("click", () => {
 
 createMovieRail(movie[1]).rail.appendChild(card);
 });
-searchMovies();
+setupMovieFilters();searchMovies();
 
 // MUCYO_POSTERS_AND_AD_FREE_RAIL_V1
 function loadCollectionPoster(art, poster, fallback, movie, eager) {
@@ -4660,7 +4728,7 @@ function startDirectPlayback(movie) {
         showVideoStatus("This video is not currently available.");
         return;
     }
-    if (movie.full_video) viewerRecord("movie",movie.id);
+    if (movie.full_video) {viewerRecord("movie",movie.id);mucyoMediaEvent("movie_open",movie.id);}
     if (movie.archive_movie_id) {
         startArchiveMoviePlayback(movie);
         return;
@@ -4759,6 +4827,7 @@ player.addEventListener("ended", () => {
 player.addEventListener("error", () => {
     if (currentDirectMovie && document.getElementById("videoSource").getAttribute("src")) {
         setPlayerLoading(false);
+        if (currentDirectMovie.full_video) mucyoMediaEvent("movie_error",currentDirectMovie.id);
         showVideoStatus("This video could not be loaded. Try again or use the original source link, if available.");
     }
 });
@@ -5589,6 +5658,16 @@ TV_SERIES += [{'id': 'super-wings',
                              'title': 'Go to Sleep Pingu — one-hour collection',
                              'video': 'GYh4-WhSt_E'}]}]}]
 
+
+MUCYO_EPISODE_NOTES = {'H17xn-oJlfA': 'A logging newcomer arrives in the forest, and Briar and Bramble try to protect their home.', 'niQb2tReuRo': 'Eli arrives in the underground world of Slugterra and enters a tournament to prove himself.', '8x8Fi3gfZy8': 'Tom loses his voice just before an important app competition and must find another way to compete.', 'xuQE7VBqf9o': 'The Ninja underestimate Lloyd, who unexpectedly awakens a tribe of snake warriors.', 'WVzBWGhIPxg': 'A disappointed weather-presenter contestant gains weather powers, leaving Ladybug and Cat Noir to protect Paris.', 'tqqhZ8Fsseg': "Masha discovers the Bear's home during his fishing trip, turning his peaceful day upside down.", 'e9Woq4r7pbA': 'Official compilation containing episodes 1–26 of Season 1.', 'IKCgzpavivo': 'Official compilation containing episodes 1–26 of Season 2.', 'HhczvukU0ws': "A one-hour official Pingu collection featuring Pinga's arrival.", 'GYh4-WhSt_E': "A one-hour official collection featuring Pingu's bedtime adventures.", 'XxiOgfolg1U': 'A Season 5 official collection featuring Jett and the Super Pets.', 'COD-n-b-KUo': 'A Season 5 official collection featuring Leo and the Super Pets.'}
+MUCYO_SERIES_THEMES = {'boonie-bears': 'comedy', 'slugterra': 'adventure', 'boonie-summer': 'comedy', 'pororo': 'family', 'boonie-adventurers': 'adventure', 'boonie-autumn': 'comedy', 'sonic-boom': 'adventure', 'talking-tom-friends': 'comedy', 'inspector-gadget': 'adventure', 'lego-ninjago-classic': 'adventure', 'miraculous-ladybug': 'adventure', 'adventures-of-sonic': 'adventure', 'shaun-the-sheep': 'comedy', 'masha-and-the-bear': 'comedy', 'thomas-and-friends': 'family', 'oddbods': 'comedy', 'tom-and-jerry-gokko': 'comedy', 'super-wings': 'family', 'robocar-poli': 'family', 'pingu': 'family'}
+for _show in TV_SERIES:
+    _show["theme"] = MUCYO_SERIES_THEMES.get(_show["id"],"animation")
+    for _season in _show["seasons"]:
+        for _ep in _season["episodes"]:
+            if _ep["video"] in MUCYO_EPISODE_NOTES:
+                _ep["description"] = MUCYO_EPISODE_NOTES[_ep["video"]]
+
 TV_SERIES_HTML = r"""<!doctype html>
 <html lang="en">
 <head>
@@ -5606,6 +5685,26 @@ main{max-width:1500px;margin:auto;padding:25px clamp(16px,4vw,48px) 65px}.hero{m
 .watch-panel{margin-top:35px;background:var(--panel);border:1px solid #34465e;border-radius:17px;overflow:hidden;scroll-margin-top:18px}.watch-head{padding:24px 25px 20px;border-bottom:1px solid var(--edge);display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap}.watch-head p{max-width:650px;margin-top:8px;color:var(--muted)}.season-control{display:grid;gap:6px;color:var(--muted);font-size:13px;min-width:170px;max-width:100%}.season-control select{padding:10px 12px;background:#101b2b;border:1px solid #425871;border-radius:8px;color:var(--ink);font-weight:600;max-width:100%}.watch-layout{display:grid;grid-template-columns:minmax(0,1.95fr) minmax(280px,1fr)}.player-col{padding:21px 23px 24px;min-width:0}.screen{position:relative;aspect-ratio:16/9;display:grid;place-items:center;background:#05090f;border:1px solid var(--edge);border-radius:11px;overflow:hidden}.screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}.screen-cover{position:absolute;inset:0;background:#0b1420;display:grid;place-items:center}.screen-cover .thumb{position:absolute;inset:0;width:100%;height:100%}.screen-cover .thumb img{object-fit:cover;opacity:.37}.screen-cover .play-start{position:relative;box-shadow:0 4px 24px #0009;max-width:90%;white-space:normal}.now-playing{margin-top:18px}.now-playing h3{font-size:21px;overflow-wrap:anywhere}.now-playing .muted{margin-top:5px}.player-actions{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-top:17px}.source-note{font-size:13px;color:var(--muted);margin-top:17px;line-height:1.6}.source-note p+p{margin-top:5px}.episode-col{border-left:1px solid var(--edge);padding:19px 17px;min-width:0}.episode-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px}.episode-heading h3{font-size:18px}.episode-list{display:grid;gap:9px;max-height:540px;overflow-y:auto;padding:2px}.episode-button{width:100%;min-width:0;display:flex;gap:10px;align-items:center;text-align:left;background:#101a28;border:1px solid var(--edge);padding:9px;border-radius:10px}.episode-button:hover{border-color:var(--blue)}.episode-button[aria-pressed=true]{border-color:var(--blue);background:#213851}.episode-button .thumb{width:105px;flex:0 0 105px;border-radius:6px}.episode-text{min-width:0;display:grid;gap:3px}.episode-label{font-size:12px;font-weight:700;color:var(--blue)}.episode-title{font-size:14px;font-weight:650;line-height:1.3;overflow-wrap:anywhere}.episode-progress{font-size:11px;color:var(--muted)}.error{color:#ffd6a0}.episode-col .small{color:var(--muted)}
 @media(max-width:1050px){.catalog-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.watch-layout{grid-template-columns:1fr}.episode-col{border-left:0;border-top:1px solid var(--edge)}.episode-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:460px}.resume-grid{grid-auto-columns:minmax(220px,35%)}}@media(max-width:670px){html{scroll-padding-top:118px}.header-inner{padding:11px 14px;gap:8px}.logo{font-size:18px}nav{gap:14px}nav a{font-size:13px}main{padding:16px 13px 40px}.hero{min-height:310px;border-radius:13px}.hero-art{inset:0}.hero:after{background:linear-gradient(0deg,#0c1624fc,#0c1624c0 42%,#0c16242a)}.hero-content{padding:22px 18px}.hero-kicker{font-size:12px}.catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.show-meta{padding:10px 11px 12px}.show-title{font-size:14px}.show-detail{font-size:12px}.resume-grid{grid-auto-columns:minmax(210px,77%)}.section-head .search-box{flex:1 1 100%}.watch-panel{border-radius:12px}.watch-head,.player-col,.episode-col{padding:15px}.season-control{width:100%}.episode-list{grid-template-columns:1fr;max-height:380px}.player-actions .action{flex:1 1 auto}.screen-cover .play-start{font-size:13px}.now-playing h3{font-size:18px}.hero .action{font-size:14px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.show-card,.resume-card{transition:none}.show-card:hover,.resume-card:hover{transform:none}}
+
+
+/* Larger series and season artwork, with responsive episode rows. */
+.series-details{padding:22px 25px;background:linear-gradient(120deg,#1c2b40,#121b2a);border-bottom:1px solid #35475e}
+.series-overview{display:grid;grid-template-columns:minmax(200px,300px) minmax(0,1fr);gap:22px;align-items:center}
+.series-overview .thumb{width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;border:1px solid #47617e}
+.series-overview .thumb img,.season-art .thumb img{width:100%;height:100%;object-fit:cover}
+.series-overview h3{font-size:24px;margin:0 0 7px}.series-overview p{color:#b7c8dd;margin:8px 0;line-height:1.55}
+#seasonArtRail{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(165px,210px);overflow-x:auto;gap:12px;margin-top:12px;padding:3px 2px 10px;scroll-snap-type:x proximity}
+.season-art{display:flex;flex-direction:column;text-align:left;background:#18283c;color:#edf5ff;border:1px solid #3a506c;border-radius:10px;overflow:hidden;padding:0;cursor:pointer;scroll-snap-align:start}
+.season-art[aria-pressed=true]{border:2px solid #92c6ff;background:#263e59}.season-art .thumb{aspect-ratio:16/9;width:100%;overflow:hidden}
+.season-art strong{font-size:14px;padding:10px 10px 3px}.season-art small{color:#b3c5dc;padding:0 10px 10px}
+.season-art:focus-visible{outline:2px solid #9ccfff;outline-offset:2px}
+.episode-description{font-size:13px;line-height:1.5;color:#bacade;margin-top:5px;display:block;font-weight:400}
+.episode-button .thumb{width:132px;aspect-ratio:16/9;flex-shrink:0}
+.episode-button{grid-template-columns:132px minmax(0,1fr);align-items:start}
+.tv-filter-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.tv-filter-bar label{font-size:13px;color:#bcd1e9;display:flex;align-items:center;gap:8px}
+.tv-filter-bar select{background:#18273b;color:#e5effc;font:inherit;border:1px solid #48617c;border-radius:8px;padding:9px 12px}
+@media(max-width:650px){.series-details{padding:17px}.series-overview{grid-template-columns:1fr;gap:12px}.series-overview .thumb{max-width:360px}.episode-button .thumb{width:104px}.episode-button{grid-template-columns:104px minmax(0,1fr)}}
 
 /* MUCYO_TV_WATCHLIST_NAV_V1 — separate browser-local TV list. */
 #tvWatchlist{scroll-margin-top:95px}
@@ -5674,15 +5773,22 @@ main{max-width:1500px;margin:auto;padding:25px clamp(16px,4vw,48px) 65px}.hero{m
 <section class="section" id="tvRecommendationSection" hidden><div class="section-head"><h2>Recommended for you</h2></div><p class="muted small">Based on your saved series and optional history.</p><div class="catalog-grid" id="tvRecommendationGrid"></div></section>
 <section class="section" aria-labelledby="catalogHeading">
   <div class="section-head"><div><h2 id="catalogHeading">TV Series</h2><p id="catalogCount" class="muted small" aria-live="polite"></p></div><label class="search-box"><span class="search-icon" aria-hidden="true">⌕</span><span class="sr-only">Search series and episodes</span><input type="search" id="seriesSearch" placeholder="Search series or episodes…" autocomplete="off"></label></div>
+  <div class="tv-filter-bar"><label for="tvThemeFilter">Genre <select id="tvThemeFilter"><option value="">All genres</option><option value="adventure">Adventure</option><option value="comedy">Comedy</option><option value="family">Family</option><option value="animation">Other animation</option></select></label><label for="tvSizeFilter">Selections <select id="tvSizeFilter"><option value="">Any number</option><option value="few">1–4 videos</option><option value="many">5 or more videos</option></select></label><button class="action" type="button" id="tvResetFilters">Reset filters</button></div>
   <div class="catalog-grid" id="seriesGrid"></div>
   <p class="empty" id="noMatches" hidden>No matching series. Try a different title.</p>
 </section>
 <section class="watch-panel" aria-labelledby="showTitle" id="watchPanel">
-  <div class="watch-head"><div><h2 id="showTitle" tabindex="-1"></h2><p id="showDescription"></p></div><div class="watch-controls"><label class="season-control" for="seasonSelect">Season or collection<select id="seasonSelect"></select></label><button class="action" id="saveSeries" type="button" aria-pressed="false">＋ Add to TV Watchlist</button></div></div>
+  <div class="watch-head"><div><h2 id="showTitle" tabindex="-1"></h2><p id="showDescription" hidden></p></div><div class="watch-controls"><label class="season-control" for="seasonSelect">Season or collection<select id="seasonSelect"></select></label><button class="action" id="saveSeries" type="button" aria-pressed="false">＋ Add to TV Watchlist</button></div></div>
+
+  <div class="series-details">
+    <div class="series-overview"><div id="seriesArtwork"></div><div><h3 id="seriesOverviewTitle"></h3><p id="seriesOverviewMeta"></p><p id="seriesOverviewDescription"></p></div></div>
+    <h3 style="margin:22px 0 0">Seasons &amp; collections</h3>
+    <div id="seasonArtRail" tabindex="0" aria-label="Select a season or collection"></div>
+  </div>
   <div class="watch-layout">
     <div class="player-col">
       <div class="screen" id="screen"></div>
-      <div class="now-playing" aria-live="polite"><h3 id="nowTitle">Choose an episode</h3><p id="nowMeta" class="muted small"></p></div>
+      <div class="now-playing" aria-live="polite"><h3 id="nowTitle">Choose an episode</h3><p id="nowMeta" class="muted small"></p><p id="nowEpisodeDescription" class="muted small" hidden></p></div>
       <div class="player-actions"><button type="button" id="previous" class="action" disabled>Previous</button><button type="button" id="next" class="action primary" disabled>Next episode</button><button type="button" id="restart" class="action" disabled>Start over</button><a class="action" id="officialLink" hidden target="_blank" rel="noopener noreferrer">Open official video ↗</a></div>
 
 <div class="tv-auto-controls"><label class="tv-auto-toggle"><input type="checkbox" id="autoNext">Auto-play next available episode</label><span class="muted small">Within the selected season</span></div>
@@ -5694,6 +5800,7 @@ main{max-width:1500px;margin:auto;padding:25px clamp(16px,4vw,48px) 65px}.hero{m
   </div>
 </section>
 <noscript><p>Enable JavaScript to choose a series and watch its official episodes.</p></noscript>
+<p class="muted small" style="margin:30px 0 10px">Anonymous aggregate player activity helps maintain the catalog. <a href="/history">Manage optional account history</a>.</p>
 </main>
 <script type="application/json" id="seriesData">__MUCYO_TV_SERIES_JSON__</script>
 <script>
@@ -5831,6 +5938,7 @@ async function accountTvChange(data,success){
     }finally{viewerBusy=false;renderSaved();renderShows();updateTvSync();}
 }
 function recordTvStart(session){
+    if(!session.analyticsStarted){session.analyticsStarted=true;mucyoMediaEvent('episode_start',session.video);}
     if(session.historyLogged||!viewerAccount?.authenticated||!viewerAccount.history_enabled)return;
     session.historyLogged=true;viewerRecord('episode',session.video);
 }
@@ -5937,11 +6045,38 @@ function setHero(){
     get('heroArt').replaceChildren(image);
     get('heroPlay').onclick=()=>choose(i,0,true);
 }
+
+function renderSeriesArtwork(){
+    const show=selectedShow(),season=selectedSeason();
+    get('seriesArtwork').replaceChildren(thumb(season.episodes[0].video));
+    get('seriesOverviewTitle').textContent=show.title;
+    const count=show.seasons.reduce((n,s)=>n+s.episodes.length,0);
+    const theme=show.theme?show.theme.charAt(0).toUpperCase()+show.theme.slice(1):'Animation';
+    get('seriesOverviewMeta').textContent=theme+' · '+show.seasons.length+' season/collection selections · '+count+' videos · '+show.publisher;
+    get('seriesOverviewDescription').textContent=show.description;
+    const rail=get('seasonArtRail');rail.replaceChildren();
+    show.seasons.forEach((s,i)=>{
+        const button=el('button','season-art');button.type='button';button.setAttribute('aria-pressed',String(i===seasonIndex));
+        button.append(thumb(s.episodes[0].video),el('strong','',s.label),el('small','',s.episodes.length+' video'+(s.episodes.length===1?'':'s')));
+        button.onclick=()=>{choose(showIndex,i);const current=rail.children[i];if(current)current.focus({preventScroll:true});};
+        rail.appendChild(button);
+    });
+}
+
+// Anonymous aggregate catalog events only: no account or browser IDs.
+// Failure to record an event must never interrupt playback.
+function mucyoMediaEvent(event,key){
+    fetch('/api/media-event',{method:'POST',credentials:'omit',cache:'no-store',
+        headers:{'Content-Type':'application/json'},body:JSON.stringify({event,key:String(key)}),keepalive:true}).catch(()=>{});
+}
+
 function renderShows(){
     const q=search.value.trim().toLowerCase();grid.replaceChildren();let count=0;
     shows.forEach((show,i)=>{
         const hay=[show.title,show.description, ...show.seasons.flatMap(s=>[s.label,...s.episodes.map(e=>e.title)])].join(' ').toLowerCase();
-        if(q&&!hay.includes(q))return;
+        const theme=get('tvThemeFilter').value,size=get('tvSizeFilter').value;
+        const selections=show.seasons.reduce((n,s)=>n+s.episodes.length,0);
+        if((q&&!hay.includes(q))||(theme&&show.theme!==theme)||(size==='few'&&selections>=5)||(size==='many'&&selections<5))return;
         count++;
         const card=el('button','show-card');card.type='button';card.dataset.show=String(i);card.setAttribute('aria-pressed',String(i===showIndex));
         card.appendChild(thumb(show.seasons[0].episodes[0].video));
@@ -5949,7 +6084,7 @@ function renderShows(){
         meta.append(el('span','show-title',show.title),el('span','show-detail',show.seasons.length+' '+(show.seasons.length===1?'season/collection':'seasons/collections')+' · '+total+' videos'+(savedSeries.includes(show.id)?' · Saved':'')));
         card.appendChild(meta);card.onclick=()=>choose(i,0,true);grid.appendChild(card);
     });
-    get('noMatches').hidden=count!==0;get('catalogCount').textContent=q?count+' of '+shows.length+' series':shows.length+' series · '+indexByVideo.size+' video selections';
+    get('noMatches').hidden=count!==0;get('catalogCount').textContent=count!==shows.length?count+' of '+shows.length+' series':shows.length+' series · '+indexByVideo.size+' video selections';
 }
 function syncCards(){[...grid.children].forEach(card=>card.setAttribute('aria-pressed',String(Number(card.dataset.show)===showIndex)));}
 function scrollToPlayer(){
@@ -5968,6 +6103,7 @@ function renderEpisodes(){
     episodes.forEach((ep,i)=>{
         const button=el('button','episode-button');button.type='button';button.dataset.video=ep.video;button.setAttribute('aria-pressed',String(i===episodeIndex));
         const info=el('span','episode-text');info.append(el('span','episode-label',ep.label),el('span','episode-title',ep.title));
+        if(ep.description)info.appendChild(el('span','episode-description',ep.description));
         if(progress[ep.video])info.appendChild(el('span','episode-progress','Resume at '+timeText(progress[ep.video].time)));
         button.append(thumb(ep.video),info);button.onclick=()=>playEpisode(i);list.appendChild(button);
     });
@@ -6018,6 +6154,7 @@ function closeActive(){
     get('screen').replaceChildren();
 }
 function resetSelection(){
+    get('nowEpisodeDescription').hidden=true;get('nowEpisodeDescription').textContent='';
     episodeIndex=-1;get('nowTitle').textContent='Choose an episode';get('nowMeta').textContent=selectedSeason().label;
     const link=get('officialLink');link.hidden=true;link.removeAttribute('href');
     status(storageOK?'Progress is saved when the official player reports playback.':'Browser storage is unavailable. Progress may not be saved.',!storageOK);
@@ -6033,7 +6170,7 @@ function choose(i,j=0,scroll=false){
     get('credit').textContent='Source: '+show.publisher;
     seasonSelect.replaceChildren();
     show.seasons.forEach((s,k)=>{const option=el('option','',s.label);option.value=String(k);seasonSelect.appendChild(option);});
-    seasonSelect.value=String(j);syncCards();resetSelection();updateSaveButton();if(scroll)scrollToPlayer();
+    seasonSelect.value=String(j);syncCards();resetSelection();renderSeriesArtwork();updateSaveButton();if(scroll)scrollToPlayer();
 }
 function loadAPI(){
     if(window.YT&&typeof window.YT.Player==='function')return Promise.resolve(window.YT);
@@ -6080,6 +6217,7 @@ function attachTiming(session){
                 },
                 onError:()=>{
                     if(active!==session)return;session.failed=true;cancelAutoNext();
+                    if(!session.analyticsError){session.analyticsError=true;mucyoMediaEvent('episode_error',session.video);}
                     status('The official video could not play here. Try the official video link.',true);
                 }
             }});
@@ -6101,7 +6239,7 @@ function playEpisode(i,startOver=false){
     frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';
     const session={video:ep.video,iframe:frame,player:null,ready:false,played:false,ended:false,failed:false};
     active=session;get('screen').replaceChildren(frame);
-    get('nowTitle').textContent=ep.title;get('nowMeta').textContent=selectedSeason().label+' · '+ep.label+(start?' · Resuming at '+timeText(start):'');
+    get('nowTitle').textContent=ep.title;get('nowEpisodeDescription').textContent=ep.description||'';get('nowEpisodeDescription').hidden=!ep.description;get('nowMeta').textContent=selectedSeason().label+' · '+ep.label+(start?' · Resuming at '+timeText(start):'');
     const link=get('officialLink');link.href='https://www.youtube.com/watch?v='+ep.video;link.hidden=false;
     status('Loading official player…');syncEpisodeButtons();updateButtons();attachTiming(session);
     if(window.matchMedia('(max-width:1050px)').matches)get('screen').scrollIntoView({block:'start',behavior:'auto'});
@@ -6127,6 +6265,8 @@ window.addEventListener('pagehide',()=>{viewerAccount=null;savedSeries=[...brows
 
 if(linkedIndex>=0)requestAnimationFrame(()=>scrollToPlayer());
 search.addEventListener('input',renderShows);
+get('tvThemeFilter').addEventListener('change',renderShows);get('tvSizeFilter').addEventListener('change',renderShows);
+get('tvResetFilters').onclick=()=>{search.value='';get('tvThemeFilter').value='';get('tvSizeFilter').value='';renderShows();};
 seasonSelect.addEventListener('change',()=>{const i=Number(seasonSelect.value);if(Number.isInteger(i)&&selectedShow().seasons[i])choose(showIndex,i);});
 get('previous').onclick=()=>{if(episodeIndex>0)playEpisode(episodeIndex-1);};
 get('next').onclick=()=>{if(episodeIndex>=0)playEpisode(episodeIndex+1);};
@@ -6196,6 +6336,8 @@ def create_viewer_tables(db):
         kind TEXT NOT NULL CHECK(kind IN ('movie','episode')),
         item_key TEXT NOT NULL, updated_at TEXT NOT NULL,
         PRIMARY KEY(username,kind,item_key))""")
+
+    create_media_metrics(db)
 
 def viewer_seed_movies(db):
     if db.execute("INSERT INTO admin_catalog_meta (key) VALUES (?) ON CONFLICT DO NOTHING RETURNING key",
@@ -6391,8 +6533,211 @@ def viewer_history_page(handler):
 
 VIEWER_HISTORY_HTML = '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Viewing history — MUCYO MOVIES</title>\n<style>\n*{box-sizing:border-box}body{margin:0;background:#0e1521;color:#f0f5fd;font:16px system-ui,sans-serif;min-height:100vh}\nheader{background:#141e2c;border-bottom:1px solid #2a3b51;padding:18px 5%;display:flex;align-items:center;flex-wrap:wrap;gap:22px}\na{color:#9cc9ff;text-decoration:none}a:hover{text-decoration:underline}.logo{color:#fff;font-weight:900;letter-spacing:.07em}.logo span{color:#ff5360}\nmain{max-width:980px;margin:0 auto;padding:36px 5% 60px}h1{font-size:clamp(30px,5vw,46px);margin:0 0 12px}h2{font-size:22px;margin:0 0 14px}p{color:#b8c8dc;line-height:1.6}\n.panel{background:#151f2e;border:1px solid #30435a;border-radius:14px;padding:22px;margin:22px 0}\n.row{display:flex;justify-content:space-between;gap:18px;align-items:center;flex-wrap:wrap}\nbutton{font:inherit;font-weight:650;padding:10px 16px;border:1px solid #49617c;border-radius:9px;color:#f1f6ff;background:#24364b;cursor:pointer}\nbutton.primary{background:#7eb7f9;color:#101e2d;border:0}button.danger{color:#ffb5bc}button:disabled{opacity:.48;cursor:not-allowed}button:focus-visible,a:focus-visible{outline:3px solid #91c7ff;outline-offset:3px}\n.entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;border-top:1px solid #30435a;padding:16px 0}.entry strong{display:block;overflow-wrap:anywhere}.entry small{display:block;margin-top:5px;color:#b5c7dc}.entry .actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.muted{color:#afbed1}\n[hidden]{display:none!important}@media(max-width:520px){.entry{grid-template-columns:1fr}.panel{padding:16px}header{gap:14px}.entry .actions{justify-content:space-between}}\n</style></head><body><header><a class="logo" href="/">MUCYO <span>MOVIES</span></a><a href="/">Home</a><a href="/series">TV Series</a><a href="/watchlist">My watchlist</a><a href="/profiles">Profile</a></header>\n<main><h1>Viewing history</h1><p>Manage your private account history. It is off by default. Your existing browser-only resume progress is separate.</p>\n<p id="message" role="status">Loading your account…</p>\n<section class="panel" id="guest" hidden><h2>Sign in to manage history</h2><p>Your history belongs only to your account.</p><a href="/profiles">Sign in or create a profile →</a></section>\n<section class="panel" id="settings" hidden><div class="row"><div><h2>Save viewing history</h2><p id="settingText"></p></div><button class="primary" id="toggle" type="button"></button></div><p>When enabled, your most recent 100 movie opens and TV video starts are saved. Movie opens do not confirm that the external player actually played. Turning history off deletes all saved history.</p></section>\n<section class="panel" id="listPanel" hidden><div class="row"><h2>Recently viewed</h2><button class="danger" id="clear" type="button">Clear history</button></div><p id="empty">No viewing history yet.</p><div id="historyList"></div></section></main>\n<script>\n// Account information is kept in memory, never persisted in localStorage.\nlet viewerAccount=null,viewerLoaded=false;\nasync function viewerLoad(){\n    try{\n        const r=await fetch(\'/api/viewer-state\',{credentials:\'same-origin\',cache:\'no-store\'});\n        if(!r.ok)throw Error(\'Account data unavailable\');\n        viewerAccount=await r.json();viewerLoaded=true;\n        return viewerAccount;\n    }catch(_){viewerAccount=null;viewerLoaded=true;return null;}\n}\nasync function viewerChange(data){\n    if(!viewerAccount?.authenticated)throw Error(\'Sign in again.\');\n    const r=await fetch(\'/api/viewer-state\',{method:\'POST\',credentials:\'same-origin\',cache:\'no-store\',\n        headers:{\'Content-Type\':\'application/json\',\'X-Mucyo-CSRF\':viewerAccount.csrf},body:JSON.stringify(data)});\n    const result=await r.json();\n    if(!r.ok){if(r.status===401)viewerAccount=null;throw Error(result.error||\'Could not save changes.\');}\n    viewerAccount=result;return result;\n}\nfunction viewerRecord(kind,key){\n    if(viewerAccount?.authenticated&&viewerAccount.history_enabled)\n        viewerChange({action:\'record\',kind,key:String(key)}).catch(()=>{});\n}\n\nconst byId=id=>document.getElementById(id);\nconst message=byId(\'message\');\nlet busy=false;\nfunction renderHistory(){\n    const state=viewerAccount;byId(\'guest\').hidden=!!state?.authenticated;\n    byId(\'settings\').hidden=!state?.authenticated;byId(\'listPanel\').hidden=!state?.authenticated;\n    if(!state?.authenticated)return;\n    const enabled=state.history_enabled;\n    byId(\'settingText\').textContent=enabled?\'On — viewing history is saved to your account.\':\'Off — no new viewing history is saved.\';\n    byId(\'toggle\').textContent=enabled?\'Turn off and delete\':\'Enable history\';\n    byId(\'toggle\').disabled=busy;\n    const rows=state.history||[],list=byId(\'historyList\');list.replaceChildren();\n    byId(\'clear\').disabled=busy||!rows.length;\n    byId(\'empty\').hidden=!!rows.length;\n    byId(\'empty\').textContent=enabled?\'No viewing history yet.\':\'Viewing history is off.\';\n    for(const item of rows){\n        const row=document.createElement(\'article\');row.className=\'entry\';\n        const meta=document.createElement(\'div\'),title=document.createElement(\'strong\'),detail=document.createElement(\'small\'),when=document.createElement(\'small\');\n        title.textContent=item.title;detail.textContent=item.detail;const stamp=new Date(item.date);\n        when.textContent=Number.isNaN(stamp.getTime())?\'\':stamp.toLocaleString();\n        meta.append(title,detail,when);\n        const actions=document.createElement(\'div\');actions.className=\'actions\';\n        const open=document.createElement(\'a\');open.textContent=\'Open\';open.href=item.href;\n        const remove=document.createElement(\'button\');remove.type=\'button\';remove.textContent=\'Remove\';remove.disabled=busy;\n        remove.setAttribute(\'aria-label\',\'Remove \'+item.title+\' from history\');\n        remove.onclick=()=>change({action:\'remove_history\',kind:item.kind,key:item.key},\'Entry removed.\');\n        actions.append(open,remove);row.append(meta,actions);list.appendChild(row);\n    }\n}\nasync function change(data,success){\n    if(busy)return;busy=true;renderHistory();message.textContent=\'Saving…\';\n    try{await viewerChange(data);message.textContent=success;}\n    catch(error){message.textContent=error.message;}\n    finally{busy=false;renderHistory();}\n}\nbyId(\'toggle\').onclick=()=>{\n    const now=viewerAccount.history_enabled;\n    if(now&&!confirm(\'Turn off history and delete all saved viewing history?\'))return;\n    change({action:\'history_enabled\',enabled:!now},now?\'History deleted and turned off.\':\'History enabled.\');\n};\nbyId(\'clear\').onclick=()=>{if(confirm(\'Delete your saved viewing history?\'))change({action:\'clear_history\'},\'History cleared.\');};\nviewerLoad().then(state=>{message.textContent=state?\'\':\'Could not load account data. Reload to try again.\';renderHistory();});\nwindow.addEventListener(\'pageshow\',e=>{if(e.persisted){viewerLoad().then(renderHistory);}});\n</script></body></html>'
 
+
+# MUCYO_ADVANCED_CATALOG_V1
+# Counters contain only catalog identifiers, event types, UTC days and totals.
+# They are not linked to profiles, private history or browser identifiers.
+import threading
+from urllib.request import build_opener, HTTPRedirectHandler, Request
+from urllib.error import HTTPError
+from urllib.parse import urlencode
+
+MEDIA_EVENTS = {"movie_open","movie_error","episode_start","episode_error"}
+media_event_attempts = deque()
+media_event_pruned = None
+
+def create_media_metrics(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS media_event_daily (
+        event TEXT NOT NULL, item_key TEXT NOT NULL, event_date TEXT NOT NULL,
+        event_count BIGINT NOT NULL DEFAULT 0,
+        PRIMARY KEY(event,item_key,event_date))""")
+
+def media_event_post(handler):
+    global media_event_pruned
+    def reply(status):
+        handler.send_response(status)
+        handler.send_header("Cache-Control","no-store")
+        handler.send_header("Content-Length","0")
+        handler.end_headers()
+    if handler.headers.get("Sec-Fetch-Site","") not in ("","same-origin"):
+        reply(403);return
+    if handler.headers.get("Content-Type","").split(";",1)[0].strip().lower()!="application/json":
+        reply(415);return
+    try:
+        size=int(handler.headers.get("Content-Length","0"))
+        if not 0<size<=256:raise ValueError()
+        payload=json.loads(handler.rfile.read(size).decode("utf-8"))
+        if not isinstance(payload,dict) or set(payload)!={"event","key"}:raise ValueError()
+        event,key=payload["event"],payload["key"]
+        if not isinstance(event,str) or event not in MEDIA_EVENTS or not isinstance(key,str) or not 1<=len(key)<=20:raise ValueError()
+        if event.startswith("episode"):
+            if key not in viewer_indices()[1]:raise ValueError()
+        elif not re.fullmatch(r"[1-9][0-9]{0,18}",key) or int(key)>9223372036854775807:raise ValueError()
+    except (ValueError,UnicodeError,TypeError,RecursionError):
+        reply(400);return
+    # No IP-address-based identifiers. Bound service-wide event volume.
+    now=time.monotonic()
+    while media_event_attempts and now-media_event_attempts[0]>=60:media_event_attempts.popleft()
+    if len(media_event_attempts)>=300:reply(429);return
+    media_event_attempts.append(now)
+    try:
+        today=launch_cutoff(1)
+        with get_database() as db:
+            if event.startswith("movie"):
+                movie=viewer_movie_map(db).get(key)
+                if not viewer_full_movie(movie):reply(404);return
+            if media_event_pruned!=today:
+                db.execute("DELETE FROM media_event_daily WHERE event_date<?",(launch_cutoff(30),))
+            db.execute("""INSERT INTO media_event_daily(event,item_key,event_date,event_count) VALUES (?,?,?,1)
+                ON CONFLICT(event,item_key,event_date) DO UPDATE SET event_count=media_event_daily.event_count+1""",(event,key,today))
+        media_event_pruned=today
+        reply(204)
+    except Exception:
+        reply(503)
+
+def aggregate_media_counts(days=7):
+    with get_database() as db:
+        rows=db.execute("""SELECT event,item_key,SUM(event_count) FROM media_event_daily
+            WHERE event_date>=? AND event_date<=? GROUP BY event,item_key""",(launch_cutoff(days),launch_cutoff(1))).fetchall()
+    return {(e,k):int(n) for e,k,n in rows}
+
+def analytics_content(days=7):
+    counts=aggregate_media_counts(days)
+    movies=get_catalog()
+    movie_rank=sorted(((m["title"],counts.get(("movie_open",str(m["id"])),0),counts.get(("movie_error",str(m["id"])),0))
+                       for m in movies),key=lambda row:(-row[1],-row[2],row[0].lower()))
+    series_rank=[]
+    for s in TV_SERIES:
+        ids=[e["video"] for season in s["seasons"] for e in season["episodes"]]
+        series_rank.append((s["title"],sum(counts.get(("episode_start",v),0) for v in ids),sum(counts.get(("episode_error",v),0) for v in ids)))
+    series_rank.sort(key=lambda row:(-row[1],-row[2],row[0].lower()))
+    movie_rank=[r for r in movie_rank if r[1] or r[2]]
+    series_rank=[r for r in series_rank if r[1] or r[2]]
+    totals={e:sum(n for (kind,k),n in counts.items() if kind==e) for e in MEDIA_EVENTS}
+    def table(rows,label):
+        peak=max((r[1] for r in rows),default=1) or 1
+        body="".join(f'<tr><td>{html_escape(t)}</td><td><div style="display:flex;align-items:center;gap:12px"><div style="height:8px;border-radius:5px;background:#77b5ff;width:{round(120*n/peak)}px"></div><strong>{n}</strong></div></td><td>{err}</td></tr>' for t,n,err in rows[:20])
+        if not body:body='<tr><td colspan="3" class="muted">No activity recorded in this period.</td></tr>'
+        return '<div class="table-wrap"><table><thead><tr><th>Title</th><th>'+label+'</th><th>Player errors</th></tr></thead><tbody>'+body+'</tbody></table></div>'
+    trailer_sum=sum(int(m.get("launches_7d") or 0) for m in movies)
+    metrics=[("Movie opens",totals["movie_open"]),("TV video starts",totals["episode_start"]),("Movie player errors",totals["movie_error"]),("TV player errors",totals["episode_error"])]
+    cards="".join(f'<div style="background:#0d1928;padding:17px;border:1px solid #30425b;border-radius:10px"><strong style="font-size:30px;color:#dcecff">{n}</strong><div class="muted">{label}</div></div>' for label,n in metrics)
+    trailers=f'<p class="muted">Trailer launches in the last 7 UTC days: <strong>{trailer_sum}</strong> (existing trailer counter).</p>'
+    return f"""<a href="/admin">← Back to dashboard</a><section class="panel"><div class="toolbar"><div><h1>Viewing analytics</h1><p class="muted">Last {days} UTC days · aggregate activity</p></div><div class="actions"><a class="btn {"secondary" if days!=7 else ""}" href="/admin/analytics?days=7">7 days</a><a class="btn {"secondary" if days!=30 else ""}" href="/admin/analytics?days=30">30 days</a></div></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin:20px 0">{cards}</div>{trailers}<p class="muted">Movie opens are player launches, not confirmed completed views. TV starts are reported by the official player. Errors may be temporary or regional. No profile names, private history, IP addresses or unique viewer counts are stored in these event counters. Counts start after installation, and records older than 30 days are pruned when new activity arrives.</p></section>
+    <section class="panel"><h2>Popular movies</h2>{table(movie_rank,"Movie opens")}</section>
+    <section class="panel"><h2>Popular TV series</h2>{table(series_rank,"TV starts")}</section>"""
+
+# Media health checks ONLY fixed YouTube oEmbed metadata endpoints.
+# The worker never downloads a video, follows redirects, uses user-provided URLs
+# or checks other hosts from the server. This keeps external probes out of the
+# request handler and prevents arbitrary network requests.
+class MediaNoRedirect(HTTPRedirectHandler):
+    def redirect_request(self,req,fp,code,msg,headers,newurl):
+        return None
+
+media_scan_lock=threading.Lock()
+media_scan_stop=threading.Event()
+media_scan={"running":False,"total":0,"done":0,"results":{},"message":"Not scanned this server session."}
+
+def media_health_catalog():
+    counts=aggregate_media_counts()
+    rows=[]
+    ids=set()
+    def approved_id(v):
+        return v if isinstance(v,str) and re.fullmatch(r"[A-Za-z0-9_-]{11}",v) else ""
+    def safe_poster(p):
+        if not isinstance(p,str) or len(p)>1500:return ""
+        if re.fullmatch(r"/posters/[A-Za-z0-9_.% -]+",p) and ".." not in p:return p
+        try:
+            u=urlparse(p)
+            if u.scheme=="https" and u.hostname in {"image.tmdb.org","www.themoviedb.org","i.ytimg.com","img.youtube.com","upload.wikimedia.org"} and not u.username and not u.password and u.port in (None,443):
+                return p
+        except ValueError:pass
+        return ""
+    for m in get_catalog():
+        vid=approved_id(youtube_full_movie_id(m));trailer=approved_id(m.get("trailer"))
+        ids.update(v for v in (vid,trailer) if v)
+        label="YouTube metadata pending" if vid else ("Configured source — playback not verified" if viewer_full_movie(m) else "No full movie available")
+        if online_video_label(m)=="Sample clip":label="Sample clip — not a full movie"
+        poster=m.get("poster","")
+        rows.append({"type":"Movie","title":m["title"],"poster":safe_poster(poster),"poster_empty":not bool(poster),
+                     "video":vid,"video_status":label,"trailer":trailer,"trailer_status":"Metadata pending" if trailer else ("Optional for full release" if viewer_full_movie(m) else "No trailer saved"),
+                     "errors":counts.get(("movie_error",str(m["id"])),0),"href":"/admin/edit?id="+str(m["id"])})
+    for s in TV_SERIES:
+        for season in s["seasons"]:
+            for ep in season["episodes"]:
+                vid=approved_id(ep["video"]);ids.update([vid] if vid else [])
+                rows.append({"type":"TV","title":s["title"]+" · "+ep["title"],"poster":"https://i.ytimg.com/vi/"+vid+"/hqdefault.jpg" if vid else "",
+                             "poster_empty":not bool(vid),"video":vid,"video_status":"YouTube metadata pending" if vid else "Missing video ID",
+                             "trailer":"","trailer_status":"Not applicable","errors":counts.get(("episode_error",vid),0),
+                             "href":"/series?show="+quote(s["id"],safe="")+"&episode="+quote(vid,safe="")})
+    return rows,sorted(ids)
+
+def media_probe(video_id):
+    if not re.fullmatch(r"[A-Za-z0-9_-]{11}",video_id):return "Invalid video ID"
+    url="https://www.youtube.com/oembed?"+urlencode({"url":"https://www.youtube.com/watch?v="+video_id,"format":"json"})
+    try:
+        opener=build_opener(MediaNoRedirect())
+        with opener.open(Request(url,headers={"User-Agent":"MucyoMoviesMediaHealth/1.0","Accept":"application/json"}),timeout=4) as response:
+            return "Metadata reachable — playback unverified" if response.status==200 else "Metadata check inconclusive"
+    except HTTPError as err:
+        if err.code in (401,403,404,410):return "Metadata unavailable or restricted"
+        if err.code==429:return "Rate limited — not verified"
+        return "Metadata check inconclusive"
+    except Exception:return "Network unavailable — not verified"
+
+def media_scan_worker(ids):
+    try:
+        network_failures=0
+        for vid in ids:
+            if media_scan_stop.is_set():break
+            result=media_probe(vid)
+            network_failures=network_failures+1 if result=="Network unavailable — not verified" else 0
+            with media_scan_lock:
+                media_scan["results"][vid]=result
+                media_scan["done"]+=1
+            if result=="Rate limited — not verified":
+                with media_scan_lock:media_scan["message"]="Stopped because the provider rate-limited metadata requests."
+                break
+            if network_failures>=5:
+                with media_scan_lock:media_scan["message"]="Stopped after repeated network failures. Remaining video sources are untested."
+                break
+            if media_scan_stop.wait(0.35):break
+    finally:
+        with media_scan_lock:
+            media_scan["running"]=False
+            if media_scan_stop.is_set():media_scan["message"]="Scan stopped. Remaining video sources are untested."
+            elif media_scan["done"]==media_scan["total"]:media_scan["message"]="Scan finished. Metadata checks do not verify regional playback or embedding."
+            elif not media_scan["message"]:media_scan["message"]="Scan ended before all sources were checked."
+
+def media_scan_status():
+    with media_scan_lock:
+        return {**media_scan,"results":dict(media_scan["results"])}
+
+def media_scan_start():
+    _,ids=media_health_catalog()
+    with media_scan_lock:
+        if media_scan["running"]:return False
+        if len(ids)>500:raise ValueError("More than 500 video IDs; narrow the catalog before scanning.")
+        media_scan_stop.clear()
+        media_scan.update(running=True,total=len(ids),done=0,results={},message="Checking official video metadata…")
+    try:threading.Thread(target=media_scan_worker,args=(ids,),daemon=True).start()
+    except Exception:
+        with media_scan_lock:media_scan["running"]=False;media_scan["message"]="Could not start scan."
+        raise
+    return True
+
+def media_health_content(session):
+    rows,_=media_health_catalog()
+    # JSON in inert script element: escape HTML delimiters.
+    data=json.dumps(rows,ensure_ascii=True,separators=(",",":")).replace("<","\\u003c").replace(">","\\u003e").replace("&","\\u0026")
+    return MEDIA_HEALTH_HTML.replace("__CSRF__",html_escape(session["csrf"],quote=True)).replace("__ROWS__",data)
+
+
+MEDIA_HEALTH_HTML = '<a href="/admin">← Back to dashboard</a>\n<section class="panel"><h1>Media health</h1><p class="muted">Check saved posters and official YouTube metadata without opening or downloading movies. Review any problems manually before editing your catalog.</p>\n<div class="actions"><button id="healthStart" type="button">Scan media</button><button id="healthStop" type="button" class="secondary" disabled>Stop scan</button><a href="/admin/media" class="btn secondary">Fill missing media</a></div>\n<p class="notice" id="healthProgress" role="status">Ready to check saved media.</p>\n<p class="muted">Poster checks run in this browser and are limited to trusted image hosts. Video metadata checks do not confirm local playback, embedding rights, or regional availability. Native movie and TV player errors are counted when reported. No files or links are changed.</p></section>\n<section class="panel"><div class="toolbar"><h2>Catalog checks</h2><div class="actions" style="margin-top:0"><label for="healthFilter" style="margin:0">Show</label><select id="healthFilter" style="width:auto"><option value="all">All media</option><option value="review">Needs review</option><option value="movie">Movies</option><option value="tv">TV series</option></select></div></div>\n<div class="table-wrap"><table><thead><tr><th>Title</th><th>Poster</th><th>Full video</th><th>Trailer</th><th>Player errors (7 days)</th><th>Action</th></tr></thead><tbody id="healthRows"></tbody></table></div></section>\n<input type="hidden" id="healthCSRF" value="__CSRF__">\n<script id="healthData" type="application/json">__ROWS__</script>\n<script>\n(function(){\nconst rows=JSON.parse(document.getElementById(\'healthData\').textContent),body=document.getElementById(\'healthRows\');\nconst start=document.getElementById(\'healthStart\'),stop=document.getElementById(\'healthStop\'),status=document.getElementById(\'healthProgress\'),filter=document.getElementById(\'healthFilter\');\nconst csrf=document.getElementById(\'healthCSRF\').value;let postersRunning=false,posterStop=false,posterDone=0,timer=null,videoState=null;\nfunction cell(row,text){const td=document.createElement(\'td\');td.textContent=text;row.appendChild(td);return td;}\nfunction makeRows(){for(const item of rows){\n const row=document.createElement(\'tr\');const title=cell(row,item.title);const type=document.createElement(\'small\');type.textContent=item.type;title.append(document.createElement(\'div\'),type);\n item.posterCell=cell(row,item.poster?\'Not checked\':item.poster_empty?\'No saved poster — auto fallback possible\':\'Custom source — manual check\');\n item.videoCell=cell(row,item.video_status);item.trailerCell=cell(row,item.trailer_status);cell(row,String(item.errors));\n const action=cell(row,\'\');const link=document.createElement(\'a\');link.href=item.href;link.textContent=item.type===\'Movie\'?\'Edit\':\'Open\';action.appendChild(link);\n item.row=row;body.appendChild(row);\n}}\nfunction needsReview(item){const t=[item.posterCell.textContent,item.videoCell.textContent,item.trailerCell.textContent].join(\' \').toLowerCase();\n return item.errors>0||[\'failed\',\'unavailable\',\'restricted\',\'missing\',\'no saved poster\',\'no full movie\',\'no trailer saved\',\'manual check\',\'rate limited\',\'inconclusive\',\'network unavailable\'].some(word=>t.includes(word));}\nfunction applyFilter(){for(const item of rows){const v=filter.value;item.row.hidden=v===\'review\'?!needsReview(item):v===\'movie\'?item.type!==\'Movie\':v===\'tv\'?item.type!==\'TV\':false;}}\nfunction refresh(){const s=videoState;if(s){for(const item of rows){if(item.video)item.videoCell.textContent=s.results[item.video]||item.video_status;if(item.trailer)item.trailerCell.textContent=s.results[item.trailer]||item.trailer_status;}}\n const active=postersRunning||!!s?.running;start.disabled=active;stop.disabled=!active;\n status.textContent=(s?.message||\'Ready to check saved media.\')+(s?.total?\' \'+s.done+\' of \'+s.total+\' video IDs checked.\':\'\')+(posterDone?\' \'+posterDone+\' poster sources checked.\':\'\');applyFilter();}\nfunction checkImage(url){return new Promise(resolve=>{\n const image=new Image();let finished=false;image.referrerPolicy=\'no-referrer\';\n const done=result=>{if(finished)return;finished=true;clearTimeout(timeout);image.onload=null;image.onerror=null;resolve(result);};\n const timeout=setTimeout(()=>done(\'Timed out — not verified\'),7000);\n image.onload=()=>done(image.naturalWidth&&image.naturalHeight?\'Image loaded — verify match\':\'Image failed to load\');\n image.onerror=()=>done(\'Image failed or blocked\');image.src=url;});\n}\nasync function checkPosters(){\n postersRunning=true;posterStop=false;posterDone=0;const unique=new Map();\n for(const item of rows){if(item.poster){item.posterCell.textContent=\'Waiting\';if(!unique.has(item.poster))unique.set(item.poster,[]);unique.get(item.poster).push(item);}}\n const tasks=[...unique.entries()];let index=0;\n async function worker(){while(!posterStop&&index<tasks.length){const [url,items]=tasks[index++];const result=await checkImage(url);for(const item of items)item.posterCell.textContent=result;posterDone++;refresh();}}\n await Promise.all(Array.from({length:4},worker));\n postersRunning=false;if(posterStop){for(const item of rows){if(item.posterCell.textContent===\'Waiting\')item.posterCell.textContent=\'Not checked\';}}refresh();\n}\nasync function action(name){const data=new URLSearchParams({csrf,action:name});const response=await fetch(\'/admin/health/action\',{method:\'POST\',credentials:\'same-origin\',cache:\'no-store\',body:data});if(!response.ok)throw Error(\'Scan request failed. Reload or sign in again.\');videoState=await response.json();refresh();}\nasync function poll(){try{const r=await fetch(\'/admin/health/status\',{credentials:\'same-origin\',cache:\'no-store\'});if(!r.ok)throw Error();videoState=await r.json();refresh();}catch(_){status.textContent=\'Could not read scan status. Reload or sign in again.\';return;}if(videoState.running)timer=setTimeout(poll,2000);}\nstart.onclick=async()=>{start.disabled=true;try{await action(\'start\');checkPosters();clearTimeout(timer);poll();}catch(error){status.textContent=error.message;start.disabled=false;}};\nstop.onclick=async()=>{posterStop=true;try{await action(\'stop\');clearTimeout(timer);poll();}catch(error){status.textContent=error.message;}};\nfilter.onchange=applyFilter;makeRows();poll();\n})();\n</script>'
+
 class Website(BaseHTTPRequestHandler):
-    def admin_send(self, title, content, status=200, cookie=None, media_page=False):
+    def admin_send(self, title, content, status=200, cookie=None, media_page=False, health_page=False):
         page = admin_document(title, content).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -6401,7 +6746,7 @@ class Website(BaseHTTPRequestHandler):
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'" + ("; connect-src 'self'; img-src https://image.tmdb.org https://www.themoviedb.org" if media_page else ""))
+        self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'" + ("; connect-src 'self'; img-src 'self' https://image.tmdb.org https://www.themoviedb.org https://i.ytimg.com https://img.youtube.com https://upload.wikimedia.org" if health_page else "; connect-src 'self'; img-src https://image.tmdb.org https://www.themoviedb.org" if media_page else ""))
         if cookie:
             self.send_header("Set-Cookie", cookie)
         self.end_headers()
@@ -6697,6 +7042,22 @@ class Website(BaseHTTPRequestHandler):
         if not session:
             self.admin_login_page()
             return
+        if parsed.path == "/admin/analytics":
+            days=30 if parse_qs(parsed.query).get("days",["7"])[0]=="30" else 7
+            try:
+                self.admin_send("Viewing analytics", analytics_content(days))
+            except Exception:
+                self.admin_send("Analytics unavailable", '<p class="notice error">Analytics are temporarily unavailable.</p><a href="/admin">Back</a>',503)
+            return
+        if parsed.path == "/admin/health/status":
+            viewer_reply(self, media_scan_status())
+            return
+        if parsed.path == "/admin/health":
+            try:
+                self.admin_send("Media health",media_health_content(session),health_page=True)
+            except Exception:
+                self.admin_send("Media health unavailable",'<p class="notice error">Media health is temporarily unavailable.</p><a href="/admin">Back</a>',503)
+            return
         if parsed.path == "/admin/media":
             self.admin_media_page(session)
             return
@@ -6739,7 +7100,7 @@ class Website(BaseHTTPRequestHandler):
         notice = '<p class="notice">' + message + '</p>' if message else ""
         self.admin_send("Dashboard", f"""<div class="toolbar"><div><h1>Movie dashboard</h1>
         <p class="muted"><span class="count">{len(movies)}</span> movies · {sum(bool(m['trailer']) for m in movies)} with trailers</p></div>
-        <div class="actions"><a href="/admin/media" class="btn">Fill missing media</a><a href="/admin/new" class="btn secondary">+ Add movie</a>
+        <div class="actions"><a href="/admin/media" class="btn">Fill missing media</a><a href="/admin/health" class="btn secondary">Media health</a><a href="/admin/analytics" class="btn secondary">Analytics</a><a href="/admin/new" class="btn secondary">+ Add movie</a>
         <form class="inline" method="post" action="/admin/logout"><input type="hidden" name="csrf" value="{session['csrf']}"><button class="secondary" type="submit">Sign out</button></form></div></div>
         {notice}<section class="panel"><h2>Movie catalog</h2>
         <label for="filter">Search movies</label><input id="filter" placeholder="Find a movie by title or category">
@@ -6799,6 +7160,22 @@ class Website(BaseHTTPRequestHandler):
         if path == "/admin/logout":
             admin_sessions.pop(token, None)
             self.admin_redirect(cookie=self.admin_cookie("", 0))
+            return
+        if path == "/admin/health/action":
+            if self.headers.get("Sec-Fetch-Site","") not in ("","same-origin"):
+                viewer_reply(self,{"error":"Cross-site request rejected."},403)
+                return
+            try:
+                if val("action")=="start":media_scan_start()
+                elif val("action")=="stop":media_scan_stop.set()
+                else:
+                    viewer_reply(self,{"error":"Invalid scan action."},400)
+                    return
+                viewer_reply(self,media_scan_status())
+            except ValueError:
+                viewer_reply(self,{"error":"Too many sources to scan."},400)
+            except Exception:
+                viewer_reply(self,{"error":"Could not run the scan."},503)
             return
         if path.startswith("/admin/media/"):
             self.admin_media_post(path, session, form)
@@ -7383,6 +7760,9 @@ p{margin:0;color:#adbed3}
             reply(503)
 
     def do_POST(self):
+        if urlparse(self.path).path == "/api/media-event":
+            media_event_post(self)
+            return
         if urlparse(self.path).path == "/api/viewer-state":
             viewer_post(self)
             return
