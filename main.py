@@ -1949,6 +1949,7 @@ def initialize_catalog(seed=True):
             viewer_seed_movies(db)
             cinematic_seed_movies(db)
             mucyo2_seed_movies(db)
+            reliable_seed_movies(db)
 
 
 def launch_cutoff(days):
@@ -2213,6 +2214,155 @@ FEATURE_FILM_TITLES = FEATURE_FILM_TITLES | {r[0] for r in MUCYO2_FILMS}
 BATCH_THUMBNAILS.update({r[0]:"https://i.ytimg.com/vi/"+r[5]+"/hqdefault.jpg" for r in MUCYO2_FILMS})
 BATCH_VIDEO_IDS.update({r[0]:r[5] for r in MUCYO2_FILMS})
 
+RELIABLE_NEW_FILMS = [('Pup Star',
+  'comedy',
+  'A young singing terrier and her friends face unexpected challenges on the way to a television '
+  'competition.',
+  '2016',
+  'Feature film',
+  '97gFPknKjtQ',
+  'Air Bud TV',
+  'feature',
+  'https://www.commonsensemedia.org/movie-reviews/pup-star',
+  ''),
+ ('Pup Star: Better 2Gether',
+  'comedy',
+  'A celebrity dog and a streetwise lookalike embark on a comic musical adventure.',
+  '2017',
+  'Feature film',
+  '7morg-AFiXw',
+  'Air Bud TV',
+  'feature',
+  'https://www.commonsensemedia.org/movie-reviews/pup-star-better-2gether',
+  ''),
+ ('Russell Madness',
+  'comedy',
+  'A terrier discovers a talent for sports entertainment and the value of a loving family.',
+  '2015',
+  'Feature film',
+  'g8S2vQR3lEI',
+  'Air Bud TV',
+  'feature',
+  'https://www.classification.gov.au/titles/russell-madness',
+  ''),
+ ('Monkey Up',
+  'comedy',
+  'Two siblings befriend an aspiring monkey actor and learn about family and friendship.',
+  '2016',
+  '83 min',
+  'UuYLVFNYIUg',
+  'Air Bud TV',
+  'feature',
+  'https://www.commonsensemedia.org/movie-reviews/monkey-up',
+  ''),
+ ('MVP: Most Valuable Primate',
+  'comedy',
+  'A clever chimpanzee unexpectedly joins a youth hockey team.',
+  '2000',
+  'Feature film',
+  'rWG0bi0AQYA',
+  'Air Bud TV',
+  'feature',
+  'https://tv.apple.com/ca/movie/mvp-most-valuable-primate/umc.cmc.2f0xvbyjwtal7e5o66h5vj5hw',
+  ''),
+ ('MVP 2: Most Vertical Primate',
+  'adventure',
+  'A chimpanzee with a gift for sports meets a skateboarder and sets off on a road adventure.',
+  '2001',
+  '87 min',
+  'zqEwq6MRNZ8',
+  'Air Bud TV',
+  'feature',
+  'https://tv.apple.com/ca/movie/mvp-2-most-vertical-primate/umc.cmc.1s0dzjfahcuw7t3yi0r16losf',
+  ''),
+ ('The Duke',
+  'comedy',
+  'An unlikely canine heir and a young friend look after a country estate.',
+  '1999',
+  'Feature film',
+  'Wl0_YQ8Vp04',
+  'Air Bud TV',
+  'feature',
+  'https://movies.disney.com/the-duke',
+  ''),
+ ('Spymate',
+  'adventure',
+  'A retired spy and his clever chimpanzee companion reunite for a family rescue adventure.',
+  '2006',
+  'Feature film',
+  'hVzzzT03kM8',
+  'Air Bud TV',
+  'feature',
+  'https://www.commonsensemedia.org/movie-reviews/spymate',
+  ''),
+ ('Chestnut: Hero of Central Park',
+  'comedy',
+  'Two newly adopted sisters try to find a place in their new home for a rapidly growing puppy.',
+  '2004',
+  '87 min',
+  'k7tijaEzqTI',
+  'Air Bud TV',
+  'feature',
+  'https://www.commonsensemedia.org/movie-reviews/chestnut-hero-of-central-park',
+  ''),
+ ('Air Bud: Golden Receiver',
+  'comedy',
+  'A golden retriever and his young owner find friendship and teamwork on the football field.',
+  '1998',
+  'Feature film',
+  'FJFqC8o1fVE',
+  'Air Bud TV',
+  'feature',
+  'https://www.commonsensemedia.org/movie-reviews/air-bud-golden-receiver',
+  ''),
+ ('The Tender Tale of Cinderella Penguin',
+  'animation',
+  'A playful penguin adaptation of a familiar fairy tale.',
+  '1981',
+  '9 min',
+  'QXpXyUn3cJI',
+  'National Film Board of Canada',
+  'short',
+  'https://www.nfb.ca/film/the_tender_tale_of_cinderella_penguin/',
+  'https://www.nfb.ca/film/the_tender_tale_of_cinderella_penguin/'),
+ ('The Dingles',
+  'animation',
+  'A woman and her three cats face an unexpectedly windy day.',
+  '1988',
+  '7 min',
+  '5HxpnNpupVQ',
+  'National Film Board of Canada',
+  'short',
+  'https://www.nfb.ca/film/dingles/',
+  'https://www.nfb.ca/film/dingles/'),
+ ('The Friends of Kwan Ming',
+  'animation',
+  'A generous traveler finds help from friends when he faces a difficult challenge.',
+  '2002',
+  '7 min',
+  'HVxB3dmAXbY',
+  'National Film Board of Canada',
+  'short',
+  'https://www.nfb.ca/film/friends_of_kwan_ming/',
+  'https://www.nfb.ca/film/friends_of_kwan_ming/'),
+ ('The Boy and the Snow Goose',
+  'animation',
+  'A boy cares for a snow goose and discovers the meaning of friendship across the changing seasons.',
+  '1984',
+  '10 min',
+  '0DadON-A7ws',
+  'National Film Board of Canada',
+  'short',
+  'https://www.nfb.ca/film/boy_snow_goose/',
+  'https://www.nfb.ca/film/boy_snow_goose/')]
+YOUTUBE_FULL_MOVIES.update({r[0]:r[5] for r in RELIABLE_NEW_FILMS})
+COMPLETE_RELEASE_CREDITS.update({r[0]:"Official publisher upload from "+r[6]+". Use the original player; availability varies by country." for r in RELIABLE_NEW_FILMS})
+FEATURE_FILM_TITLES = FEATURE_FILM_TITLES | {r[0] for r in RELIABLE_NEW_FILMS if r[7]=="feature"}
+SHORT_FILM_TITLES = SHORT_FILM_TITLES | {r[0] for r in RELIABLE_NEW_FILMS if r[7]=="short"}
+BATCH_THUMBNAILS.update({r[0]:"https://i.ytimg.com/vi/"+r[5]+"/hqdefault.jpg" for r in RELIABLE_NEW_FILMS})
+BATCH_VIDEO_IDS.update({r[0]:r[5] for r in RELIABLE_NEW_FILMS})
+RELIABLE_PUBLISHER_PAGES={r[0]:(r[5],r[9]) for r in RELIABLE_NEW_FILMS if r[9]}
+
 def youtube_full_movie_id(movie):
     video_id = YOUTUBE_FULL_MOVIES.get(movie.get("title"))
     if video_id and movie.get("video") == "https://www.youtube.com/watch?v=" + video_id:
@@ -2295,6 +2445,7 @@ def homepage_html():
         label = online_video_label(movie)
         movie["full_video"] = bool(movie["video_available"] and label != "Sample clip")
         movie["youtube_movie_id"] = youtube_full_movie_id(movie)
+        movie["publisher_page"] = reliable_publisher_page(movie)
         movie["archive_movie_id"] = archive_movie_id(movie)
         movie["non_youtube_release"] = is_curated_non_youtube(movie)
         movie["video_mime"] = "video/webm" if movie["non_youtube_release"] and movie["title"] == HERO_TITLE else "video/mp4"
@@ -3642,6 +3793,21 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
 html.mucyo2-player-open .mucyo2-bottom,html:fullscreen .mucyo2-bottom{display:none!important}
 @media(prefers-reduced-motion:reduce){.mucyo2-bottom *{transition:none!important}}
 
+
+/* Playback health feedback is visible outside the original provider player. */
+.reliable-bar[hidden],.reliable-publisher[hidden]{display:none!important}
+.reliable-bar{background:#101d2e;border:1px solid #2e435c;border-radius:10px;padding:12px 15px;margin:10px 0 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;text-align:left}
+.reliable-copy{min-width:180px;flex:1}.reliable-state{font-size:13px;font-weight:700;color:#c0dbfb;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+.reliable-state:before{content:"";width:8px;height:8px;display:inline-block;background:#85b8fe;border-radius:50%;flex:none}
+.reliable-bar[data-state="playing"] .reliable-state:before{background:#7dd6a3}.reliable-bar[data-state="error"] .reliable-state:before{background:#ef9a97}
+.reliable-bar[data-state="slow"] .reliable-state:before,.reliable-bar[data-state="offline"] .reliable-state:before{background:#f1d08a}
+.reliable-message{font-size:13px;color:#aebfd4;line-height:1.5;margin:0}
+.reliable-actions{display:flex;flex-wrap:wrap;align-items:center;gap:9px}
+.reliable-actions button,.reliable-publisher{border:1px solid #436181;border-radius:7px;padding:9px 13px;background:#223950;color:#ecf4ff!important;text-decoration:none;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.reliable-actions button:disabled{opacity:.5;cursor:wait}.reliable-actions button:hover:not(:disabled),.reliable-publisher:hover{background:#335777}
+.reliable-actions a:focus-visible,.reliable-actions button:focus-visible{outline:2px solid #a3d0ff;outline-offset:2px}
+@media(max-width:620px){.reliable-bar{padding:10px 11px}.reliable-copy{flex:1 0 100%}.reliable-actions button{min-height:42px}}
+
 /* Advanced movie filters */
 .advanced-movie-filters{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin:16px 0 20px}
 .advanced-movie-filters label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#bfd1e7;min-width:140px}
@@ -3937,6 +4103,7 @@ html.mucyo2-player-open .mucyo2-bottom,html:fullscreen .mucyo2-bottom{display:no
                 <button type="button" id="detailsStop" onclick="closeDetailsPlayer()">Close player</button>
             </div>
         </div>
+        <section id="movieReliableBar" class="reliable-bar" hidden aria-label="Playback status"><div class="reliable-copy" role="status" aria-live="polite"><p class="reliable-state" id="movieReliableState">Connecting</p><p class="reliable-message" id="movieReliableMessage"></p></div><div class="reliable-actions"><button id="movieReliableRetry" type="button">Retry video</button><a class="reliable-publisher" id="movieReliablePublisher" hidden target="_blank" rel="noopener noreferrer">Publisher page ↗</a></div></section>
         <div id="trailerContainer" style="display:none">
             <iframe id="trailerFrame" title="Movie trailer" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
         </div>
@@ -4062,6 +4229,85 @@ function mucyo2Updates(){
 
 // Only initialize the official IFrame API in response to a movie/trailer play.
 // The provider's own controls, ads, and territorial restrictions remain intact.
+
+function reliableText(en,fr,rw){
+    return typeof mucyo2Language!=="undefined"&&mucyo2Language==="fr"?fr:typeof mucyo2Language!=="undefined"&&mucyo2Language==="rw"?rw:en;
+}
+function reliableYouTubeError(code) {
+    switch(Number(code)){
+    case 100:return reliableText("The provider reports that the video is unavailable or private.","Le fournisseur indique que la vidéo est indisponible ou privée.","Uwatanze videwo avuga ko itaboneka cyangwa ari iyihariye.");
+    case 101:case 150:return reliableText("The owner does not allow playback in this embedded player. You can check the official source.","Le propriétaire interdit la lecture intégrée. Consultez la source officielle.","Nyirayo ntiyemera ko ireberwa muri uyu mukinnyi. Reba aho yaturutse.");
+    case 153:return reliableText("The provider could not verify the embedded player. Try the official source.","Le fournisseur n’a pas pu vérifier le lecteur intégré. Consultez la source officielle.","Uwatanze videwo ntiyashoboye kugenzura uyu mukinnyi. Reba aho yaturutse.");
+    case 2:return reliableText("The provider rejected the playback request. The source needs review.","Le fournisseur a refusé la demande. La source doit être vérifiée.","Uwatanze videwo yanze ubusabe. Aho yaturutse hakwiye kugenzurwa.");
+    case 5:return reliableText("The official player could not play this video. You can retry or check the original source.","Le lecteur officiel ne peut pas lire cette vidéo. Réessayez ou consultez la source.","Uyu mukinnyi ntiwashoboye kwerekana videwo. Ongera ugerageze cyangwa urebe aho yaturutse.");
+    default:return reliableText("The official player reported an error. Availability may vary by region.","Le lecteur officiel a signalé une erreur. La disponibilité peut varier selon la région.","Umukinnyi yerekanye ikosa. Kuboneka kwa videwo bishobora guterwa n'igihugu.");
+    }
+}
+function reliableDirectError(code){
+    if(code===2)return reliableText("A network error interrupted the video. Check your connection and retry.","Une erreur réseau a interrompu la vidéo. Vérifiez votre connexion et réessayez.","Interineti yagize ikibazo. Yigenzure wongere ugerageze.");
+    if(code===3||code===4)return reliableText("This browser could not decode the video or use its format. The source may need review.","Le navigateur ne peut pas lire ce format. La source doit peut-être être vérifiée.","Mushakisha ntiyashoboye kwerekana iyi videwo. Aho yaturutse hakwiye kugenzurwa.");
+    return reliableText("Playback could not continue. Retry if you want to try again.","La lecture a été interrompue. Réessayez si vous le souhaitez.","Videwo ntiyakomeje. Ongera ugerageze nibiba ngombwa.");
+}
+function reliableController(prefix){
+    const by=s=>document.getElementById(prefix+s), bar=by("Bar"),state=by("State"),msg=by("Message"),retry=by("Retry"),publisher=by("Publisher");
+    let current=null,timer=null,lastRetry=0;
+    const labels={
+      connecting:()=>reliableText("Connecting","Connexion","Iri guhuza"),
+      ready:()=>reliableText("Player ready","Lecteur prêt","Umukinnyi witeguye"),
+      playing:()=>reliableText("Playing","Lecture en cours","Iri kurebwa"),
+      buffering:()=>reliableText("Buffering","Mise en mémoire tampon","Iri gukurura videwo"),
+      paused:()=>reliableText("Paused","En pause","Yahagaze"),
+      complete:()=>reliableText("Finished","Terminé","Yarangiye"),
+      slow:()=>reliableText("Taking longer than expected","Chargement prolongé","Biratinda"),
+      offline:()=>reliableText("Connection offline","Hors connexion","Nta interineti"),
+      error:()=>reliableText("Playback issue","Problème de lecture","Ikibazo cyo kureba"),
+      unverified:()=>reliableText("Playback unverified","Lecture non vérifiée","Kureba ntibyagenzuwe"),
+    };
+    function stopTimer(){if(timer!==null){clearTimeout(timer);timer=null;}}
+    function reset(){stopTimer();current=null;bar.hidden=true;retry.disabled=false;if(publisher){publisher.hidden=true;publisher.removeAttribute("href");}}
+    function set(next,message=""){
+        if(!current)return;
+        stopTimer();current.state=next;bar.dataset.state=next;
+        state.textContent=labels[next]?labels[next]():next;msg.textContent=message;
+        msg.hidden=!message;bar.hidden=false;
+        if(next==="connecting"||next==="buffering"){
+            const session=current;timer=setTimeout(()=>{
+                if(current===session&&(session.state==="connecting"||session.state==="buffering")){
+                    set("slow",reliableText("This may be a slow connection. Wait, retry, or open the official source. No failed-playback report was sent.","La connexion est peut-être lente. Patientez, réessayez ou ouvrez la source officielle. Aucun signalement d’échec n’a été envoyé.","Interineti ishobora kuba itinda. Tegereza, ongera ugerageze cyangwa ufungure aho videwo yaturutse."));
+                }
+            },16000);
+        }
+    }
+    function attach(tryAgain,page=""){
+        reset();current={retry:tryAgain,state:"connecting"};bar.hidden=false;
+        retry.textContent=reliableText("Retry video","Réessayer la vidéo","Ongera ugerageze");
+        if(publisher&&page&&page.startsWith("https://www.nfb.ca/film/")){
+            publisher.href=page;publisher.hidden=false;
+            publisher.textContent=reliableText("Publisher page ↗","Page du producteur ↗","Urubuga rw'uwakoze filimi ↗");
+        }
+        if(navigator.onLine===false)set("offline",reliableText("Reconnect, then select Retry.","Reconnectez-vous, puis réessayez.","Ongera uhuze interineti, hanyuma ugerageze."));
+        else set("connecting",reliableText("Opening the original player…","Ouverture du lecteur original…","Umukinnyi wemewe urafunguka…"));
+    }
+    function ready(){set("ready",reliableText("Press Play if the video has not started.","Appuyez sur Lecture si la vidéo n’a pas démarré.","Kanda Play niba videwo itaratangira."));}
+    function playing(){set("playing");}
+    function buffering(){if(current?.state!=="buffering"&&current?.state!=="slow")set("buffering",reliableText("Waiting for video data…","En attente des données vidéo…","Videwo iri gukururwa…"));}
+    function unknown(){set("unverified",reliableText("The original player may still work; playback monitoring is unavailable here.","Le lecteur original peut fonctionner ; le suivi de lecture est indisponible.","Umukinnyi wemewe ushobora gukora; ntidushobora kugenzura uko ikinwa."));}
+    function error(text){set("error",text);}
+    function providerState(n){
+        if(n===1)playing();else if(n===3)buffering();else if(n===2)set("paused");else if(n===0)set("complete");else if(n===5)ready();
+    }
+    retry.onclick=()=>{
+        if(!current||Date.now()-lastRetry<1200)return;
+        lastRetry=Date.now();const again=current.retry;
+        if(typeof again==="function")again();
+    };
+    window.addEventListener("offline",()=>{if(current)set("offline",reliableText("Reconnect, then select Retry.","Reconnectez-vous, puis réessayez.","Ongera uhuze interineti, hanyuma ugerageze."));});
+    window.addEventListener("online",()=>{if(current?.state==="offline")set("ready",reliableText("Connection restored. Retry if playback has not resumed.","Connexion rétablie. Réessayez si la lecture n’a pas repris.","Interineti yagarutse. Ongera ugerageze niba videwo idakomeje."));});
+    return {reset,set,attach,ready,playing,buffering,unknown,error,providerState,hasSession:()=>!!current};
+}
+
+const movieReliability=reliableController("movieReliable");
+let directReliabilityReported=false;
 let mucyo2YTSession=null,mucyo2YTPromise=null;
 function mucyo2YtApi(){
     if(window.YT&&typeof window.YT.Player==="function")return Promise.resolve(window.YT);
@@ -4076,21 +4322,39 @@ function mucyo2YtApi(){
     }).catch(error=>{mucyo2YTPromise=null;throw error;});
     return mucyo2YTPromise;
 }
+
 function mucyo2WatchYT(frame,movie,isFull){
     const session={frame,movie,isFull,player:null,reported:false};mucyo2YTSession=session;
     mucyo2YtApi().then(YT=>{
         if(mucyo2YTSession!==session||!frame.isConnected)return;
         try{
             session.player=new YT.Player(frame,{events:{
-                onError:()=>{
+                onReady:e=>{
+                    if(mucyo2YTSession!==session)return;
+                    session.player=e.target;
+                    // Ready means the iframe accepts commands, not that playback succeeded.
+                    let n=-1;try{n=e.target.getPlayerState();}catch(_){}
+                    if(n===1)movieReliability.playing();
+                    else if(n===3)movieReliability.buffering();
+                    else movieReliability.ready();
+                },
+                onStateChange:e=>{
+                    if(mucyo2YTSession!==session)return;
+                    movieReliability.providerState(e.data);
+                    if(e.data===1)showVideoStatus("");
+                },
+                onError:e=>{
                     if(mucyo2YTSession!==session)return;
                     if(isFull&&!session.reported){session.reported=true;mucyoMediaEvent("movie_error",movie.id);}
-                    showVideoStatus("The official video could not play here. Check the original source; availability may vary.");
+                    const message=reliableYouTubeError(e?.data);
+                    movieReliability.error(message);
+                    // The existing fullscreen status stays useful when the bar is outside the frame.
+                    showVideoStatus(message);
                 },
-                onAutoplayBlocked:()=>{if(mucyo2YTSession===session)showVideoStatus("Press Play on the video to begin watching.");}
+                onAutoplayBlocked:()=>{if(mucyo2YTSession===session){movieReliability.ready();showVideoStatus("");}}
             }});
-        }catch(_){}
-    }).catch(()=>{});
+        }catch(_){if(mucyo2YTSession===session)movieReliability.unknown();}
+    }).catch(()=>{if(mucyo2YTSession===session)movieReliability.unknown();});
 }
 function mucyo2StopYT(){
     const session=mucyo2YTSession;mucyo2YTSession=null;
@@ -5168,6 +5432,7 @@ function showVideoStatus(message) {
     status.hidden = !message;
 }
 function stopTrailers() {
+    movieReliability.reset();
     mucyo2StopYT();
     const officialLink = document.getElementById("officialMovieLink");
     officialLink.hidden = true;
@@ -5197,6 +5462,8 @@ function stopDirectPlayback() {
 }
 function showDetailsPlayer(movie, kind) {
     document.getElementById("player").hidden = false;
+    movieReliability.attach(()=>{if(kind==="trailer")startTrailerPlayback(movie);else startDirectPlayback(movie,false);},kind==="trailer"?"":movie.publisher_page||"");
+    if(kind==="archive")movieReliability.unknown();
     document.getElementById("playerHeading").textContent = kind === "trailer" ? "Trailer" : "Now playing";
     document.getElementById("playerMovieTitle").textContent = movie.title;
     const credit = document.getElementById("playerVideoCredit");
@@ -5233,12 +5500,12 @@ function closeDetailsPlayer() {
     document.getElementById("detailsWatch").focus({preventScroll:true});
     document.querySelector(".details-hero").scrollIntoView({behavior:reduceMotion.matches ? "instant" : "smooth"});
 }
-function startDirectPlayback(movie) {
+function startDirectPlayback(movie, countRequest=true) {
     if (!movie?.video_available) {
         showVideoStatus("This video is not currently available.");
         return;
     }
-    if (movie.full_video) {viewerRecord("movie",movie.id);mucyoMediaEvent("movie_open",movie.id);}
+    if (movie.full_video && countRequest) {viewerRecord("movie",movie.id);mucyoMediaEvent("movie_open",movie.id);}
     if (movie.archive_movie_id) {
         startArchiveMoviePlayback(movie);
         return;
@@ -5251,6 +5518,7 @@ function startDirectPlayback(movie) {
     stopTrailers();
     showVideoStatus("");
     currentDirectMovie = movie;
+    directReliabilityReported=false;
     showDetailsPlayer(movie, "video");
     directStage.hidden = false;
     setPlayerLoading(true);
@@ -5276,7 +5544,7 @@ function startDirectPlayback(movie) {
     player.play().catch(error => {
         if (token === videoLoadToken && error.name !== "AbortError") {
             setPlayerLoading(false);
-            showVideoStatus("Press the play button to start the video.");
+            if (!player.error) { movieReliability.ready(); showVideoStatus("Press the play button to start the video."); }
         }
     });
     document.getElementById("player").scrollIntoView({behavior:reduceMotion.matches ? "instant" : "smooth", block:"start"});
@@ -5340,10 +5608,19 @@ player.addEventListener("ended", () => {
 player.addEventListener("error", () => {
     if (currentDirectMovie && document.getElementById("videoSource").getAttribute("src")) {
         setPlayerLoading(false);
-        if (currentDirectMovie.full_video) mucyoMediaEvent("movie_error",currentDirectMovie.id);
-        showVideoStatus("This video could not be loaded. Try again or use the original source link, if available.");
+        const code=player.error?.code;
+        if(currentDirectMovie.full_video&&!directReliabilityReported&&code!==1){
+            directReliabilityReported=true;mucyoMediaEvent("movie_error",currentDirectMovie.id);
+        }
+        const message=reliableDirectError(code);movieReliability.error(message);showVideoStatus(message);
     }
 });
+player.addEventListener("playing",()=>{if(currentDirectMovie){movieReliability.playing();showVideoStatus("");}});
+player.addEventListener("waiting",()=>{if(currentDirectMovie&&!player.paused)movieReliability.buffering();});
+player.addEventListener("stalled",()=>{if(currentDirectMovie&&!player.paused)movieReliability.buffering();});
+player.addEventListener("canplay",()=>{if(currentDirectMovie&&!player.error&&player.paused)movieReliability.ready();});
+player.addEventListener("pause",()=>{if(currentDirectMovie&&!player.error&&!player.ended)movieReliability.set("paused");});
+player.addEventListener("ended",()=>{if(currentDirectMovie)movieReliability.set("complete");});
 window.addEventListener("pagehide", () => saveActiveVideoProgress(true));
 document.addEventListener("visibilitychange", () => {
     if (document.hidden) saveActiveVideoProgress(true);
@@ -6498,6 +6775,21 @@ main{max-width:1500px;margin:auto;padding:25px clamp(16px,4vw,48px) 65px}.hero{m
 html.mucyo2-player-open .mucyo2-bottom,html:fullscreen .mucyo2-bottom{display:none!important}
 @media(prefers-reduced-motion:reduce){.mucyo2-bottom *{transition:none!important}}
 
+
+/* Playback health feedback is visible outside the original provider player. */
+.reliable-bar[hidden],.reliable-publisher[hidden]{display:none!important}
+.reliable-bar{background:#101d2e;border:1px solid #2e435c;border-radius:10px;padding:12px 15px;margin:10px 0 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;text-align:left}
+.reliable-copy{min-width:180px;flex:1}.reliable-state{font-size:13px;font-weight:700;color:#c0dbfb;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+.reliable-state:before{content:"";width:8px;height:8px;display:inline-block;background:#85b8fe;border-radius:50%;flex:none}
+.reliable-bar[data-state="playing"] .reliable-state:before{background:#7dd6a3}.reliable-bar[data-state="error"] .reliable-state:before{background:#ef9a97}
+.reliable-bar[data-state="slow"] .reliable-state:before,.reliable-bar[data-state="offline"] .reliable-state:before{background:#f1d08a}
+.reliable-message{font-size:13px;color:#aebfd4;line-height:1.5;margin:0}
+.reliable-actions{display:flex;flex-wrap:wrap;align-items:center;gap:9px}
+.reliable-actions button,.reliable-publisher{border:1px solid #436181;border-radius:7px;padding:9px 13px;background:#223950;color:#ecf4ff!important;text-decoration:none;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.reliable-actions button:disabled{opacity:.5;cursor:wait}.reliable-actions button:hover:not(:disabled),.reliable-publisher:hover{background:#335777}
+.reliable-actions a:focus-visible,.reliable-actions button:focus-visible{outline:2px solid #a3d0ff;outline-offset:2px}
+@media(max-width:620px){.reliable-bar{padding:10px 11px}.reliable-copy{flex:1 0 100%}.reliable-actions button{min-height:42px}}
+
 </style>
 </head>
 <body><nav class="mucyo2-bottom" aria-label="Quick navigation">
@@ -6556,7 +6848,8 @@ html.mucyo2-player-open .mucyo2-bottom,html:fullscreen .mucyo2-bottom{display:no
       <div class="now-playing" aria-live="polite"><h3 id="nowTitle">Choose an episode</h3><p id="nowMeta" class="muted small"></p><p id="nowEpisodeDescription" class="muted small" hidden></p></div>
       <div class="player-actions"><button type="button" id="previous" class="action" disabled>Previous</button><button type="button" id="next" class="action primary" disabled>Next episode</button><button type="button" id="restart" class="action" disabled>Start over</button><button type="button" class="action" id="mucyo2TvFullscreen">Cinema fullscreen</button><a class="action" id="officialLink" hidden target="_blank" rel="noopener noreferrer">Open official video ↗</a></div>
 
-<details class="mucyo2-shortcuts"><summary>Keyboard shortcuts</summary><span>N: next episode · P: previous episode · F: fullscreen (when focus is outside the video)</span></details><div class="tv-auto-controls"><label class="tv-auto-toggle"><input type="checkbox" id="autoNext">Auto-play next available episode</label><span class="muted small">Within the selected season</span></div>
+<details class="mucyo2-shortcuts"><summary>Keyboard shortcuts</summary><span>N: next episode · P: previous episode · F: fullscreen (when focus is outside the video)</span></details><section id="tvReliableBar" class="reliable-bar" hidden aria-label="Playback status"><div class="reliable-copy" role="status" aria-live="polite"><p class="reliable-state" id="tvReliableState">Connecting</p><p class="reliable-message" id="tvReliableMessage"></p></div><div class="reliable-actions"><button id="tvReliableRetry" type="button">Retry video</button></div></section>
+<div class="tv-auto-controls"><label class="tv-auto-toggle"><input type="checkbox" id="autoNext">Auto-play next available episode</label><span class="muted small">Within the selected season</span></div>
 <div class="tv-next-banner" id="nextBanner" hidden><p id="nextMessage" aria-live="polite"></p><div class="tv-next-actions"><button class="action primary" type="button" id="playNextNow">Play now</button><button class="action" type="button" id="cancelNext">Cancel</button></div></div>
 
       <div class="source-note"><p id="progressStatus" role="status"></p><p id="credit"></p><p>Official videos may contain ads or be unavailable in some regions. Not all seasons are complete. Selection and collection numbers are not broadcast episode numbers.</p></div>
@@ -6689,6 +6982,84 @@ function mucyo2NavState(){
 }
 window.addEventListener("hashchange",mucyo2NavState);
 
+
+function reliableText(en,fr,rw){
+    return typeof mucyo2Language!=="undefined"&&mucyo2Language==="fr"?fr:typeof mucyo2Language!=="undefined"&&mucyo2Language==="rw"?rw:en;
+}
+function reliableYouTubeError(code) {
+    switch(Number(code)){
+    case 100:return reliableText("The provider reports that the video is unavailable or private.","Le fournisseur indique que la vidéo est indisponible ou privée.","Uwatanze videwo avuga ko itaboneka cyangwa ari iyihariye.");
+    case 101:case 150:return reliableText("The owner does not allow playback in this embedded player. You can check the official source.","Le propriétaire interdit la lecture intégrée. Consultez la source officielle.","Nyirayo ntiyemera ko ireberwa muri uyu mukinnyi. Reba aho yaturutse.");
+    case 153:return reliableText("The provider could not verify the embedded player. Try the official source.","Le fournisseur n’a pas pu vérifier le lecteur intégré. Consultez la source officielle.","Uwatanze videwo ntiyashoboye kugenzura uyu mukinnyi. Reba aho yaturutse.");
+    case 2:return reliableText("The provider rejected the playback request. The source needs review.","Le fournisseur a refusé la demande. La source doit être vérifiée.","Uwatanze videwo yanze ubusabe. Aho yaturutse hakwiye kugenzurwa.");
+    case 5:return reliableText("The official player could not play this video. You can retry or check the original source.","Le lecteur officiel ne peut pas lire cette vidéo. Réessayez ou consultez la source.","Uyu mukinnyi ntiwashoboye kwerekana videwo. Ongera ugerageze cyangwa urebe aho yaturutse.");
+    default:return reliableText("The official player reported an error. Availability may vary by region.","Le lecteur officiel a signalé une erreur. La disponibilité peut varier selon la région.","Umukinnyi yerekanye ikosa. Kuboneka kwa videwo bishobora guterwa n'igihugu.");
+    }
+}
+function reliableDirectError(code){
+    if(code===2)return reliableText("A network error interrupted the video. Check your connection and retry.","Une erreur réseau a interrompu la vidéo. Vérifiez votre connexion et réessayez.","Interineti yagize ikibazo. Yigenzure wongere ugerageze.");
+    if(code===3||code===4)return reliableText("This browser could not decode the video or use its format. The source may need review.","Le navigateur ne peut pas lire ce format. La source doit peut-être être vérifiée.","Mushakisha ntiyashoboye kwerekana iyi videwo. Aho yaturutse hakwiye kugenzurwa.");
+    return reliableText("Playback could not continue. Retry if you want to try again.","La lecture a été interrompue. Réessayez si vous le souhaitez.","Videwo ntiyakomeje. Ongera ugerageze nibiba ngombwa.");
+}
+function reliableController(prefix){
+    const by=s=>document.getElementById(prefix+s), bar=by("Bar"),state=by("State"),msg=by("Message"),retry=by("Retry"),publisher=by("Publisher");
+    let current=null,timer=null,lastRetry=0;
+    const labels={
+      connecting:()=>reliableText("Connecting","Connexion","Iri guhuza"),
+      ready:()=>reliableText("Player ready","Lecteur prêt","Umukinnyi witeguye"),
+      playing:()=>reliableText("Playing","Lecture en cours","Iri kurebwa"),
+      buffering:()=>reliableText("Buffering","Mise en mémoire tampon","Iri gukurura videwo"),
+      paused:()=>reliableText("Paused","En pause","Yahagaze"),
+      complete:()=>reliableText("Finished","Terminé","Yarangiye"),
+      slow:()=>reliableText("Taking longer than expected","Chargement prolongé","Biratinda"),
+      offline:()=>reliableText("Connection offline","Hors connexion","Nta interineti"),
+      error:()=>reliableText("Playback issue","Problème de lecture","Ikibazo cyo kureba"),
+      unverified:()=>reliableText("Playback unverified","Lecture non vérifiée","Kureba ntibyagenzuwe"),
+    };
+    function stopTimer(){if(timer!==null){clearTimeout(timer);timer=null;}}
+    function reset(){stopTimer();current=null;bar.hidden=true;retry.disabled=false;if(publisher){publisher.hidden=true;publisher.removeAttribute("href");}}
+    function set(next,message=""){
+        if(!current)return;
+        stopTimer();current.state=next;bar.dataset.state=next;
+        state.textContent=labels[next]?labels[next]():next;msg.textContent=message;
+        msg.hidden=!message;bar.hidden=false;
+        if(next==="connecting"||next==="buffering"){
+            const session=current;timer=setTimeout(()=>{
+                if(current===session&&(session.state==="connecting"||session.state==="buffering")){
+                    set("slow",reliableText("This may be a slow connection. Wait, retry, or open the official source. No failed-playback report was sent.","La connexion est peut-être lente. Patientez, réessayez ou ouvrez la source officielle. Aucun signalement d’échec n’a été envoyé.","Interineti ishobora kuba itinda. Tegereza, ongera ugerageze cyangwa ufungure aho videwo yaturutse."));
+                }
+            },16000);
+        }
+    }
+    function attach(tryAgain,page=""){
+        reset();current={retry:tryAgain,state:"connecting"};bar.hidden=false;
+        retry.textContent=reliableText("Retry video","Réessayer la vidéo","Ongera ugerageze");
+        if(publisher&&page&&page.startsWith("https://www.nfb.ca/film/")){
+            publisher.href=page;publisher.hidden=false;
+            publisher.textContent=reliableText("Publisher page ↗","Page du producteur ↗","Urubuga rw'uwakoze filimi ↗");
+        }
+        if(navigator.onLine===false)set("offline",reliableText("Reconnect, then select Retry.","Reconnectez-vous, puis réessayez.","Ongera uhuze interineti, hanyuma ugerageze."));
+        else set("connecting",reliableText("Opening the original player…","Ouverture du lecteur original…","Umukinnyi wemewe urafunguka…"));
+    }
+    function ready(){set("ready",reliableText("Press Play if the video has not started.","Appuyez sur Lecture si la vidéo n’a pas démarré.","Kanda Play niba videwo itaratangira."));}
+    function playing(){set("playing");}
+    function buffering(){if(current?.state!=="buffering"&&current?.state!=="slow")set("buffering",reliableText("Waiting for video data…","En attente des données vidéo…","Videwo iri gukururwa…"));}
+    function unknown(){set("unverified",reliableText("The original player may still work; playback monitoring is unavailable here.","Le lecteur original peut fonctionner ; le suivi de lecture est indisponible.","Umukinnyi wemewe ushobora gukora; ntidushobora kugenzura uko ikinwa."));}
+    function error(text){set("error",text);}
+    function providerState(n){
+        if(n===1)playing();else if(n===3)buffering();else if(n===2)set("paused");else if(n===0)set("complete");else if(n===5)ready();
+    }
+    retry.onclick=()=>{
+        if(!current||Date.now()-lastRetry<1200)return;
+        lastRetry=Date.now();const again=current.retry;
+        if(typeof again==="function")again();
+    };
+    window.addEventListener("offline",()=>{if(current)set("offline",reliableText("Reconnect, then select Retry.","Reconnectez-vous, puis réessayez.","Ongera uhuze interineti, hanyuma ugerageze."));});
+    window.addEventListener("online",()=>{if(current?.state==="offline")set("ready",reliableText("Connection restored. Retry if playback has not resumed.","Connexion rétablie. Réessayez si la lecture n’a pas repris.","Interineti yagarutse. Ongera ugerageze niba videwo idakomeje."));});
+    return {reset,set,attach,ready,playing,buffering,unknown,error,providerState,hasSession:()=>!!current};
+}
+
+const tvReliability=reliableController("tvReliable");
 const shows = JSON.parse(document.getElementById('seriesData').textContent);
 const get = id => document.getElementById(id);
 const grid = get('seriesGrid'), search = get('seriesSearch'), seasonSelect = get('seasonSelect');
@@ -7027,6 +7398,7 @@ function record(session, ended=false, refresh=false){
     }catch(_){/* Player may be closing or the source may not expose timing. */}
 }
 function closeActive(){
+    tvReliability.reset();
     cancelAutoNext();
     if(!active)return;
     const session=active;record(session,false,true);
@@ -7083,6 +7455,8 @@ function attachTiming(session){
                 onReady:e=>{
                     if(active!==session)return;
                     session.player=e.target;session.ready=true;
+                    let initial=-1;try{initial=e.target.getPlayerState();}catch(_){}
+                    if(initial===1)tvReliability.playing();else if(initial===3)tvReliability.buffering();else tvReliability.ready();
                     // Autoplay may start while the API is still loading.
                     try{if(e.target.getPlayerState()===1){session.played=true;recordTvStart(session);}}catch(_){}
                     // The start parameter provides fallback resume even without the API.
@@ -7090,21 +7464,23 @@ function attachTiming(session){
                 },
                 onStateChange:e=>{
                     if(active!==session)return;
+                    tvReliability.providerState(e.data);
                     if(e.data===1){if(session.ended)cancelAutoNext();session.played=true;session.ended=false;session.failed=false;recordTvStart(session);}
                     if(e.data===2)record(session,false,true);
                     if(e.data===0){record(session,true,true);scheduleAutoNext(session);}
                 },
                 onAutoplayBlocked:()=>{
-                    if(active===session)status('Press Play on the video to begin watching.');
+                    if(active===session){tvReliability.ready();status('Press Play on the video to begin watching.');}
                 },
-                onError:()=>{
+                onError:e=>{
                     if(active!==session)return;session.failed=true;cancelAutoNext();
+                    tvReliability.error(reliableYouTubeError(e?.data));
                     if(!session.analyticsError){session.analyticsError=true;mucyoMediaEvent('episode_error',session.video);}
                     status('The official video could not play here. Try the official video link.',true);
                 }
             }});
-        }catch(_){status('Playback can continue, but automatic progress saving is unavailable.',true);}
-    }).catch(()=>{if(active===session)status('Playback can continue, but automatic progress saving is unavailable.',true);});
+        }catch(_){if(active===session){tvReliability.unknown();status('Playback may continue, but progress saving is unavailable.',true);}}
+    }).catch(()=>{if(active===session){tvReliability.unknown();status('Playback may continue, but progress saving is unavailable.',true);}});
 }
 function playEpisode(i,startOver=false){
     const ep=selectedSeason().episodes[i];if(!ep||!validId(ep.video))return;
@@ -7121,6 +7497,7 @@ function playEpisode(i,startOver=false){
     frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';
     const session={video:ep.video,iframe:frame,player:null,ready:false,played:false,ended:false,failed:false};
     active=session;get('screen').replaceChildren(frame);
+    tvReliability.attach(()=>{if(active===session){const i=episodeIndex;closeActive();playEpisode(i);}});
     get('nowTitle').textContent=ep.title;get('nowEpisodeDescription').textContent=ep.description||'';get('nowEpisodeDescription').hidden=!ep.description;get('nowMeta').textContent=selectedSeason().label+' · '+ep.label+(start?' · Resuming at '+timeText(start):'');
     const link=get('officialLink');link.href='https://www.youtube.com/watch?v='+ep.video;link.hidden=false;
     status('Loading official player…');syncEpisodeButtons();updateButtons();attachTiming(session);
@@ -8043,7 +8420,39 @@ def mucyo2_health_summary():
         note="Open the media-health page to try again."
     return ('<section class="panel"><h2>Automatic media health</h2><p>'+html_escape(message)+
             '</p><p class="muted">'+html_escape(note)+
-            ' The daily dashboard-triggered sample checks up to 20 sources. Errors require review; regional playback is not guaranteed.</p><a href="/admin/health">Review media health →</a></section>')
+            ' The daily dashboard-triggered sample checks up to 20 sources. Errors require review; regional playback is not guaranteed.</p>'+reliable_review_list()+'<a href="/admin/health">Review media health →</a></section>')
+
+
+# MUCYO_MOVIE_RELIABILITY_V1
+def reliable_seed_movies(db):
+    if db.execute("INSERT INTO admin_catalog_meta (key) VALUES (?) ON CONFLICT DO NOTHING RETURNING key",
+                  ("movie_reliability_batch_v1",)).fetchone():
+        for title,genre,summary,year,duration,video,publisher,kind,review,page in RELIABLE_NEW_FILMS:
+            db.execute("""INSERT INTO admin_catalog
+                (title,genre,summary,poster,trailer,video,date,duration,featured_rank)
+                VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING""",
+                (title,genre,summary,"https://i.ytimg.com/vi/"+video+"/hqdefault.jpg","",
+                 "https://www.youtube.com/watch?v="+video,year,duration,0))
+
+def reliable_publisher_page(movie):
+    # Fixed official publisher film pages, for a matching exact upload only.
+    entry=RELIABLE_PUBLISHER_PAGES.get(movie.get("title"))
+    if entry and youtube_full_movie_id(movie)==entry[0]:
+        return entry[1]
+    return ""
+
+def reliable_review_list():
+    # Only aggregate player error events, no viewing history or user identity.
+    try:
+        rows,_=media_health_catalog()
+        flagged=sorted((row for row in rows if row.get("errors",0)>0),
+                       key=lambda row:(-row["errors"],row["title"].lower()))[:8]
+        if not flagged:
+            return '<p class="muted">No reported player errors for current titles in this period.</p>'
+        items="".join('<li><a href="'+html_escape(row["href"],quote=True)+'">'+html_escape(row["title"])+'</a> <strong>'+str(row["errors"])+'</strong> '+("report" if row["errors"]==1 else "reports")+'</li>' for row in flagged)
+        return '<h3 style="font-size:15px;margin:14px 0 4px">Most reported playback issues (7 days)</h3><ol style="padding-left:22px">'+items+'</ol><p class="muted">Reports can reflect a temporary connection or regional restriction. Review before replacing a source.</p>'
+    except Exception:
+        return '<p class="muted">Reported issues could not be loaded.</p>'
 
 class Website(BaseHTTPRequestHandler):
     def admin_send(self, title, content, status=200, cookie=None, media_page=False, health_page=False):
