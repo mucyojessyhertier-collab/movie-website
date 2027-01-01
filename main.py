@@ -1948,6 +1948,7 @@ def initialize_catalog(seed=True):
         if seed:
             viewer_seed_movies(db)
             cinematic_seed_movies(db)
+            mucyo2_seed_movies(db)
 
 
 def launch_cutoff(days):
@@ -2174,6 +2175,44 @@ SHORT_FILM_TITLES = SHORT_FILM_TITLES | {r[0] for r in CINEMATIC_NEW_FILMS if r[
 BATCH_THUMBNAILS.update({r[0]:"https://i.ytimg.com/vi/"+r[5]+"/hqdefault.jpg" for r in CINEMATIC_NEW_FILMS})
 BATCH_VIDEO_IDS.update({r[0]:r[5] for r in CINEMATIC_NEW_FILMS})
 
+MUCYO2_FILMS = [('Time Toys',
+  'adventure',
+  'Friends discover futuristic toys and work together to protect their neighborhood.',
+  '2016',
+  '87 min',
+  'Fe1OyB1qCDc',
+  'Family Central (Voltage Pictures license)',
+  'https://www.commonsensemedia.org/movie-reviews/time-toys'),
+ ('My Brother the Pig',
+  'comedy',
+  'A sister has an unexpected adventure when her younger brother undergoes a magical transformation.',
+  '1999',
+  'Feature film',
+  'WfrO3fLP8zc',
+  'FilmRise Movies',
+  'https://www.imdb.com/title/tt0165396'),
+ ('A Doggone Christmas',
+  'adventure',
+  'Two brothers befriend a remarkable dog and try to reunite him with a loving home.',
+  '2016',
+  '83 min',
+  '2FZTay9_H68',
+  'Family Central',
+  'https://tubitv.com/movies/473361/a-doggone-christmas'),
+ ('A Doggone Hollywood',
+  'comedy',
+  'Young fans help a canine television star discover life away from the spotlight.',
+  '2017',
+  '85 min',
+  'FM6UmKS2klw',
+  'Family Central (Vision Films license)',
+  'https://tubitv.com/movies/473359/a-doggone-hollywood')]
+YOUTUBE_FULL_MOVIES.update({r[0]:r[5] for r in MUCYO2_FILMS})
+COMPLETE_RELEASE_CREDITS.update({r[0]:"Official publisher/distributor upload from "+r[6]+". Original player only; regional availability may change." for r in MUCYO2_FILMS})
+FEATURE_FILM_TITLES = FEATURE_FILM_TITLES | {r[0] for r in MUCYO2_FILMS}
+BATCH_THUMBNAILS.update({r[0]:"https://i.ytimg.com/vi/"+r[5]+"/hqdefault.jpg" for r in MUCYO2_FILMS})
+BATCH_VIDEO_IDS.update({r[0]:r[5] for r in MUCYO2_FILMS})
+
 def youtube_full_movie_id(movie):
     video_id = YOUTUBE_FULL_MOVIES.get(movie.get("title"))
     if video_id and movie.get("video") == "https://www.youtube.com/watch?v=" + video_id:
@@ -2249,7 +2288,9 @@ def video_is_available(movie):
 def homepage_html():
     # Prevent imported data from terminating the script element.
     catalog = get_catalog()
+    today_counts=mucyo2_daily_activity()
     for movie in catalog:
+        movie["today_play_requests"]=today_counts.get(str(movie["id"]),0)
         movie["video_available"] = video_is_available(movie)
         label = online_video_label(movie)
         movie["full_video"] = bool(movie["video_available"] and label != "Sample clip")
@@ -2288,7 +2329,7 @@ def homepage_html():
         for show in list(reversed(TV_SERIES))[:8]
     ]
     latest_payload = json.dumps(latest_series, ensure_ascii=True).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
-    return html.replace("__MUCYO_CATALOG_JSON__", payload, 1).replace("__MUCYO_RECENT_SERIES_JSON__", latest_payload, 1)
+    return html.replace("__MUCYO_CATALOG_JSON__", payload, 1).replace("__MUCYO_RECENT_SERIES_JSON__", latest_payload, 1).replace("__MUCYO2_RECENT_SERIES__",latest_payload,1).replace("__MUCYO2_RELEASES__",mucyo2_public_releases(),1)
 
 
 ADMIN_PASSWORD = os.environ.get("MUCYO_ADMIN_PASSWORD", "")
@@ -3560,6 +3601,47 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
     #featuredMovie *,#movies .movie,.full-movie-card,.recent-card{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
 
+
+/* MUCYO 2.0 shared UI */
+.mucyo2-lang{display:inline-flex;align-items:center;gap:6px;color:#b7c9de;font-size:13px;font-weight:600;white-space:nowrap}
+.mucyo2-lang select{border:1px solid #3d5068;border-radius:8px;padding:8px;background:#172538;color:#f0f6ff;font:inherit;max-width:140px}
+.mucyo2-search-tools{position:relative;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.mucyo2-voice{display:flex;align-items:center;gap:7px;padding:10px;border:1px solid #405876;border-radius:9px;background:#20334c;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.mucyo2-voice svg,.mucyo2-bottom svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#mucyo2VoiceStatus{font-size:12px;color:#bed1e7;margin:0;max-width:240px}
+#mucyo2Suggestions{position:absolute;top:calc(100% + 5px);right:0;width:min(340px,85vw);z-index:15;background:#172538;padding:5px;border:1px solid #435a76;border-radius:11px;box-shadow:0 10px 28px #050b18b0}
+#mucyo2Suggestions[hidden],#mucyo2VoiceStatus[hidden]{display:none!important}
+#mucyo2Suggestions button{display:block;width:100%;border:0;background:transparent;color:#eef6ff;font:inherit;text-align:left;padding:10px 12px;border-radius:6px;cursor:pointer}
+#mucyo2Suggestions button:hover,#mucyo2Suggestions button[aria-selected=true]{background:#2b4666}
+.mucyo2-updates{padding:12px 5% 0;scroll-margin-top:100px}.mucyo2-updates details{background:#142033;border:1px solid #2a3d55;border-radius:12px}
+.mucyo2-updates summary{padding:15px 18px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none}.mucyo2-updates summary h2{font-size:19px;margin:0 0 2px}.mucyo2-updates summary div{display:flex;align-items:center;gap:12px}
+#mucyo2Unread{font-size:12px;color:#c6dfff;background:#29476b;border-radius:20px;padding:3px 10px}.mucyo2-note-tools{display:flex;align-items:center;gap:12px;padding:10px 18px;border-top:1px solid #26384e}
+.mucyo2-note-tools a{color:#a4c9f6}.mucyo2-note-tools button{background:#304d6e;color:#f0f6ff;border:0;border-radius:6px;padding:9px 13px;cursor:pointer}
+#mucyo2NotificationList{padding:0 18px 12px}.mucyo2-notice-section h3{margin:14px 0 4px;font-size:14px;color:#9abde7}
+.mucyo2-notice-section a,.mucyo2-notice-section p{display:block;margin:0;padding:8px 0;border-bottom:1px solid #2a3d50;color:#e4edfa;text-decoration:none}
+.mucyo2-notice-section a:hover{text-decoration:underline}.mucyo2-notice-section:last-child :last-child{border:0}
+.mucyo2-rank{font-size:24px;font-weight:800;color:#9cc5f9;line-height:1;margin:8px 0 3px}
+.mucyo2-reason{font-size:12px;color:#a8c3e2;line-height:1.4}
+.mucyo2-shortcuts{font-size:12px;color:#c5d5e9;margin:6px 0}.mucyo2-shortcuts summary{cursor:pointer;color:#c6ddf9}
+.mucyo2-bottom{display:none}
+#screen:fullscreen{width:100vw;height:100vh;max-width:none;max-height:none;background:#000;aspect-ratio:auto}
+#screen:fullscreen iframe{width:100%;height:100%}
+@media(max-width:700px){
+    body{padding-bottom:calc(65px + env(safe-area-inset-bottom))!important}
+    .mucyo2-bottom{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;z-index:100;left:0;right:0;bottom:0;padding:5px 2px calc(5px + env(safe-area-inset-bottom));background:#0d1725;border-top:1px solid #30445d}
+    .mucyo2-bottom a{display:flex;min-height:48px;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:#c3d6ee;font-size:10px;font-weight:600;line-height:1.15;text-align:center;padding:4px 1px;overflow-wrap:anywhere}
+    .mucyo2-bottom a[aria-current=page]{color:#fff;background:#23364f;border-radius:9px}
+    .mucyo2-bottom a:focus-visible,.mucyo2-voice:focus-visible{outline:2px solid #a9d1ff;outline-offset:-2px}
+    .mucyo2-lang{padding:6px 9px;flex-wrap:wrap}
+    .mucyo2-search-tools{flex:1 0 auto}.mucyo2-voice span{font-size:12px}
+    #mucyo2Suggestions{left:auto;right:0}
+    #movies .category-rail,.recent-rail,.trending-rail,.full-movie-rail,#seasonArtRail{scroll-snap-type:x proximity;overscroll-behavior-inline:contain}
+    .category-rail .movie,.recent-rail>*,.trending-rail>*,.full-movie-rail>*,#seasonArtRail>*{scroll-snap-align:start}
+    .mucyo2-updates{padding:8px 5% 0}
+}
+html.mucyo2-player-open .mucyo2-bottom,html:fullscreen .mucyo2-bottom{display:none!important}
+@media(prefers-reduced-motion:reduce){.mucyo2-bottom *{transition:none!important}}
+
 /* Advanced movie filters */
 .advanced-movie-filters{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin:16px 0 20px}
 .advanced-movie-filters label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#bfd1e7;min-width:140px}
@@ -3616,6 +3698,13 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
     </div>
 </div>
 
+<nav class="mucyo2-bottom" aria-label="Quick navigation">
+<a href="/" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/></svg><span>Home</span></a>
+<a href="/#browse" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>Search</span></a>
+<a href="/series" aria-label="TV Series"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="m8 2 4 4 4-4"/></svg><span>TV Series</span></a>
+<a href="/favourites" aria-label="Favourites"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.6c0 4.5-8.8 10.1-8.8 10.1S3.2 13.1 3.2 8.6C3.2 3.4 9 2.5 12 7c3-4.5 8.8-3.6 8.8 1.6z"/></svg><span>Favourites</span></a>
+<a href="/#mucyoUpdates" aria-label="Updates"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></svg><span>Updates</span></a>
+</nav>
 <header class="site-header">
     <a class="logo" href="/">MUCYO <span>MOVIES</span></a>
     <button type="button" id="mucyoMenuToggle" class="mucyo-menu-toggle" aria-controls="mucyoNav" aria-expanded="false"><span class="menu-glyph" aria-hidden="true">☰</span><span class="menu-label">Menu</span></button>
@@ -3633,6 +3722,8 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
         <button type="button" id="mucyoInstallApp" hidden>Install app</button>
         <a href="#trendingMovies">Trending</a>
         <button type="button" id="mucyoLowData" aria-pressed="false" title="Reloads the page using your chosen data setting">Low data</button>
+        <label class="mucyo2-lang"><span>Language</span><select id="mucyo2Language" aria-label="Language"><option value="en">English</option><option value="fr">Français</option><option value="rw">Kinyarwanda</option></select></label>
+        <a href="/#mucyoUpdates">Updates</a>
         <a href="/profiles" class="profile-button">Profile</a>
     </nav>
 </header>
@@ -3672,6 +3763,10 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
 
 </section>
 
+<section id="mucyoUpdates" class="mucyo2-updates" aria-labelledby="mucyoUpdateHeading">
+<details id="mucyo2Notifications"><summary><div><h2 id="mucyoUpdateHeading">Notifications</h2><span id="mucyo2Unread" aria-live="polite"></span></div><span aria-hidden="true">⌄</span></summary>
+<div class="mucyo2-note-tools"><button id="mucyo2MarkRead" type="button">Mark all read</button><a href="/releases">Releases</a></div>
+<div id="mucyo2NotificationList"></div></details></section>
 <section id="recentlyAdded" aria-labelledby="recentlyAddedHeading">
     <div class="recent-heading"><h2 id="recentlyAddedHeading">Recently Added</h2></div>
     <div class="recent-subheading"><h3>Movies</h3><a href="#browse">Browse all movies</a></div>
@@ -3732,6 +3827,9 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
     <p class="trending-empty" id="continueEmpty">Play an available video to continue here. Trailers are not included.</p>
     <div class="trending-rail" id="continueRail" aria-label="Resume videos"></div>
 </section>
+<section class="trending-section" id="dailyTop" aria-labelledby="dailyTopHeading">
+<div class="trending-heading"><h2 id="dailyTopHeading">Top 10 today</h2><span class="trending-period">Movie play requests · UTC day</span></div>
+<p class="trending-empty" id="dailyTopEmpty">No play requests recorded today yet.</p><div class="trending-rail" id="dailyTopRail" aria-label="Top movies today"></div></section>
 <section class="trending-section" id="trendingMovies" aria-labelledby="trendingHeading">
     <div class="trending-heading">
         <h2 id="trendingHeading">Trending Movies</h2>
@@ -3745,7 +3843,11 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
         <h2 id="browseHeading">Browse movies</h2>
         <div class="catalog-search">
             <input type="search" id="search" aria-label="Search movies by title" placeholder="Search movies..." oninput="searchMovies()">
-            <button type="button" id="clearSearch" hidden>Clear</button>
+            <button type="button" id="clearSearch" hidden>Clear</button><div class="mucyo2-search-tools">
+<button class="mucyo2-voice" type="button" id="mucyo2Voice" aria-label="Voice search"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg><span>Voice search</span></button>
+<p id="mucyo2VoiceStatus" role="status" hidden></p>
+<div id="mucyo2Suggestions" role="listbox" aria-label="Suggestions" hidden></div>
+</div>
         </div>
     </div>
     <div class="categories" aria-label="Filter movies by genre">
@@ -3838,6 +3940,7 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
         <div id="trailerContainer" style="display:none">
             <iframe id="trailerFrame" title="Movie trailer" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
         </div>
+        <details class="mucyo2-shortcuts"><summary>Keyboard shortcuts</summary><span>K / Space: play/pause · J / L: ±10s · M: mute · F: fullscreen · ↑ / ↓: volume</span></details>
         <div class="cinema-player" id="cinemaPlayer" tabindex="0" aria-label="Movie player">
             <p id="videoStatus" role="status" hidden></p>
             <iframe id="youtubeTrailerPlayer" title="Movie trailer" style="display:none; border:0;"
@@ -3912,6 +4015,106 @@ const directStage = document.getElementById("directVideoStage");
 const progressBar = document.getElementById("progressBar");
 let controlsHideTimer;
 let currentDirectMovie = null;
+const mucyo2RecentSeries=__MUCYO2_RECENT_SERIES__;
+const mucyo2Releases=__MUCYO2_RELEASES__;
+
+function mucyo2RenderTop(){
+    const rail=document.getElementById("dailyTopRail"),empty=document.getElementById("dailyTopEmpty");
+    rail.replaceChildren();
+    const ranked=catalog.filter(m=>m.full_video&&m.today_play_requests>0).sort((a,b)=>b.today_play_requests-a.today_play_requests||a.title.localeCompare(b.title)).slice(0,10);
+    empty.hidden=!!ranked.length;rail.hidden=!ranked.length;
+    ranked.forEach((movie,i)=>{
+        const card=document.createElement("button");card.type="button";card.className="trending-card";
+        const image=document.createElement("img");image.loading="lazy";image.decoding="async";image.alt="";
+        image.onerror=()=>{image.onerror=null;image.src=titleArtwork(movie);};
+        image.src=movie.poster||(movie.batch_artwork_id?"https://i.ytimg.com/vi/"+movie.batch_artwork_id+"/hqdefault.jpg":titleArtwork(movie));
+        const rank=document.createElement("span");rank.className="mucyo2-rank";rank.textContent=String(i+1).padStart(2,"0");
+        const title=document.createElement("strong");title.textContent=movie.title;
+        const meta=document.createElement("small");meta.textContent=movie.today_play_requests+" "+(mucyo2Language==="fr"?"demandes de lecture":mucyo2Language==="rw"?"ubusabe bwo kureba":"play requests");
+        card.append(image,rank,title,meta);card.onclick=()=>openMovieDetails(movie.title,movie.video,movie.genre);rail.append(card);
+    });
+}
+function mucyo2Updates(){
+    const movies=catalog.slice().reverse().slice(0,4),series=mucyo2RecentSeries.slice(0,3),releases=mucyo2Releases.slice(0,3);
+    const list=document.getElementById("mucyo2NotificationList"),badge=document.getElementById("mucyo2Unread"),read=document.getElementById("mucyo2MarkRead");
+    const signature=JSON.stringify(["2.0",movies.map(m=>m.id),series.map(s=>s.id),releases.map(r=>r.title+" "+r.date)]);
+    const amount=1+movies.length+series.length+releases.length;
+    let seen=false;try{seen=localStorage.getItem("mucyo2_updates_read")===signature;}catch(_){}
+    function badgeSync(){badge.textContent=seen?"0":String(amount);read.disabled=seen;}
+    function group(label,items){
+        if(!items.length)return;
+        const section=document.createElement("div");section.className="mucyo2-notice-section";
+        const h=document.createElement("h3");h.textContent=mucyo2T(label);section.append(h);
+        for(const item of items){
+            const node=document.createElement(item.href?"a":"p");node.textContent=item.text;
+            if(item.href)node.href=item.href;
+            section.append(node);
+        }list.append(section);
+    }
+    group("Site announcement",[{text:mucyo2T("MUCYO MOVIES 2.0 is here")}]);
+    group("New movies",movies.map(m=>({text:m.title,href:"/?movie="+encodeURIComponent(m.title)})));
+    group("New TV series",series.map(s=>({text:s.title,href:"/series?show="+encodeURIComponent(s.id)})));
+    group("Upcoming cinema releases",releases.map(r=>({text:r.title+" · "+r.date,href:"/releases"})));
+    badgeSync();read.onclick=()=>{seen=true;try{localStorage.setItem("mucyo2_updates_read",signature);}catch(_){}badgeSync();};
+    function jump(){if(location.hash==="#mucyoUpdates")document.getElementById("mucyo2Notifications").open=true;}
+    jump();window.addEventListener("hashchange",jump);
+}
+
+// Only initialize the official IFrame API in response to a movie/trailer play.
+// The provider's own controls, ads, and territorial restrictions remain intact.
+let mucyo2YTSession=null,mucyo2YTPromise=null;
+function mucyo2YtApi(){
+    if(window.YT&&typeof window.YT.Player==="function")return Promise.resolve(window.YT);
+    if(mucyo2YTPromise)return mucyo2YTPromise;
+    mucyo2YTPromise=new Promise((resolve,reject)=>{
+        let done=false,timer;
+        const script=document.createElement("script");script.src="https://www.youtube.com/iframe_api";script.async=true;
+        const before=window.onYouTubeIframeAPIReady;
+        function finish(error){if(done)return;done=true;clearTimeout(timer);if(error){script.remove();reject(error);}else resolve(window.YT);}
+        window.onYouTubeIframeAPIReady=()=>{if(typeof before==="function"){try{before();}catch(_){}}if(window.YT&&typeof window.YT.Player==="function")finish();};
+        script.onerror=()=>finish(new Error("API unavailable"));timer=setTimeout(()=>finish(new Error("API timeout")),12000);document.head.appendChild(script);
+    }).catch(error=>{mucyo2YTPromise=null;throw error;});
+    return mucyo2YTPromise;
+}
+function mucyo2WatchYT(frame,movie,isFull){
+    const session={frame,movie,isFull,player:null,reported:false};mucyo2YTSession=session;
+    mucyo2YtApi().then(YT=>{
+        if(mucyo2YTSession!==session||!frame.isConnected)return;
+        try{
+            session.player=new YT.Player(frame,{events:{
+                onError:()=>{
+                    if(mucyo2YTSession!==session)return;
+                    if(isFull&&!session.reported){session.reported=true;mucyoMediaEvent("movie_error",movie.id);}
+                    showVideoStatus("The official video could not play here. Check the original source; availability may vary.");
+                },
+                onAutoplayBlocked:()=>{if(mucyo2YTSession===session)showVideoStatus("Press Play on the video to begin watching.");}
+            }});
+        }catch(_){}
+    }).catch(()=>{});
+}
+function mucyo2StopYT(){
+    const session=mucyo2YTSession;mucyo2YTSession=null;
+    if(!session?.player)return;
+    const old=session.frame,parent=old.parentNode;if(!parent)return;
+    const fresh=old.cloneNode(false);fresh.removeAttribute("src");const next=old.nextSibling;
+    try{session.player.destroy();}catch(_){}
+    if(old.parentNode===parent)old.replaceWith(fresh);
+    else if(next?.parentNode===parent)parent.insertBefore(fresh,next);
+    else parent.appendChild(fresh);
+}
+function mucyo2YTUrl(id,extra){
+    const p=new URLSearchParams({autoplay:"1",rel:"0",playsinline:"1",enablejsapi:"1"});
+    if(["http:","https:"].includes(location.protocol))p.set("origin",location.origin);
+    return "https://www.youtube-nocookie.com/embed/"+id+"?"+p.toString();
+}
+function mucyo2HomeInit(){
+    mucyo2InitLanguage();mucyo2RenderTop();mucyo2Updates();mucyo2NavState();
+    mucyo2SetupSearch(document.getElementById("search"),catalog,item=>openMovieDetails(item.title,item.video,item.genre));
+    const details=document.getElementById("movieDetails");
+    const sync=()=>document.documentElement.classList.toggle("mucyo2-player-open",details.style.display==="block");
+    new MutationObserver(sync).observe(details,{attributes:true,attributeFilter:["style"]});sync();
+}
+
 let lastAudibleVolume = 1;
 let theaterMode = false;
 let directLoading = false;
@@ -4148,6 +4351,8 @@ playerContainerForControls.addEventListener("keydown", event => {
     else if (key === "l") skipVideo(10);
     else if (key === "arrowleft") skipVideo(-5);
     else if (key === "arrowright") skipVideo(5);
+    else if (key === "arrowup") changeVolume(player.volume+0.1);
+    else if (key === "arrowdown") changeVolume(player.volume-0.1);
     else if (key === "m") toggleMute();
     else if (key === "f") toggleFullscreen();
     else return;
@@ -4157,6 +4362,123 @@ syncVolume();
 updateTimeline();
 updatePlayControls();
 syncTheaterMode();
+
+
+// Smart search: local title indexes only. No text queries sent to the server.
+function mucyo2Normalize(v){return String(v||"").normalize("NFD").toLowerCase().replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim();}
+function mucyo2Distance(a,b){
+    if(Math.abs(a.length-b.length)>2)return 99;
+    let prev=Array.from({length:b.length+1},(_,i)=>i);
+    for(let i=1;i<=a.length;i++){let next=[i];for(let j=1;j<=b.length;j++)next[j]=Math.min(next[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=next;}return prev[b.length];
+}
+function mucyo2Score(title,query){
+    const t=mucyo2Normalize(title),q=mucyo2Normalize(query);
+    if(!q||q.length>100)return 0;
+    if(t===q)return 300;
+    if(t.startsWith(q))return 200;
+    if(t.includes(q))return 150;
+    const terms=q.split(" "),words=t.split(" ");
+    if(terms.every(term=>words.some(w=>w.startsWith(term))))return 100;
+    if(q.length<3||terms.length>8)return 0;
+    const scores=terms.map(term=>Math.min(...words.map(w=>term.length>2&&term.length<40?mucyo2Distance(term,w):term===w?0:99)));
+    return scores.every((d,i)=>d<=(terms[i].length>=7?2:terms[i].length>=3?1:0))?80-scores.reduce((a,b)=>a+b,0)*8:0;
+}
+const MUCYO2_LABELS={"Home":["Accueil","Ahabanza"],"Movies":["Films","Filimi"],"Full movies":["Films complets","Filimi zuzuye"],"TV Series":["Séries TV","Seri za televiziyo"],"My TV List":["Ma liste TV","Urutonde rwa seri"],"Recently Added":["Ajouts récents","Ibyongeweho vuba"],"History":["Historique","Amateka yo kureba"],"Favourites":["Favoris","Ibyo nkunda"],"Releases":["Sorties","Filimi zizasohoka"],"TV mode":["Mode TV","Uburyo bwa TV"],"Profile":["Profil","Umwirondoro"],"Trending":["Tendances","Ibikunzwe"],"Ad-free":["Sans publicité","Nta matangazo"],"Menu":["Menu","Ibikubiyemo"],"Install app":["Installer l’application","Shyiramo porogaramu"],"Low data: on":["Économie de données : oui","Kuzigama interineti: yego"],"Low data: off":["Économie de données : non","Kuzigama interineti: oya"],"Language":["Langue","Ururimi"],"Search":["Rechercher","Shakisha"],"Updates":["Actualités","Amakuru mashya"],"Notifications":["Notifications","Amakuru mashya"],"Mark all read":["Tout marquer comme lu","Shyira byose ku byasomwe"],"New movies":["Nouveaux films","Filimi nshya"],"New TV series":["Nouvelles séries","Seri nshya"],"Upcoming cinema releases":["Prochaines sorties cinéma","Filimi zitegerejwe muri sinema"],"Site announcement":["Annonce du site","Itangazo ry'urubuga"],"MUCYO MOVIES 2.0 is here":["MUCYO MOVIES 2.0 est arrivé","MUCYO MOVIES 2.0 irahari"],"Featured movie":["Film à la une","Filimi yatoranyijwe"],"Featured series":["Série à la une","Seri yatoranyijwe"],"Explore movies":["Explorer les films","Reba filimi"],"More info":["Plus d’infos","Andi makuru"],"Play preview":["Lire l’extrait","Reba incamake"],"Pause preview":["Pause de l’extrait","Hagarika incamake"],"Preview off (low data)":["Extrait désactivé (économie)","Incamake yazimijwe (kuzigama interineti)"],"Browse all movies":["Voir tous les films","Reba filimi zose"],"Browse all series":["Voir toutes les séries","Reba seri zose"],"Recommended for you":["Recommandé pour vous","Ibyo ushobora gukunda"],"Manage history":["Gérer l’historique","Cunga amateka"],"Based on your saved titles, favourites, ratings and optional viewing history.":["Selon vos favoris, notes, listes et historique facultatif.","Bishingiye ku byo wabitse, ukunda, wahaye amanota n'amateka wahisemo kubika."],"Watch Full Movies":["Regarder des films complets","Reba filimi zuzuye"],"Ad-Free Movies":["Films sans publicité","Filimi zitagira amatangazo"],"Continue Watching":["Continuer à regarder","Komeza kureba"],"Saved on this browser":["Enregistré sur ce navigateur","Byabitswe muri iyi mushakisha"],"Saved in this browser":["Enregistré sur ce navigateur","Byabitswe muri iyi mushakisha"],"Trending Movies":["Films populaires","Filimi zikunzwe"],"Trailer launches · last 7 days":["Lancements de bandes-annonces · 7 jours","Incamake zafunguwe · iminsi 7"],"Top 10 today":["Top 10 aujourd’hui","Izikunzwe 10 uyu munsi"],"Movie play requests · UTC day":["Demandes de lecture · jour UTC","Filimi zasabwe kurebwa · umunsi UTC"],"No play requests recorded today yet.":["Aucune demande de lecture aujourd’hui.","Nta filimi yasabwe kurebwa uyu munsi."],"Browse movies":["Parcourir les films","Shakisha filimi"],"Search movies...":["Rechercher un film…","Shakisha filimi…"],"Search series or episodes…":["Rechercher une série ou un épisode…","Shakisha seri cyangwa igice…"],"Clear":["Effacer","Siba"],"Voice search":["Recherche vocale","Shakisha ukoresheje ijwi"],"Suggestions":["Suggestions","Ibyo ushobora gushakisha"],"All":["Tous","Zose"],"Action":["Action","Ibikorwa"],"Comedy":["Comédie","Urwenya"],"Adventure":["Aventure","Urugendo"],"Animation":["Animation","Amashusho ashushanyije"],"Family":["Famille","Umuryango"],"Release year":["Année de sortie","Umwaka yasohokeyemo"],"All years":["Toutes les années","Imyaka yose"],"Year not set":["Année inconnue","Umwaka utazwi"],"Duration":["Durée","Igihe imara"],"Any duration":["Toutes les durées","Igihe cyose"],"Availability":["Disponibilité","Kuboneka"],"All movies":["Tous les films","Filimi zose"],"Full movie available":["Film complet disponible","Filimi yuzuye iraboneka"],"Trailer only":["Bande-annonce uniquement","Incamake gusa"],"Reset filters":["Réinitialiser","Subiza akayunguruzo ku ntangiriro"],"No movies match your search.":["Aucun film ne correspond.","Nta filimi ihuye n'ibyo washakishije."],"No matching series. Try a different title.":["Aucune série trouvée. Essayez un autre titre.","Nta seri yabonetse. Gerageza irindi zina."],"Under 30 minutes":["Moins de 30 minutes","Munsi y’iminota 30"],"30–89 minutes":["30–89 minutes","Iminota 30–89"],"90 minutes or more":["90 minutes ou plus","Iminota 90 cyangwa irenga"],"Duration not set":["Durée inconnue","Igihe kitazwi"],"Details only":["Informations uniquement","Amakuru gusa"],"Genre":["Genre","Ubwoko"],"All genres":["Tous les genres","Ubwoko bwose"],"Selections":["Sélections","Ibyatoranyijwe"],"Any number":["Tout nombre","Umubare wose"],"1–4 videos":["1–4 vidéos","Videwo 1–4"],"5 or more videos":["5 vidéos ou plus","Videwo 5 cyangwa zirenga"],"Season or collection":["Saison ou collection","Igihe cyangwa icyegeranyo"],"▶ Browse episodes":["▶ Voir les épisodes","▶ Reba ibice"],"＋ Add to TV Watchlist":["＋ Ajouter à ma liste TV","＋ Ongeraho ku rutonde rwa seri"],"✓ Saved in TV Watchlist":["✓ Enregistré dans ma liste TV","✓ Yabitswe ku rutonde rwa seri"],"Other animation":["Autres animations","Andi mashusho ashushanyije"],"My TV Watchlist":["Ma liste TV","Urutonde rwa seri"],"Seasons & collections":["Saisons et collections","Ibihe n'ibyegeranyo"],"Episodes":["Épisodes","Ibice"],"Previous":["Précédent","Icyabanje"],"Next episode":["Épisode suivant","Igice gikurikira"],"Start over":["Recommencer","Tangira bundi bushya"],"Auto-play next available episode":["Lire automatiquement l’épisode suivant","Fungura igice gikurikira ku buryo bwikora"],"Play now":["Lire maintenant","Reba ubu"],"Cancel":["Annuler","Reka"],"Within the selected season":["Dans la saison sélectionnée","Mu gihe cyatoranyijwe"],"My favourites":["Mes favoris","Ibyo nkunda"],"Your rating":["Votre note","Amanota yawe"],"Clear rating":["Effacer la note","Siba amanota"],"♡ Add favourite":["♡ Ajouter aux favoris","♡ Ongeraho ibyo ukunda"],"← Back to movies":["← Retour aux films","← Subira kuri filimi"],"Released":["Sortie","Yasohotse"],"Runtime":["Durée","Igihe imara"],"Quality":["Qualité","Ubwiza"],"Now playing":["Lecture en cours","Iri kurebwa"],"Trailer":["Bande-annonce","Incamake"],"Watch trailer":["Voir la bande-annonce","Reba incamake"],"▶ Watch movie":["▶ Regarder le film","▶ Reba filimi"],"▶ Watch trailer":["▶ Voir la bande-annonce","▶ Reba incamake"],"▶ Play video":["▶ Lire la vidéo","▶ Reba videwo"],"▶ Resume video":["▶ Reprendre","▶ Komeza kureba"],"WATCH MOVIE":["REGARDER LE FILM","REBA FILIMI"],"WATCH TRAILER":["VOIR LA BANDE-ANNONCE","REBA INCAMAKE"],"PLAY VIDEO":["LIRE LA VIDÉO","REBA VIDEWO"],"MORE INFO":["PLUS D’INFOS","ANDI MAKURU"],"+ Watchlist":["+ Ma liste","+ Urutonde"],"VIEW DETAILS":["VOIR DÉTAILS","REBA AMAKURU"],"You may also like":["Vous aimerez peut-être","Ibyo ushobora gukunda"],"Theater mode":["Mode cinéma","Uburyo bwa sinema"],"Fullscreen":["Plein écran","Ecran yose"],"Close player":["Fermer le lecteur","Funga ahareberwa"],"▶ Play":["▶ Lecture","▶ Reba"],"Ⅱ Pause":["Ⅱ Pause","Ⅱ Hagarika"],"↻ Replay":["↻ Rejouer","↻ Ongera urebe"],"Mute":["Couper le son","Zimya amajwi"],"Unmute":["Rétablir le son","Fungura amajwi"],"⛶ Fullscreen":["⛶ Plein écran","⛶ Ecran yose"],"Keyboard shortcuts":["Raccourcis clavier","Amabuto yihuse"],"Open official video ↗":["Ouvrir la vidéo officielle ↗","Fungura videwo yemewe ↗"],"Cinema fullscreen":["Cinéma plein écran","Sinema kuri ecran yose"],"Exit fullscreen":["Quitter le plein écran","Va kuri ecran yose"],"⛶ Exit fullscreen":["⛶ Quitter le plein écran","⛶ Va kuri ecran yose"],"Choose an episode":["Choisir un épisode","Hitamo igice"],"Preview unavailable":["Aperçu indisponible","Incamake ntiboneka"],"Poster unavailable":["Affiche indisponible","Ifoto ntiboneka"],"Sign in to rate and save favourites":["Connectez-vous pour noter et enregistrer","Injira utange amanota kandi ubike ibyo ukunda"],"Voice search is unavailable in this browser.":["Recherche vocale indisponible ici.","Gushakisha n'ijwi ntibiboneka hano."],"Listening…":["Écoute…","Ndumva…"],"No speech recognised. Try typing.":["Aucune parole reconnue. Essayez de taper.","Nta jambo ryumvikanye. Andika ibyo ushaka."]};
+let mucyo2Language="en";
+try{const stored=localStorage.getItem("mucyo2_language");if(["en","fr","rw"].includes(stored))mucyo2Language=stored;}catch(_){}
+function mucyo2T(text){
+    return mucyo2Language==="en"?text:MUCYO2_LABELS[text]?.[mucyo2Language==="fr"?0:1]||text;
+}
+function mucyo2Translate(){
+    const selector="#mucyoNav a,#mucyoNav button,.mucyo-menu-toggle .menu-label,.mucyo2-lang span,.mucyo2-bottom span,.mucyo2-voice span,#mucyo2VoiceStatus,#mucyoUpdateHeading,#mucyo2MarkRead,.mucyo2-note-tools a,.mucyo2-notice-section h3,.mucyo2-notice-section [data-static-label],.featured-label,#featuredWatch,#featuredPause,.featured-browse,.hero-kicker,#recentlyAdded h2,#recentlyAdded h3,#recentlyAdded .recent-subheading a,#viewerRecommendations .recent-heading a,#viewerRecommendations>p,#adFreeHeading,#fullMovieHeading,#continueHeading,#trendingHeading,#dailyTopHeading,#dailyTopEmpty,.trending-period,#browseHeading,#clearSearch,#browse .categories button,.advanced-movie-filters label,.advanced-movie-filters option,#movieResetFilters,#catalogEmpty,#movies .watch-button,#viewerRecommendations .full-movie-action,#detailsBack,.metadata-label,#detailsWatch,#detailsVideo,.details-watchlist,#moviePreferenceGuest a,#movieRatingLabel,#movieClearRating,#movieFavouriteButton,#moviePreferenceControls a,#playerHeading,#trailerButton,#officialMovieLink,#cinemaButton,#trailerFullscreen,#detailsStop,#playButton,#muteButton,#fullscreenButton,#similarHeading,.mucyo2-shortcuts summary,#resumeHeading,#tvWatchlistHeading,#catalogHeading,#tvRecommendationSection h2,#noMatches,#heroPlay,#saveSeries,.season-control,#tvWatchlist a,.tv-filter-bar label,.tv-filter-bar option,#tvResetFilters,#watchPanel .series-details>h3,#episodeHeading,#previous,#next,#restart,#officialLink,#playNextNow,#cancelNext,.tv-auto-controls label,.tv-auto-controls .small,#mucyo2TvFullscreen,#nowTitle";
+    for(const el of document.querySelectorAll(selector)){
+        // nowTitle can hold a movie/series title; only its empty state qualifies.
+        if(el.id==="nowTitle"&&el.textContent!=="Choose an episode")continue;
+        for(const node of el.childNodes){
+            if(node.nodeType!==3)continue;
+            const raw=node.nodeValue,clean=raw.trim();
+            const value=mucyo2T(clean);
+            if(value!==clean)node.nodeValue=raw.replace(clean,value);
+        }
+    }
+    for(const input of document.querySelectorAll("#search,#seriesSearch")){
+        const old=input.getAttribute("placeholder")||"";
+        const next=mucyo2T(old);if(next!==old)input.setAttribute("placeholder",next);
+    }
+    for(const el of document.querySelectorAll(".mucyo2-bottom a,#mucyo2Voice,#mucyo2Language,#mucyo2Suggestions")){
+        const old=el.getAttribute("aria-label")||"";const next=mucyo2T(old);if(next!==old)el.setAttribute("aria-label",next);
+    }
+}
+function mucyo2InitLanguage(){
+    const select=document.getElementById("mucyo2Language");
+    if(!select)return;
+    select.value=mucyo2Language;document.documentElement.lang=mucyo2Language;
+    select.addEventListener("change",()=>{
+        try{localStorage.setItem("mucyo2_language",select.value);location.reload();}
+        catch(_){select.value=mucyo2Language;}
+    });
+    if(mucyo2Language!=="en"){
+        mucyo2Translate();let pending=false;
+        new MutationObserver(()=>{if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;mucyo2Translate();});}})
+            .observe(document.body,{childList:true,characterData:true,subtree:true});
+    }
+}
+function mucyo2SetupSearch(input,items,open){
+    const list=document.getElementById("mucyo2Suggestions");if(!input||!list)return;
+    input.setAttribute("autocomplete","off");input.setAttribute("aria-autocomplete","list");input.setAttribute("role","combobox");
+    input.setAttribute("aria-controls",list.id);input.setAttribute("aria-expanded","false");
+    let entries=[],active=-1;
+    function close(){list.hidden=true;input.setAttribute("aria-expanded","false");input.removeAttribute("aria-activedescendant");active=-1;}
+    function select(i){
+        const item=entries[i];if(!item)return;
+        input.value=item.title;input.dispatchEvent(new Event("input",{bubbles:true}));close();open(item);
+    }
+    function update(){
+        entries=items.map(item=>({item,score:mucyo2Score(item.title,input.value)})).filter(x=>x.score>0)
+            .sort((a,b)=>b.score-a.score||a.item.title.localeCompare(b.item.title)).slice(0,6).map(x=>x.item);
+        list.replaceChildren();active=-1;input.removeAttribute("aria-activedescendant");
+        entries.forEach((item,i)=>{const b=document.createElement("button");b.type="button";b.id="mucyo2Suggestion"+i;b.setAttribute("role","option");b.setAttribute("aria-selected","false");b.textContent=item.title;b.addEventListener("click",()=>select(i));list.appendChild(b);});
+        list.hidden=!entries.length;input.setAttribute("aria-expanded",String(!list.hidden));
+    }
+    input.addEventListener("input",update);input.addEventListener("focus",update);
+    input.addEventListener("keydown",event=>{
+        if(event.key==="Escape"){close();return;}
+        if(list.hidden)return;
+        if(["ArrowDown","ArrowUp"].includes(event.key)){
+            event.preventDefault();active=(active+(event.key==="ArrowDown"?1:-1)+entries.length)%entries.length;
+            [...list.children].forEach((b,i)=>b.setAttribute("aria-selected",String(i===active)));
+            input.setAttribute("aria-activedescendant",list.children[active].id);
+        }else if(event.key==="Enter"&&active>=0){event.preventDefault();select(active);}
+    });
+    document.addEventListener("click",event=>{if(event.target!==input&&!list.contains(event.target))close();});
+    input.addEventListener("blur",()=>setTimeout(()=>{if(!list.contains(document.activeElement))close();},150));
+    const voice=document.getElementById("mucyo2Voice"),voiceStatus=document.getElementById("mucyo2VoiceStatus");
+    const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+    function status(message){voiceStatus.hidden=false;voiceStatus.textContent=mucyo2T(message);}
+    if(!Recognition){voice.disabled=true;voice.title=mucyo2T("Voice search is unavailable in this browser.");}
+    else voice.addEventListener("click",()=>{
+        const consent=mucyo2Language==="fr"?"La reconnaissance vocale du navigateur peut transmettre votre voix à son fournisseur. Autoriser une recherche maintenant ?":mucyo2Language==="rw"?"Mushakisha ishobora kohereza ijwi ryawe ku muyobozi wa serivisi. Wemera gushakisha ukoresheje ijwi ubu?":"Your browser's speech-recognition provider may process your voice. Allow one voice search now?";
+        if(!confirm(consent))return;
+        try{
+            const recognition=new Recognition();recognition.lang=({en:"en-US",fr:"fr-FR",rw:"rw-RW"})[mucyo2Language];recognition.continuous=false;recognition.interimResults=false;
+            voice.disabled=true;status("Listening…");
+            recognition.onresult=e=>{const t=e.results[0]?.[0]?.transcript;if(t){input.value=t;input.dispatchEvent(new Event("input",{bubbles:true}));input.focus();voiceStatus.hidden=true;}};
+            recognition.onerror=()=>status("No speech recognised. Try typing.");
+            recognition.onend=()=>{voice.disabled=false;if(voiceStatus.textContent===mucyo2T("Listening…"))status("No speech recognised. Try typing.");};
+            recognition.start();
+        }catch(_){voice.disabled=false;status("Voice search is unavailable in this browser.");}
+    });
+}
+function mucyo2NavState(){
+    const links=document.querySelectorAll(".mucyo2-bottom a");
+    const path=location.pathname;
+    for(const link of links){
+        const u=new URL(link.href,location.origin);
+        if(u.pathname===path&&u.hash===location.hash)link.setAttribute("aria-current","page");
+        else link.removeAttribute("aria-current");
+    }
+}
+window.addEventListener("hashchange",mucyo2NavState);
 
 let selectedGenre = "all";
 function filterCategory(category) {
@@ -4222,7 +4544,7 @@ function searchMovies() {
         row.rail.querySelectorAll(".movie").forEach(card => {
             const movie=catalogByTitle.get(card.querySelector("h3").textContent);
             const matches = !!movie && (selectedGenre === "all" || selectedGenre === genre)
-                && [movie.title,movie.summary,movie.date].filter(Boolean).join(" ").toLowerCase().includes(value)
+                && (!value || mucyo2Score(movie.title,value)>0 || mucyo2Normalize([movie.title,movie.summary,movie.date].filter(Boolean).join(" ")).includes(mucyo2Normalize(value)))
                 && movieMatchesFilters(movie);
             card.hidden = !matches;
             if (matches) count++;
@@ -4234,7 +4556,7 @@ function searchMovies() {
         }
         total += count;
     }
-    document.getElementById("movieFilterCount").textContent=total+" of "+catalog.length+" movies";
+    document.getElementById("movieFilterCount").textContent=mucyo2Language==="fr"?total+" sur "+catalog.length+" films":mucyo2Language==="rw"?total+" muri "+catalog.length+" za filimi":total+" of "+catalog.length+" movies";
     document.getElementById("catalogEmpty").hidden = total !== 0;
     document.getElementById("clearSearch").hidden = search.value === "";
 }
@@ -4846,6 +5168,7 @@ function showVideoStatus(message) {
     status.hidden = !message;
 }
 function stopTrailers() {
+    mucyo2StopYT();
     const officialLink = document.getElementById("officialMovieLink");
     officialLink.hidden = true;
     officialLink.removeAttribute("href");
@@ -4984,7 +5307,8 @@ function startOfficialMoviePlayback(movie) {
     const frame = document.getElementById("youtubeTrailerPlayer");
     frame.title = movie.title + " — full movie";
     frame.style.display = "block";
-    frame.src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0&playsinline=1";
+    frame.src = mucyo2YTUrl(id);
+    mucyo2WatchYT(frame,movie,true);
     document.getElementById("player").scrollIntoView({behavior:reduceMotion.matches ? "instant" : "smooth", block:"start"});
     // Use YouTube's own controls; no custom progress tracking or trailer stats.
 }
@@ -4997,7 +5321,9 @@ function startTrailerPlayback(movie) {
     const trailer = document.getElementById("youtubeTrailerPlayer");
     trailer.title = movie.title + " trailer";
     trailer.style.display = "block";
-    trailer.src = "https://www.youtube-nocookie.com/embed/" + movie.trailer + "?autoplay=1&rel=0";
+    trailer.src = mucyo2YTUrl(movie.trailer);
+    mucyo2WatchYT(trailer,movie,false);
+    if (/^[A-Za-z0-9_-]{11}$/.test(movie.trailer)) { const link=document.getElementById("officialMovieLink");link.href="https://www.youtube.com/watch?v="+movie.trailer;link.textContent="Open official video ↗";link.hidden=false; }
     document.getElementById("player").scrollIntoView({behavior:reduceMotion.matches ? "instant" : "smooth", block:"start"});
     recordTrailerLaunch(movie.title);
 }
@@ -5108,6 +5434,8 @@ function renderViewerRecommendations(){
         const meta=document.createElement('small');meta.textContent=[movie.date,movie.short_film?'Short film':'Full movie'].filter(Boolean).join(' · ');
         const action=document.createElement('span');action.className='full-movie-action';action.textContent='VIEW DETAILS';
         card.append(art,name,meta,action);
+        const reason=state?.movie_recommendation_reasons?.[String(movie.id)];
+        if(reason){const info=document.createElement("span");info.className="mucyo2-reason";info.textContent=(mucyo2Language==="fr"?"Genre préféré : ":mucyo2Language==="rw"?"Ubwoko ukunda: ":"Preferred genre: ")+mucyo2T(reason[0].toUpperCase()+reason.slice(1));card.append(info);}
         card.onclick=()=>openMovieDetails(movie.title,movie.video,movie.genre);
         movies.appendChild(card);loadCollectionPoster(art,img,placeholder,movie,false);
     }
@@ -5594,6 +5922,8 @@ if (linkedTitle && catalogByTitle.has(linkedTitle)) {
     });
 })();
 
+
+mucyo2HomeInit();
 </script>
 
 </body>
@@ -5998,6 +6328,55 @@ TV_SERIES.extend([{'id': 'octonauts',
                              'title': 'Official cartoon collection',
                              'video': 'd6r78sGOAp4'}]}]}])
 
+TV_SERIES.extend([{'id': 'numberblocks',
+  'title': 'Numberblocks',
+  'publisher': 'Numberblocks official',
+  'description': 'Animated adventures introducing counting, patterns and shapes.',
+  'theme': 'family',
+  'seasons': [{'label': 'Official episodes and collections',
+               'episodes': [{'label': 'Selection 1',
+                             'title': 'Numberblocks Fun — one-hour collection',
+                             'video': 'kOusAGNXfmE'},
+                            {'label': 'Selection 2',
+                             'title': 'Making Patterns and Shapes — collection',
+                             'video': 'fRL_atCYC2w'}]}]},
+ {'id': 'alphablocks',
+  'title': 'Alphablocks',
+  'publisher': 'Alphablocks official',
+  'description': 'Letter characters explore reading, spelling and phonics.',
+  'theme': 'family',
+  'seasons': [{'label': 'Official episodes and collections',
+               'episodes': [{'label': 'Selection 1',
+                             'title': 'Learn to Read — collection',
+                             'video': 'y2yHyoLF8MU'},
+                            {'label': 'Selection 2',
+                             'title': 'I Can Read — collection',
+                             'video': 'TudDmLIBH4c'}]}]},
+ {'id': 'kipper',
+  'title': 'Kipper',
+  'publisher': 'Fisher-Price official',
+  'description': "Gentle stories about a dog's everyday adventures with friends.",
+  'theme': 'family',
+  'seasons': [{'label': 'Official episodes and collections',
+               'episodes': [{'label': 'Selection 1',
+                             'title': 'Kipper Is Sick Today',
+                             'video': 'ROCa-5AitkQ'},
+                            {'label': 'Selection 2',
+                             'title': "Kipper's Seaside Adventure — collection",
+                             'video': 'B6uU7J4ZvQo'}]}]},
+ {'id': 'horrid-henry',
+  'title': 'Horrid Henry',
+  'publisher': 'Horrid Henry official',
+  'description': 'A mischievous schoolboy encounters comic challenges with his family and classmates.',
+  'theme': 'comedy',
+  'seasons': [{'label': 'Official episodes and collections',
+               'episodes': [{'label': 'Selection 1',
+                             'title': 'School prizes and more — collection',
+                             'video': 'zgoF0Q0zeM4'},
+                            {'label': 'Selection 2',
+                             'title': 'New shoes and sleepovers — collection',
+                             'video': 'E3F8eu6iYUk'}]}]}])
+
 TV_SERIES_HTML = r"""<!doctype html>
 <html lang="en">
 <head>
@@ -6078,12 +6457,59 @@ main{max-width:1500px;margin:auto;padding:25px clamp(16px,4vw,48px) 65px}.hero{m
 }
 @media(max-width:350px){.site-header[data-mobile-ready=true] #mucyoNav[data-open=true]{grid-template-columns:1fr}}
 
+
+/* MUCYO 2.0 shared UI */
+.mucyo2-lang{display:inline-flex;align-items:center;gap:6px;color:#b7c9de;font-size:13px;font-weight:600;white-space:nowrap}
+.mucyo2-lang select{border:1px solid #3d5068;border-radius:8px;padding:8px;background:#172538;color:#f0f6ff;font:inherit;max-width:140px}
+.mucyo2-search-tools{position:relative;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.mucyo2-voice{display:flex;align-items:center;gap:7px;padding:10px;border:1px solid #405876;border-radius:9px;background:#20334c;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.mucyo2-voice svg,.mucyo2-bottom svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#mucyo2VoiceStatus{font-size:12px;color:#bed1e7;margin:0;max-width:240px}
+#mucyo2Suggestions{position:absolute;top:calc(100% + 5px);right:0;width:min(340px,85vw);z-index:15;background:#172538;padding:5px;border:1px solid #435a76;border-radius:11px;box-shadow:0 10px 28px #050b18b0}
+#mucyo2Suggestions[hidden],#mucyo2VoiceStatus[hidden]{display:none!important}
+#mucyo2Suggestions button{display:block;width:100%;border:0;background:transparent;color:#eef6ff;font:inherit;text-align:left;padding:10px 12px;border-radius:6px;cursor:pointer}
+#mucyo2Suggestions button:hover,#mucyo2Suggestions button[aria-selected=true]{background:#2b4666}
+.mucyo2-updates{padding:12px 5% 0;scroll-margin-top:100px}.mucyo2-updates details{background:#142033;border:1px solid #2a3d55;border-radius:12px}
+.mucyo2-updates summary{padding:15px 18px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none}.mucyo2-updates summary h2{font-size:19px;margin:0 0 2px}.mucyo2-updates summary div{display:flex;align-items:center;gap:12px}
+#mucyo2Unread{font-size:12px;color:#c6dfff;background:#29476b;border-radius:20px;padding:3px 10px}.mucyo2-note-tools{display:flex;align-items:center;gap:12px;padding:10px 18px;border-top:1px solid #26384e}
+.mucyo2-note-tools a{color:#a4c9f6}.mucyo2-note-tools button{background:#304d6e;color:#f0f6ff;border:0;border-radius:6px;padding:9px 13px;cursor:pointer}
+#mucyo2NotificationList{padding:0 18px 12px}.mucyo2-notice-section h3{margin:14px 0 4px;font-size:14px;color:#9abde7}
+.mucyo2-notice-section a,.mucyo2-notice-section p{display:block;margin:0;padding:8px 0;border-bottom:1px solid #2a3d50;color:#e4edfa;text-decoration:none}
+.mucyo2-notice-section a:hover{text-decoration:underline}.mucyo2-notice-section:last-child :last-child{border:0}
+.mucyo2-rank{font-size:24px;font-weight:800;color:#9cc5f9;line-height:1;margin:8px 0 3px}
+.mucyo2-reason{font-size:12px;color:#a8c3e2;line-height:1.4}
+.mucyo2-shortcuts{font-size:12px;color:#c5d5e9;margin:6px 0}.mucyo2-shortcuts summary{cursor:pointer;color:#c6ddf9}
+.mucyo2-bottom{display:none}
+#screen:fullscreen{width:100vw;height:100vh;max-width:none;max-height:none;background:#000;aspect-ratio:auto}
+#screen:fullscreen iframe{width:100%;height:100%}
+@media(max-width:700px){
+    body{padding-bottom:calc(65px + env(safe-area-inset-bottom))!important}
+    .mucyo2-bottom{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;z-index:100;left:0;right:0;bottom:0;padding:5px 2px calc(5px + env(safe-area-inset-bottom));background:#0d1725;border-top:1px solid #30445d}
+    .mucyo2-bottom a{display:flex;min-height:48px;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:#c3d6ee;font-size:10px;font-weight:600;line-height:1.15;text-align:center;padding:4px 1px;overflow-wrap:anywhere}
+    .mucyo2-bottom a[aria-current=page]{color:#fff;background:#23364f;border-radius:9px}
+    .mucyo2-bottom a:focus-visible,.mucyo2-voice:focus-visible{outline:2px solid #a9d1ff;outline-offset:-2px}
+    .mucyo2-lang{padding:6px 9px;flex-wrap:wrap}
+    .mucyo2-search-tools{flex:1 0 auto}.mucyo2-voice span{font-size:12px}
+    #mucyo2Suggestions{left:auto;right:0}
+    #movies .category-rail,.recent-rail,.trending-rail,.full-movie-rail,#seasonArtRail{scroll-snap-type:x proximity;overscroll-behavior-inline:contain}
+    .category-rail .movie,.recent-rail>*,.trending-rail>*,.full-movie-rail>*,#seasonArtRail>*{scroll-snap-align:start}
+    .mucyo2-updates{padding:8px 5% 0}
+}
+html.mucyo2-player-open .mucyo2-bottom,html:fullscreen .mucyo2-bottom{display:none!important}
+@media(prefers-reduced-motion:reduce){.mucyo2-bottom *{transition:none!important}}
+
 </style>
 </head>
-<body>
+<body><nav class="mucyo2-bottom" aria-label="Quick navigation">
+<a href="/" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/></svg><span>Home</span></a>
+<a href="/#browse" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>Search</span></a>
+<a href="/series" aria-label="TV Series"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="m8 2 4 4 4-4"/></svg><span>TV Series</span></a>
+<a href="/favourites" aria-label="Favourites"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.6c0 4.5-8.8 10.1-8.8 10.1S3.2 13.1 3.2 8.6C3.2 3.4 9 2.5 12 7c3-4.5 8.8-3.6 8.8 1.6z"/></svg><span>Favourites</span></a>
+<a href="/#mucyoUpdates" aria-label="Updates"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></svg><span>Updates</span></a>
+</nav>
 <header class="site-header"><div class="header-inner">
 <a href="/" class="logo">MUCYO <span>MOVIES</span></a>
-<button type="button" id="mucyoMenuToggle" class="mucyo-menu-toggle" aria-controls="mucyoNav" aria-expanded="false"><span class="menu-glyph" aria-hidden="true">☰</span><span class="menu-label">Menu</span></button><nav id="mucyoNav" aria-label="Main navigation"><a href="/">Home</a><a href="/#fullMovies">Movies</a><a href="/series" aria-current="page">TV Series</a><a href="#tvWatchlist">My TV List</a><a href="/#recentlyAdded">Recently Added</a><a href="/history">History</a><a href="/favourites">Favourites</a><a href="/releases">Releases</a><a href="/tv">TV mode</a><a href="/profiles">Profile</a></nav>
+<button type="button" id="mucyoMenuToggle" class="mucyo-menu-toggle" aria-controls="mucyoNav" aria-expanded="false"><span class="menu-glyph" aria-hidden="true">☰</span><span class="menu-label">Menu</span></button><nav id="mucyoNav" aria-label="Main navigation"><a href="/">Home</a><a href="/#fullMovies">Movies</a><a href="/series" aria-current="page">TV Series</a><a href="#tvWatchlist">My TV List</a><a href="/#recentlyAdded">Recently Added</a><a href="/history">History</a><a href="/favourites">Favourites</a><a href="/releases">Releases</a><a href="/tv">TV mode</a><a href="/#mucyoUpdates">Updates</a><label class="mucyo2-lang"><span>Language</span><select id="mucyo2Language" aria-label="Language"><option value="en">English</option><option value="fr">Français</option><option value="rw">Kinyarwanda</option></select></label><a href="/profiles">Profile</a></nav>
 </div></header>
 <main>
 <section class="hero" aria-labelledby="heroTitle">
@@ -6107,7 +6533,11 @@ main{max-width:1500px;margin:auto;padding:25px clamp(16px,4vw,48px) 65px}.hero{m
 
 <section class="section" id="tvRecommendationSection" hidden><div class="section-head"><h2>Recommended for you</h2></div><p class="muted small">Based on your saved series and optional history.</p><div class="catalog-grid" id="tvRecommendationGrid"></div></section>
 <section class="section" aria-labelledby="catalogHeading">
-  <div class="section-head"><div><h2 id="catalogHeading">TV Series</h2><p id="catalogCount" class="muted small" aria-live="polite"></p></div><label class="search-box"><span class="search-icon" aria-hidden="true">⌕</span><span class="sr-only">Search series and episodes</span><input type="search" id="seriesSearch" placeholder="Search series or episodes…" autocomplete="off"></label></div>
+  <div class="section-head"><div><h2 id="catalogHeading">TV Series</h2><p id="catalogCount" class="muted small" aria-live="polite"></p></div><label class="search-box"><span class="search-icon" aria-hidden="true">⌕</span><span class="sr-only">Search series and episodes</span><input type="search" id="seriesSearch" placeholder="Search series or episodes…" autocomplete="off"></label><div class="mucyo2-search-tools">
+<button class="mucyo2-voice" type="button" id="mucyo2Voice" aria-label="Voice search"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg><span>Voice search</span></button>
+<p id="mucyo2VoiceStatus" role="status" hidden></p>
+<div id="mucyo2Suggestions" role="listbox" aria-label="Suggestions" hidden></div>
+</div></div>
   <div class="tv-filter-bar"><label for="tvThemeFilter">Genre <select id="tvThemeFilter"><option value="">All genres</option><option value="adventure">Adventure</option><option value="comedy">Comedy</option><option value="family">Family</option><option value="animation">Other animation</option></select></label><label for="tvSizeFilter">Selections <select id="tvSizeFilter"><option value="">Any number</option><option value="few">1–4 videos</option><option value="many">5 or more videos</option></select></label><button class="action" type="button" id="tvResetFilters">Reset filters</button></div>
   <div class="catalog-grid" id="seriesGrid"></div>
   <p class="empty" id="noMatches" hidden>No matching series. Try a different title.</p>
@@ -6124,9 +6554,9 @@ main{max-width:1500px;margin:auto;padding:25px clamp(16px,4vw,48px) 65px}.hero{m
     <div class="player-col">
       <div class="screen" id="screen"></div>
       <div class="now-playing" aria-live="polite"><h3 id="nowTitle">Choose an episode</h3><p id="nowMeta" class="muted small"></p><p id="nowEpisodeDescription" class="muted small" hidden></p></div>
-      <div class="player-actions"><button type="button" id="previous" class="action" disabled>Previous</button><button type="button" id="next" class="action primary" disabled>Next episode</button><button type="button" id="restart" class="action" disabled>Start over</button><a class="action" id="officialLink" hidden target="_blank" rel="noopener noreferrer">Open official video ↗</a></div>
+      <div class="player-actions"><button type="button" id="previous" class="action" disabled>Previous</button><button type="button" id="next" class="action primary" disabled>Next episode</button><button type="button" id="restart" class="action" disabled>Start over</button><button type="button" class="action" id="mucyo2TvFullscreen">Cinema fullscreen</button><a class="action" id="officialLink" hidden target="_blank" rel="noopener noreferrer">Open official video ↗</a></div>
 
-<div class="tv-auto-controls"><label class="tv-auto-toggle"><input type="checkbox" id="autoNext">Auto-play next available episode</label><span class="muted small">Within the selected season</span></div>
+<details class="mucyo2-shortcuts"><summary>Keyboard shortcuts</summary><span>N: next episode · P: previous episode · F: fullscreen (when focus is outside the video)</span></details><div class="tv-auto-controls"><label class="tv-auto-toggle"><input type="checkbox" id="autoNext">Auto-play next available episode</label><span class="muted small">Within the selected season</span></div>
 <div class="tv-next-banner" id="nextBanner" hidden><p id="nextMessage" aria-live="polite"></p><div class="tv-next-actions"><button class="action primary" type="button" id="playNextNow">Play now</button><button class="action" type="button" id="cancelNext">Cancel</button></div></div>
 
       <div class="source-note"><p id="progressStatus" role="status"></p><p id="credit"></p><p>Official videos may contain ads or be unavailable in some regions. Not all seasons are complete. Selection and collection numbers are not broadcast episode numbers.</p></div>
@@ -6142,6 +6572,123 @@ main{max-width:1500px;margin:auto;padding:25px clamp(16px,4vw,48px) 65px}.hero{m
 'use strict';
 // MUCYO_TV_CINEMA_V2 — browser-local progress via official IFrame API.
 // MUCYO_TV_WATCHLIST_NAV_V1
+
+// Smart search: local title indexes only. No text queries sent to the server.
+function mucyo2Normalize(v){return String(v||"").normalize("NFD").toLowerCase().replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim();}
+function mucyo2Distance(a,b){
+    if(Math.abs(a.length-b.length)>2)return 99;
+    let prev=Array.from({length:b.length+1},(_,i)=>i);
+    for(let i=1;i<=a.length;i++){let next=[i];for(let j=1;j<=b.length;j++)next[j]=Math.min(next[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=next;}return prev[b.length];
+}
+function mucyo2Score(title,query){
+    const t=mucyo2Normalize(title),q=mucyo2Normalize(query);
+    if(!q||q.length>100)return 0;
+    if(t===q)return 300;
+    if(t.startsWith(q))return 200;
+    if(t.includes(q))return 150;
+    const terms=q.split(" "),words=t.split(" ");
+    if(terms.every(term=>words.some(w=>w.startsWith(term))))return 100;
+    if(q.length<3||terms.length>8)return 0;
+    const scores=terms.map(term=>Math.min(...words.map(w=>term.length>2&&term.length<40?mucyo2Distance(term,w):term===w?0:99)));
+    return scores.every((d,i)=>d<=(terms[i].length>=7?2:terms[i].length>=3?1:0))?80-scores.reduce((a,b)=>a+b,0)*8:0;
+}
+const MUCYO2_LABELS={"Home":["Accueil","Ahabanza"],"Movies":["Films","Filimi"],"Full movies":["Films complets","Filimi zuzuye"],"TV Series":["Séries TV","Seri za televiziyo"],"My TV List":["Ma liste TV","Urutonde rwa seri"],"Recently Added":["Ajouts récents","Ibyongeweho vuba"],"History":["Historique","Amateka yo kureba"],"Favourites":["Favoris","Ibyo nkunda"],"Releases":["Sorties","Filimi zizasohoka"],"TV mode":["Mode TV","Uburyo bwa TV"],"Profile":["Profil","Umwirondoro"],"Trending":["Tendances","Ibikunzwe"],"Ad-free":["Sans publicité","Nta matangazo"],"Menu":["Menu","Ibikubiyemo"],"Install app":["Installer l’application","Shyiramo porogaramu"],"Low data: on":["Économie de données : oui","Kuzigama interineti: yego"],"Low data: off":["Économie de données : non","Kuzigama interineti: oya"],"Language":["Langue","Ururimi"],"Search":["Rechercher","Shakisha"],"Updates":["Actualités","Amakuru mashya"],"Notifications":["Notifications","Amakuru mashya"],"Mark all read":["Tout marquer comme lu","Shyira byose ku byasomwe"],"New movies":["Nouveaux films","Filimi nshya"],"New TV series":["Nouvelles séries","Seri nshya"],"Upcoming cinema releases":["Prochaines sorties cinéma","Filimi zitegerejwe muri sinema"],"Site announcement":["Annonce du site","Itangazo ry'urubuga"],"MUCYO MOVIES 2.0 is here":["MUCYO MOVIES 2.0 est arrivé","MUCYO MOVIES 2.0 irahari"],"Featured movie":["Film à la une","Filimi yatoranyijwe"],"Featured series":["Série à la une","Seri yatoranyijwe"],"Explore movies":["Explorer les films","Reba filimi"],"More info":["Plus d’infos","Andi makuru"],"Play preview":["Lire l’extrait","Reba incamake"],"Pause preview":["Pause de l’extrait","Hagarika incamake"],"Preview off (low data)":["Extrait désactivé (économie)","Incamake yazimijwe (kuzigama interineti)"],"Browse all movies":["Voir tous les films","Reba filimi zose"],"Browse all series":["Voir toutes les séries","Reba seri zose"],"Recommended for you":["Recommandé pour vous","Ibyo ushobora gukunda"],"Manage history":["Gérer l’historique","Cunga amateka"],"Based on your saved titles, favourites, ratings and optional viewing history.":["Selon vos favoris, notes, listes et historique facultatif.","Bishingiye ku byo wabitse, ukunda, wahaye amanota n'amateka wahisemo kubika."],"Watch Full Movies":["Regarder des films complets","Reba filimi zuzuye"],"Ad-Free Movies":["Films sans publicité","Filimi zitagira amatangazo"],"Continue Watching":["Continuer à regarder","Komeza kureba"],"Saved on this browser":["Enregistré sur ce navigateur","Byabitswe muri iyi mushakisha"],"Saved in this browser":["Enregistré sur ce navigateur","Byabitswe muri iyi mushakisha"],"Trending Movies":["Films populaires","Filimi zikunzwe"],"Trailer launches · last 7 days":["Lancements de bandes-annonces · 7 jours","Incamake zafunguwe · iminsi 7"],"Top 10 today":["Top 10 aujourd’hui","Izikunzwe 10 uyu munsi"],"Movie play requests · UTC day":["Demandes de lecture · jour UTC","Filimi zasabwe kurebwa · umunsi UTC"],"No play requests recorded today yet.":["Aucune demande de lecture aujourd’hui.","Nta filimi yasabwe kurebwa uyu munsi."],"Browse movies":["Parcourir les films","Shakisha filimi"],"Search movies...":["Rechercher un film…","Shakisha filimi…"],"Search series or episodes…":["Rechercher une série ou un épisode…","Shakisha seri cyangwa igice…"],"Clear":["Effacer","Siba"],"Voice search":["Recherche vocale","Shakisha ukoresheje ijwi"],"Suggestions":["Suggestions","Ibyo ushobora gushakisha"],"All":["Tous","Zose"],"Action":["Action","Ibikorwa"],"Comedy":["Comédie","Urwenya"],"Adventure":["Aventure","Urugendo"],"Animation":["Animation","Amashusho ashushanyije"],"Family":["Famille","Umuryango"],"Release year":["Année de sortie","Umwaka yasohokeyemo"],"All years":["Toutes les années","Imyaka yose"],"Year not set":["Année inconnue","Umwaka utazwi"],"Duration":["Durée","Igihe imara"],"Any duration":["Toutes les durées","Igihe cyose"],"Availability":["Disponibilité","Kuboneka"],"All movies":["Tous les films","Filimi zose"],"Full movie available":["Film complet disponible","Filimi yuzuye iraboneka"],"Trailer only":["Bande-annonce uniquement","Incamake gusa"],"Reset filters":["Réinitialiser","Subiza akayunguruzo ku ntangiriro"],"No movies match your search.":["Aucun film ne correspond.","Nta filimi ihuye n'ibyo washakishije."],"No matching series. Try a different title.":["Aucune série trouvée. Essayez un autre titre.","Nta seri yabonetse. Gerageza irindi zina."],"Under 30 minutes":["Moins de 30 minutes","Munsi y’iminota 30"],"30–89 minutes":["30–89 minutes","Iminota 30–89"],"90 minutes or more":["90 minutes ou plus","Iminota 90 cyangwa irenga"],"Duration not set":["Durée inconnue","Igihe kitazwi"],"Details only":["Informations uniquement","Amakuru gusa"],"Genre":["Genre","Ubwoko"],"All genres":["Tous les genres","Ubwoko bwose"],"Selections":["Sélections","Ibyatoranyijwe"],"Any number":["Tout nombre","Umubare wose"],"1–4 videos":["1–4 vidéos","Videwo 1–4"],"5 or more videos":["5 vidéos ou plus","Videwo 5 cyangwa zirenga"],"Season or collection":["Saison ou collection","Igihe cyangwa icyegeranyo"],"▶ Browse episodes":["▶ Voir les épisodes","▶ Reba ibice"],"＋ Add to TV Watchlist":["＋ Ajouter à ma liste TV","＋ Ongeraho ku rutonde rwa seri"],"✓ Saved in TV Watchlist":["✓ Enregistré dans ma liste TV","✓ Yabitswe ku rutonde rwa seri"],"Other animation":["Autres animations","Andi mashusho ashushanyije"],"My TV Watchlist":["Ma liste TV","Urutonde rwa seri"],"Seasons & collections":["Saisons et collections","Ibihe n'ibyegeranyo"],"Episodes":["Épisodes","Ibice"],"Previous":["Précédent","Icyabanje"],"Next episode":["Épisode suivant","Igice gikurikira"],"Start over":["Recommencer","Tangira bundi bushya"],"Auto-play next available episode":["Lire automatiquement l’épisode suivant","Fungura igice gikurikira ku buryo bwikora"],"Play now":["Lire maintenant","Reba ubu"],"Cancel":["Annuler","Reka"],"Within the selected season":["Dans la saison sélectionnée","Mu gihe cyatoranyijwe"],"My favourites":["Mes favoris","Ibyo nkunda"],"Your rating":["Votre note","Amanota yawe"],"Clear rating":["Effacer la note","Siba amanota"],"♡ Add favourite":["♡ Ajouter aux favoris","♡ Ongeraho ibyo ukunda"],"← Back to movies":["← Retour aux films","← Subira kuri filimi"],"Released":["Sortie","Yasohotse"],"Runtime":["Durée","Igihe imara"],"Quality":["Qualité","Ubwiza"],"Now playing":["Lecture en cours","Iri kurebwa"],"Trailer":["Bande-annonce","Incamake"],"Watch trailer":["Voir la bande-annonce","Reba incamake"],"▶ Watch movie":["▶ Regarder le film","▶ Reba filimi"],"▶ Watch trailer":["▶ Voir la bande-annonce","▶ Reba incamake"],"▶ Play video":["▶ Lire la vidéo","▶ Reba videwo"],"▶ Resume video":["▶ Reprendre","▶ Komeza kureba"],"WATCH MOVIE":["REGARDER LE FILM","REBA FILIMI"],"WATCH TRAILER":["VOIR LA BANDE-ANNONCE","REBA INCAMAKE"],"PLAY VIDEO":["LIRE LA VIDÉO","REBA VIDEWO"],"MORE INFO":["PLUS D’INFOS","ANDI MAKURU"],"+ Watchlist":["+ Ma liste","+ Urutonde"],"VIEW DETAILS":["VOIR DÉTAILS","REBA AMAKURU"],"You may also like":["Vous aimerez peut-être","Ibyo ushobora gukunda"],"Theater mode":["Mode cinéma","Uburyo bwa sinema"],"Fullscreen":["Plein écran","Ecran yose"],"Close player":["Fermer le lecteur","Funga ahareberwa"],"▶ Play":["▶ Lecture","▶ Reba"],"Ⅱ Pause":["Ⅱ Pause","Ⅱ Hagarika"],"↻ Replay":["↻ Rejouer","↻ Ongera urebe"],"Mute":["Couper le son","Zimya amajwi"],"Unmute":["Rétablir le son","Fungura amajwi"],"⛶ Fullscreen":["⛶ Plein écran","⛶ Ecran yose"],"Keyboard shortcuts":["Raccourcis clavier","Amabuto yihuse"],"Open official video ↗":["Ouvrir la vidéo officielle ↗","Fungura videwo yemewe ↗"],"Cinema fullscreen":["Cinéma plein écran","Sinema kuri ecran yose"],"Exit fullscreen":["Quitter le plein écran","Va kuri ecran yose"],"⛶ Exit fullscreen":["⛶ Quitter le plein écran","⛶ Va kuri ecran yose"],"Choose an episode":["Choisir un épisode","Hitamo igice"],"Preview unavailable":["Aperçu indisponible","Incamake ntiboneka"],"Poster unavailable":["Affiche indisponible","Ifoto ntiboneka"],"Sign in to rate and save favourites":["Connectez-vous pour noter et enregistrer","Injira utange amanota kandi ubike ibyo ukunda"],"Voice search is unavailable in this browser.":["Recherche vocale indisponible ici.","Gushakisha n'ijwi ntibiboneka hano."],"Listening…":["Écoute…","Ndumva…"],"No speech recognised. Try typing.":["Aucune parole reconnue. Essayez de taper.","Nta jambo ryumvikanye. Andika ibyo ushaka."]};
+let mucyo2Language="en";
+try{const stored=localStorage.getItem("mucyo2_language");if(["en","fr","rw"].includes(stored))mucyo2Language=stored;}catch(_){}
+function mucyo2T(text){
+    return mucyo2Language==="en"?text:MUCYO2_LABELS[text]?.[mucyo2Language==="fr"?0:1]||text;
+}
+function mucyo2Translate(){
+    const selector="#mucyoNav a,#mucyoNav button,.mucyo-menu-toggle .menu-label,.mucyo2-lang span,.mucyo2-bottom span,.mucyo2-voice span,#mucyo2VoiceStatus,#mucyoUpdateHeading,#mucyo2MarkRead,.mucyo2-note-tools a,.mucyo2-notice-section h3,.mucyo2-notice-section [data-static-label],.featured-label,#featuredWatch,#featuredPause,.featured-browse,.hero-kicker,#recentlyAdded h2,#recentlyAdded h3,#recentlyAdded .recent-subheading a,#viewerRecommendations .recent-heading a,#viewerRecommendations>p,#adFreeHeading,#fullMovieHeading,#continueHeading,#trendingHeading,#dailyTopHeading,#dailyTopEmpty,.trending-period,#browseHeading,#clearSearch,#browse .categories button,.advanced-movie-filters label,.advanced-movie-filters option,#movieResetFilters,#catalogEmpty,#movies .watch-button,#viewerRecommendations .full-movie-action,#detailsBack,.metadata-label,#detailsWatch,#detailsVideo,.details-watchlist,#moviePreferenceGuest a,#movieRatingLabel,#movieClearRating,#movieFavouriteButton,#moviePreferenceControls a,#playerHeading,#trailerButton,#officialMovieLink,#cinemaButton,#trailerFullscreen,#detailsStop,#playButton,#muteButton,#fullscreenButton,#similarHeading,.mucyo2-shortcuts summary,#resumeHeading,#tvWatchlistHeading,#catalogHeading,#tvRecommendationSection h2,#noMatches,#heroPlay,#saveSeries,.season-control,#tvWatchlist a,.tv-filter-bar label,.tv-filter-bar option,#tvResetFilters,#watchPanel .series-details>h3,#episodeHeading,#previous,#next,#restart,#officialLink,#playNextNow,#cancelNext,.tv-auto-controls label,.tv-auto-controls .small,#mucyo2TvFullscreen,#nowTitle";
+    for(const el of document.querySelectorAll(selector)){
+        // nowTitle can hold a movie/series title; only its empty state qualifies.
+        if(el.id==="nowTitle"&&el.textContent!=="Choose an episode")continue;
+        for(const node of el.childNodes){
+            if(node.nodeType!==3)continue;
+            const raw=node.nodeValue,clean=raw.trim();
+            const value=mucyo2T(clean);
+            if(value!==clean)node.nodeValue=raw.replace(clean,value);
+        }
+    }
+    for(const input of document.querySelectorAll("#search,#seriesSearch")){
+        const old=input.getAttribute("placeholder")||"";
+        const next=mucyo2T(old);if(next!==old)input.setAttribute("placeholder",next);
+    }
+    for(const el of document.querySelectorAll(".mucyo2-bottom a,#mucyo2Voice,#mucyo2Language,#mucyo2Suggestions")){
+        const old=el.getAttribute("aria-label")||"";const next=mucyo2T(old);if(next!==old)el.setAttribute("aria-label",next);
+    }
+}
+function mucyo2InitLanguage(){
+    const select=document.getElementById("mucyo2Language");
+    if(!select)return;
+    select.value=mucyo2Language;document.documentElement.lang=mucyo2Language;
+    select.addEventListener("change",()=>{
+        try{localStorage.setItem("mucyo2_language",select.value);location.reload();}
+        catch(_){select.value=mucyo2Language;}
+    });
+    if(mucyo2Language!=="en"){
+        mucyo2Translate();let pending=false;
+        new MutationObserver(()=>{if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;mucyo2Translate();});}})
+            .observe(document.body,{childList:true,characterData:true,subtree:true});
+    }
+}
+function mucyo2SetupSearch(input,items,open){
+    const list=document.getElementById("mucyo2Suggestions");if(!input||!list)return;
+    input.setAttribute("autocomplete","off");input.setAttribute("aria-autocomplete","list");input.setAttribute("role","combobox");
+    input.setAttribute("aria-controls",list.id);input.setAttribute("aria-expanded","false");
+    let entries=[],active=-1;
+    function close(){list.hidden=true;input.setAttribute("aria-expanded","false");input.removeAttribute("aria-activedescendant");active=-1;}
+    function select(i){
+        const item=entries[i];if(!item)return;
+        input.value=item.title;input.dispatchEvent(new Event("input",{bubbles:true}));close();open(item);
+    }
+    function update(){
+        entries=items.map(item=>({item,score:mucyo2Score(item.title,input.value)})).filter(x=>x.score>0)
+            .sort((a,b)=>b.score-a.score||a.item.title.localeCompare(b.item.title)).slice(0,6).map(x=>x.item);
+        list.replaceChildren();active=-1;input.removeAttribute("aria-activedescendant");
+        entries.forEach((item,i)=>{const b=document.createElement("button");b.type="button";b.id="mucyo2Suggestion"+i;b.setAttribute("role","option");b.setAttribute("aria-selected","false");b.textContent=item.title;b.addEventListener("click",()=>select(i));list.appendChild(b);});
+        list.hidden=!entries.length;input.setAttribute("aria-expanded",String(!list.hidden));
+    }
+    input.addEventListener("input",update);input.addEventListener("focus",update);
+    input.addEventListener("keydown",event=>{
+        if(event.key==="Escape"){close();return;}
+        if(list.hidden)return;
+        if(["ArrowDown","ArrowUp"].includes(event.key)){
+            event.preventDefault();active=(active+(event.key==="ArrowDown"?1:-1)+entries.length)%entries.length;
+            [...list.children].forEach((b,i)=>b.setAttribute("aria-selected",String(i===active)));
+            input.setAttribute("aria-activedescendant",list.children[active].id);
+        }else if(event.key==="Enter"&&active>=0){event.preventDefault();select(active);}
+    });
+    document.addEventListener("click",event=>{if(event.target!==input&&!list.contains(event.target))close();});
+    input.addEventListener("blur",()=>setTimeout(()=>{if(!list.contains(document.activeElement))close();},150));
+    const voice=document.getElementById("mucyo2Voice"),voiceStatus=document.getElementById("mucyo2VoiceStatus");
+    const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+    function status(message){voiceStatus.hidden=false;voiceStatus.textContent=mucyo2T(message);}
+    if(!Recognition){voice.disabled=true;voice.title=mucyo2T("Voice search is unavailable in this browser.");}
+    else voice.addEventListener("click",()=>{
+        const consent=mucyo2Language==="fr"?"La reconnaissance vocale du navigateur peut transmettre votre voix à son fournisseur. Autoriser une recherche maintenant ?":mucyo2Language==="rw"?"Mushakisha ishobora kohereza ijwi ryawe ku muyobozi wa serivisi. Wemera gushakisha ukoresheje ijwi ubu?":"Your browser's speech-recognition provider may process your voice. Allow one voice search now?";
+        if(!confirm(consent))return;
+        try{
+            const recognition=new Recognition();recognition.lang=({en:"en-US",fr:"fr-FR",rw:"rw-RW"})[mucyo2Language];recognition.continuous=false;recognition.interimResults=false;
+            voice.disabled=true;status("Listening…");
+            recognition.onresult=e=>{const t=e.results[0]?.[0]?.transcript;if(t){input.value=t;input.dispatchEvent(new Event("input",{bubbles:true}));input.focus();voiceStatus.hidden=true;}};
+            recognition.onerror=()=>status("No speech recognised. Try typing.");
+            recognition.onend=()=>{voice.disabled=false;if(voiceStatus.textContent===mucyo2T("Listening…"))status("No speech recognised. Try typing.");};
+            recognition.start();
+        }catch(_){voice.disabled=false;status("Voice search is unavailable in this browser.");}
+    });
+}
+function mucyo2NavState(){
+    const links=document.querySelectorAll(".mucyo2-bottom a");
+    const path=location.pathname;
+    for(const link of links){
+        const u=new URL(link.href,location.origin);
+        if(u.pathname===path&&u.hash===location.hash)link.setAttribute("aria-current","page");
+        else link.removeAttribute("aria-current");
+    }
+}
+window.addEventListener("hashchange",mucyo2NavState);
+
 const shows = JSON.parse(document.getElementById('seriesData').textContent);
 const get = id => document.getElementById(id);
 const grid = get('seriesGrid'), search = get('seriesSearch'), seasonSelect = get('seasonSelect');
@@ -6411,7 +6958,7 @@ function renderShows(){
         const hay=[show.title,show.description, ...show.seasons.flatMap(s=>[s.label,...s.episodes.map(e=>e.title)])].join(' ').toLowerCase();
         const theme=get('tvThemeFilter').value,size=get('tvSizeFilter').value;
         const selections=show.seasons.reduce((n,s)=>n+s.episodes.length,0);
-        if((q&&!hay.includes(q))||(theme&&show.theme!==theme)||(size==='few'&&selections>=5)||(size==='many'&&selections<5))return;
+        if((q&&!hay.includes(q)&&!mucyo2Score(show.title,q)&&!show.seasons.some(s=>s.episodes.some(e=>mucyo2Score(e.title,q))))||(theme&&show.theme!==theme)||(size==='few'&&selections>=5)||(size==='many'&&selections<5))return;
         count++;
         const card=el('button','show-card');card.type='button';card.dataset.show=String(i);card.setAttribute('aria-pressed',String(i===showIndex));
         card.appendChild(thumb(show.seasons[0].episodes[0].video));
@@ -6673,6 +7220,35 @@ get('resumeGrid').addEventListener('focusout',()=>setTimeout(renderResume,0));
     });
 })();
 
+
+
+function mucyo2TvInit(){
+    mucyo2InitLanguage();mucyo2NavState();
+    mucyo2SetupSearch(search,shows,item=>choose(shows.indexOf(item),0,true));
+    const button=get("mucyo2TvFullscreen"),screen=get("screen");
+    const request=screen.requestFullscreen||screen.webkitRequestFullscreen;
+    if(!request)button.disabled=true;
+    button.addEventListener("click",async()=>{
+        try{
+            if(document.fullscreenElement||document.webkitFullscreenElement){
+                const exit=document.exitFullscreen||document.webkitExitFullscreen;
+                if(exit)await exit.call(document);
+            }else if(request)await request.call(screen);
+        }catch(_){status("Fullscreen is unavailable in this browser.",true);}
+    });
+    function sync(){const full=document.fullscreenElement===screen||document.webkitFullscreenElement===screen;button.textContent=mucyo2T(full?"Exit fullscreen":"Cinema fullscreen");}
+    document.addEventListener("fullscreenchange",sync);
+    document.addEventListener("webkitfullscreenchange",sync);
+    get("watchPanel").addEventListener("keydown",event=>{
+        if(event.defaultPrevented||event.ctrlKey||event.altKey||event.metaKey||event.repeat||event.target.matches("input,textarea,select,iframe,[contenteditable=true]"))return;
+        const key=event.key.toLowerCase();
+        if(key==="n"&&!get("next").disabled){event.preventDefault();get("next").click();}
+        if(key==="p"&&!get("previous").disabled){event.preventDefault();get("previous").click();}
+        if(key==="f"&&!button.disabled){event.preventDefault();button.click();}
+    });
+}
+
+mucyo2TvInit();
 </script>
 </body></html>"""
 
@@ -6784,15 +7360,27 @@ def viewer_state(db, username, token):
     genre_weights = {}
     for key,m in movies.items():
         preference=pref_by_key.get(key,{})
-        weight = int(m["title"] in movie_saved)*2 + int(key in seen_movies)+2*int(preference.get("favourite",False))+int((preference.get("rating") or 0)>=4)
+        weight = 2*int(m["title"] in movie_saved) + int(key in seen_movies)+4*int(preference.get("favourite",False))+3*int((preference.get("rating") or 0)>=4)
+        if preference.get("rating") in (1,2):weight=0
         if weight:
             genre_weights[m["genre"]] = genre_weights.get(m["genre"],0)+weight
     ranked = sorted(((genre_weights.get(m["genre"],0),int(key)) for key,m in movies.items()
                      if key not in seen_movies and key not in pref_by_key and m["title"] not in movie_saved and viewer_full_movie(m)
                      and genre_weights.get(m["genre"],0)>0),reverse=True)
-    movie_recs=[i for _,i in ranked[:6]]
+    movie_recs=[]
+    genre_counts={}
+    for _,item in ranked:
+        genre=movies[str(item)]["genre"]
+        if genre_counts.get(genre,0)>=3:continue
+        movie_recs.append(item);genre_counts[genre]=genre_counts.get(genre,0)+1
+        if len(movie_recs)>=6:break
+    if len(movie_recs)<6:
+        movie_recs.extend(i for _,i in ranked if i not in movie_recs)
+        movie_recs=movie_recs[:6]
+    movie_rec_reasons={str(i):movies[str(i)]["genre"] for i in movie_recs}
     signals=set(saved)|seen_shows
     publishers={shows[i]["publisher"] for i in signals if i in shows}
+    preferred_themes={shows[i].get("theme") for i in signals if i in shows}
     # Related collections use explicit themes rather than demographic inference.
     groups=(
         {"boonie-bears","boonie-summer","boonie-autumn","boonie-adventurers"},
@@ -6802,11 +7390,11 @@ def viewer_state(db, username, token):
     related=set().union(*(group for group in groups if group & signals))
     series_recs=[]
     for s in reversed(TV_SERIES):
-        if s["id"] not in signals and (s["publisher"] in publishers or s["id"] in related):
+        if s["id"] not in signals and (s["publisher"] in publishers or s["id"] in related or s.get("theme") in preferred_themes):
             series_recs.append({"id":s["id"],"title":s["title"],"video":s["seasons"][0]["episodes"][0]["video"],
                                 "count":sum(len(x["episodes"]) for x in s["seasons"])})
     return {"authenticated":True,"csrf":viewer_csrf(token),"tv_saved":saved,"history_enabled":enabled,
-            "history":history,"movie_recommendations":movie_recs,"series_recommendations":series_recs[:6],"movie_preferences":movie_preferences}
+            "history":history,"movie_recommendations":movie_recs,"movie_recommendation_reasons":movie_rec_reasons,"series_recommendations":series_recs[:6],"movie_preferences":movie_preferences}
 
 def viewer_get(handler):
     username,token=viewer_identity(handler)
@@ -7087,13 +7675,16 @@ def media_scan_status():
     with media_scan_lock:
         return {**media_scan,"results":dict(media_scan["results"])}
 
-def media_scan_start():
+def media_scan_start(selected_ids=None):
     _,ids=media_health_catalog()
+    if selected_ids is not None:
+        valid=set(ids);ids=[v for v in dict.fromkeys(selected_ids) if v in valid]
     with media_scan_lock:
         if media_scan["running"]:return False
         if len(ids)>500:raise ValueError("More than 500 video IDs; narrow the catalog before scanning.")
         media_scan_stop.clear()
-        media_scan.update(running=True,total=len(ids),done=0,results={},message="Checking official video metadata…")
+        previous={} if selected_ids is None else dict(media_scan["results"])
+        media_scan.update(running=True,total=len(ids),done=0,results=previous,message="Checking official video metadata…")
     try:threading.Thread(target=media_scan_worker,args=(ids,),daemon=True).start()
     except Exception:
         with media_scan_lock:media_scan["running"]=False;media_scan["message"]="Could not start scan."
@@ -7340,7 +7931,7 @@ def cinematic_admin_dashboard(movies, rows, notice, session):
       <a href="/admin/new">Add movie</a><form method="post" action="/admin/logout" class="inline">
       <input type="hidden" name="csrf" value="{session['csrf']}"><button type="submit" class="secondary">Sign out</button></form></nav>
       <div class="toolbar"><div><h1>Catalog overview</h1><p class="muted">Manage movies, artwork and playback sources.</p></div><a class="btn" href="/admin/new">+ Add movie</a></div>
-      {notice}<div class="admin-stats">{cards}</div>
+      {notice}<div class="admin-stats">{cards}</div>{mucyo2_health_summary()}
       <div class="admin-overview-grid">
         <section class="panel"><h2>Movies by category</h2>{category_chart or '<p>No movies yet.</p>'}</section>
         <section class="panel"><h2>Viewing activity</h2>{ranking}<a href="/admin/analytics">View analytics →</a></section>
@@ -7380,6 +7971,79 @@ el("filter").addEventListener("input",refresh);
 for(const id of ["adminGenre","adminMedia","adminPoster","adminSort"])el(id).addEventListener("change",refresh);
 })();
 </script>"""
+
+
+# MUCYO_MOVIES_TWO_V1
+def mucyo2_seed_movies(db):
+    if db.execute("INSERT INTO admin_catalog_meta (key) VALUES (?) ON CONFLICT DO NOTHING RETURNING key",
+                  ("mucyo_movies_two_films_v1",)).fetchone():
+        for title,genre,summary,year,duration,video,publisher,review in MUCYO2_FILMS:
+            db.execute("""INSERT INTO admin_catalog
+                (title,genre,summary,poster,trailer,video,date,duration,featured_rank)
+                VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING""",
+                (title,genre,summary,"https://i.ytimg.com/vi/"+video+"/hqdefault.jpg","",
+                 "https://www.youtube.com/watch?v="+video,year,duration,0))
+
+def mucyo2_public_releases():
+    # Dates are existing studio-announced theatrical dates, not stream dates.
+    rows=[{"title":name,"date":date} for name,date,studio,genre,source in RELEASE_CALENDAR
+          if date>=launch_cutoff(1)]
+    return json.dumps(rows,ensure_ascii=True).replace("<","\\u003c").replace(">","\\u003e").replace("&","\\u0026")
+
+def mucyo2_daily_activity():
+    try:
+        return {key:n for (event,key),n in aggregate_media_counts(1).items() if event=="movie_open"}
+    except Exception:
+        return {}
+
+# Authenticated dashboard visits trigger at most a small sample each UTC day
+# per server process. Existing manual broader scan still works. No downloads,
+# arbitrary URLs, account identifiers or autonomous catalog removals.
+mucyo2_scan_day=None
+mucyo2_health_lock=threading.Lock()
+
+def mucyo2_auto_health():
+    global mucyo2_scan_day
+    today=launch_cutoff(1)
+    with mucyo2_health_lock:
+        if mucyo2_scan_day==today:
+            return
+        if media_scan_status()["running"]:
+            return
+        mucyo2_scan_day=today
+    try:
+        rows,ids=media_health_catalog()
+        priority=[]
+        for row in sorted(rows,key=lambda row:-row.get("errors",0)):
+            if row.get("errors",0)>0 and row["video"] and row["video"] not in priority:
+                priority.append(row["video"])
+        # Reserve half the sample for rotating coverage, even if many errors.
+        chosen=priority[:10]
+        if ids:
+            offset=(datetime.now(timezone.utc).date().toordinal()*10)%len(ids)
+            for vid in ids[offset:]+ids[:offset]:
+                if vid not in chosen:chosen.append(vid)
+                if len(chosen)>=20:break
+        if chosen:media_scan_start(chosen)
+    except Exception:
+        # Health checks are best effort and may never break the dashboard.
+        pass
+
+def mucyo2_health_summary():
+    try:
+        counts=aggregate_media_counts(7)
+        movies=sum(1 for (event,key),n in counts.items() if event=="movie_error" and n>0)
+        episodes=sum(1 for (event,key),n in counts.items() if event=="episode_error" and n>0)
+        status=media_scan_status()
+        flagged=sum(v=="Metadata unavailable or restricted" for v in status["results"].values())
+        note="Daily sample in progress." if status["running"] else status["message"]
+        message=f"{movies} movie sources and {episodes} TV selections reported a player error in the last 7 days. {flagged} cached metadata checks flagged."
+    except Exception:
+        message="Media health information is temporarily unavailable."
+        note="Open the media-health page to try again."
+    return ('<section class="panel"><h2>Automatic media health</h2><p>'+html_escape(message)+
+            '</p><p class="muted">'+html_escape(note)+
+            ' The daily dashboard-triggered sample checks up to 20 sources. Errors require review; regional playback is not guaranteed.</p><a href="/admin/health">Review media health →</a></section>')
 
 class Website(BaseHTTPRequestHandler):
     def admin_send(self, title, content, status=200, cookie=None, media_page=False, health_page=False):
@@ -7743,6 +8407,7 @@ class Website(BaseHTTPRequestHandler):
             rows.append(f'<tr data-genre="{html_escape(movie["genre"].title(),quote=True)}" data-media="{cinematic_admin_media(movie)}" data-poster="{"review" if needs_poster(movie) else "saved"}"><td>{title}</td><td>{genre}</td><td>{media}</td><td>{movie["launches_7d"]}</td><td><a href="/admin/edit?id={movie["id"]}">Edit</a> &nbsp; <a href="/admin/delete?id={movie["id"]}">Remove</a></td></tr>')
         message = {"saved": "Movie saved. Your public catalog has been updated.", "removed": "Movie removed."}.get(parse_qs(parsed.query).get("status", [""])[0], "")
         notice = '<p class="notice">' + message + '</p>' if message else ""
+        mucyo2_auto_health()
         self.admin_send("Dashboard", cinematic_admin_dashboard(movies,rows,notice,session))
 
     def admin_post(self):
