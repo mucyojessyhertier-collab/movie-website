@@ -1657,6 +1657,8 @@ def create_database():
             )
         """)
 
+        create_viewer_tables(db)
+
 
 DEFAULT_MOVIES = [('Big Buck Bunny', 'animation', 'A fun animated adventure.', 'https://upload.wikimedia.org/wikipedia/commons/c/c5/Big_buck_bunny_poster_big.jpg', 'YE7VzlLtp-4', 'https://www.w3schools.com/html/mov_bbb.mp4', '', '', 1), ('Elephants Dream', 'animation', 'Explore a mysterious animated world.', 'https://upload.wikimedia.org/wikipedia/commons/0/0c/ElephantsDreamPoster.jpg', 'TLkA0RELQ1g', 'https://storage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4', '', '', 2), ('Sintel', 'adventure', 'A fantasy adventure.', 'https://upload.wikimedia.org/wikipedia/commons/8/8f/Sintel_poster.jpg', 'eRsGyueVLvQ', 'https://storage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4', '', '', 3), ('The Lion King', 'adventure', '', '', '', '/videos/lionking.mp4', '', '', 0), ('Finding Nemo', 'adventure', 'A clownfish travels across the ocean to find his missing son.', '', 'SPHfeNgogVs', '/videos/findingnemo.mp4', '2003', '100 minutes', 12), ('Toy Story', 'comedy', 'Toys come to life when humans are not around.', '', '4KPTXpQehio', '/videos/toystory.mp4', '1995', '81 minutes', 11), ('Shrek', 'comedy', 'An ogre goes on an adventure to rescue a princess.', '', '', '/videos/shrek.mp4', '2001', '90 minutes', 0), ('Cars', 'adventure', 'A racing car discovers friendship in a small town.', '', '', '/videos/cars.mp4', '2006', '117 minutes', 0), ('Frozen', 'adventure', 'Two sisters face an icy adventure in their kingdom.', '/posters/frozen.jpg', 'QpYMGqMPYlY', '/videos/frozen.mp4', '2013', '102 minutes', 4), ('Moana', 'adventure', 'An ocean adventure.', '/posters/moana.jpg', 'LKFuXETZUsI', '/videos/moana.mp4', '', '', 15), ('Coco', 'adventure', 'A musical family adventure.', '/posters/coco.jpg', 'awzWdtCezDo', '/videos/coco.mp4', '', '', 17), ('The Incredibles', 'action', 'A superhero family adventure.', '', 'SOKY7XyOHTA', '/videos/incredibles.mp4', '', '', 16), ('Madagascar', 'comedy', '', '', '', '/videos/madagascar.mp4', '', '', 0), ('Kung Fu Panda', 'action', '', '/posters/kungfupanda.jpg', '', '/videos/kungfupanda.mp4', '', '', 0), ('Ratatouille', 'comedy', 'A cooking adventure.', '', 'niD-jahFURU', '/videos/ratatouille.mp4', '', '', 13), ('Up', 'adventure', 'An unforgettable adventure.', '/posters/up.jpg', 'HWEW_qTLSEE', '/videos/up.mp4', '', '', 10), ('WALL-E', 'adventure', "A robot's space adventure.", '', 'alIq_wG9FNk', '/videos/walle.mp4', '', '', 9), ('Monsters Inc', 'comedy', '', '', '', '/videos/monstersinc.mp4', '', '', 0), ('Despicable Me', 'comedy', '', '', '', '/videos/despicableme.mp4', '', '', 0), ('How to Train Your Dragon', 'adventure', '', '', '', '/videos/dragon.mp4', '', '', 0), ('The Croods', 'adventure', '', '', '', '/videos/croods.mp4', '', '', 0), ('Ice Age', 'comedy', '', '/posters/iceage.jpg', '', '/videos/iceage.mp4', '', '', 0), ('Tangled', 'adventure', '', '', '', '/videos/tangled.mp4', '', '', 0), ('Puss in Boots', 'adventure', '', '', '', '/videos/pussinboots.mp4', '', '', 0), ('The Secret Life of Pets', 'comedy', '', '', '', '/videos/secretlife.mp4', '', '', 0), ('Sing', 'comedy', '', '', '', '/videos/sing.mp4', '', '', 0), ('Brave', 'adventure', 'A courageous adventure.', '', 'SJdtPSruy48', '/videos/brave.mp4', '', '', 14), ('The Good Dinosaur', 'adventure', '', '', '', '/videos/gooddinosaur.mp4', '', '', 0), ('Inside Out', 'comedy', '', '', '', '/videos/insideout.mp4', '', '', 0), ('Inside Out 2', 'comedy', '', '', '', '/videos/insideout2.mp4', '', '', 0), ('Elemental', 'adventure', '', '', '', '/videos/elemental.mp4', '', '', 0), ('Encanto', 'adventure', 'A magical family adventure.', '', 'a6h3pj76rQY', '/videos/encanto.mp4', '', '', 5), ('The Bad Guys', 'comedy', '', '', '', '/videos/badguys.mp4', '', '', 0), ('Megamind', 'comedy', '', '', '', '/videos/megamind.mp4', '', '', 0), ('Hotel Transylvania', 'comedy', '', '', '', '/videos/hoteltransylvania.mp4', '', '', 0), ('Rio', 'adventure', '', '', '', '/videos/rio.mp4', '', '', 0), ('The Angry Birds Movie', 'comedy', '', '', '', '/videos/angrybirds.mp4', '', '', 0), ('The Lorax', 'adventure', '', '', '', '/videos/lorax.mp4', '', '', 0), ('Minions', 'comedy', '', '', '', '/videos/minions.mp4', '', '', 0), ('Lightyear', 'adventure', '', '', '', '/videos/lightyear.mp4', '', '', 0), ('Onward', 'adventure', '', '', '', '/videos/onward.mp4', '', '', 0), ('Luca', 'adventure', '', '', '', '/videos/luca.mp4', '', '', 0), ('The Super Mario Bros. Movie', 'adventure', 'A gaming adventure.', '', 'TnGl01FkMMo', '/videos/mario.mp4', '', '', 8), ('Spider-Man: Into the Spider-Verse', 'action', 'A superhero adventure.', '', 'g4Hbz2jLxvQ', '/videos/spiderman.mp4', '', '', 6), ('Spider-Man: Across the Spider-Verse', 'action', 'A superhero adventure.', '', 'cqGjhVJWtEg', '/videos/spiderman2.mp4', '', '', 7), ('The Lego Movie', 'comedy', 'A brick-built adventure.', '', 'fZ_J8p5R9d0', '/videos/lego.mp4', '', '', 19), ('The Lego Batman Movie', 'comedy', '', '', '', '/videos/legobatman.mp4', '', '', 0), ('Paddington', 'comedy', '', '', '', '/videos/paddington.mp4', '', '', 0), ('Paddington 2', 'comedy', '', '', '', '/videos/paddington2.mp4', '', '', 0), ('The Jungle Book', 'adventure', '', '', '', '/videos/junglebook.mp4', '', '', 0), ('Mulan', 'action', '', '', '', '/videos/mulan.mp4', '', '', 0), ('Aladdin', 'adventure', '', '', '', '/videos/aladdin.mp4', '', '', 0), ('Beauty and the Beast', 'adventure', '', '', '', '/videos/beautybeast.mp4', '', '', 0), ('The Little Mermaid', 'adventure', '', '', '', '/videos/mermaid.mp4', '', '', 0), ('Zootopia', 'comedy', 'An animal city adventure.', '', 'jWM0ct-OLsM', '/videos/zootopia.mp4', '', '', 18), ('Wreck-It Ralph', 'comedy', '', '', '', '/videos/ralph.mp4', '', '', 0), ('Ralph Breaks the Internet', 'comedy', '', '', '', '/videos/ralph2.mp4', '', '', 0), ('Bolt', 'adventure', '', '', '', '/videos/bolt.mp4', '', '', 0), ('Chicken Run', 'comedy', '', '', '', '/videos/chickenrun.mp4', '', '', 0), ('The Peanuts Movie', 'comedy', '', '', '', '/videos/peanuts.mp4', '', '', 0), ('Ferdinand', 'comedy', '', '', '', '/videos/ferdinand.mp4', '', '', 0), ('The Boss Baby', 'comedy', '', '', '', '/videos/bossbaby.mp4', '', '', 0), ('The Boss Baby: Family Business', 'comedy', '', '', '', '/videos/bossbaby2.mp4', '', '', 0), ('Trolls', 'comedy', '', '', '', '/videos/trolls.mp4', '', '', 0), ('Trolls World Tour', 'comedy', '', '', '', '/videos/trolls2.mp4', '', '', 0), ('The SpongeBob Movie', 'comedy', '', '', '', '/videos/spongebob.mp4', '', '', 0), ('Sonic the Hedgehog', 'adventure', '', '', '', '/videos/sonic.mp4', '', '', 0), ('Sonic the Hedgehog 2', 'adventure', '', '', '', '/videos/sonic2.mp4', '', '', 0), ('Sonic the Hedgehog 3', 'adventure', '', '', '', '/videos/sonic3.mp4', '', '', 0), ('The Mitchells vs. the Machines', 'comedy', '', '', '', '/videos/mitchells.mp4', '', '', 0), ('The Sea Beast', 'adventure', '', '', '', '/videos/seabeast.mp4', '', '', 0), ('Nimona', 'adventure', '', '', '', '/videos/nimona.mp4', '', '', 0), ('Klaus', 'adventure', '', '', '', '/videos/klaus.mp4', '', '', 0), ('The Polar Express', 'adventure', '', '', '', '/videos/polarexpress.mp4', '', '', 0), ('Arthur Christmas', 'comedy', '', '', '', '/videos/arthurchristmas.mp4', '', '', 0), ('Rise of the Guardians', 'adventure', '', '', '', '/videos/guardians.mp4', '', '', 0), ('Over the Hedge', 'comedy', '', '', '', '/videos/hedge.mp4', '', '', 0), ('Bee Movie', 'comedy', '', '', '', '/videos/beemovie.mp4', '', '', 0), ('The Adventures of Tintin', 'adventure', '', '', '', '/videos/tintin.mp4', '', '', 0), ('Cloudy with a Chance of Meatballs', 'comedy', '', '', '', '/videos/cloudy.mp4', '', '', 0), ('Cloudy with a Chance of Meatballs 2', 'comedy', '', '', '', '/videos/cloudy2.mp4', '', '', 0), ('The Princess and the Frog', 'adventure', '', '', '', '/videos/princessfrog.mp4', '', '', 0), ("The Emperor's New Groove", 'comedy', '', '', '', '/videos/emperor.mp4', '', '', 0), ('Atlantis: The Lost Empire', 'adventure', '', '', '', '/videos/atlantis.mp4', '', '', 0), ('Treasure Planet', 'adventure', '', '', '', '/videos/treasureplanet.mp4', '', '', 0), ('Spirit: Stallion of the Cimarron', 'adventure', '', '', '', '/videos/spirit.mp4', '', '', 0), ('The Iron Giant', 'adventure', '', '', '', '/videos/irongiant.mp4', '', '', 0), ('Coraline', 'adventure', '', '', '', '/videos/coraline.mp4', '', '', 0), ('ParaNorman', 'comedy', '', '', '', '/videos/paranorman.mp4', '', '', 0), ('The Boxtrolls', 'adventure', '', '', '', '/videos/boxtrolls.mp4', '', '', 0), ('The Addams Family', 'comedy', '', '', '', '/videos/addams.mp4', '', '', 0), ('The Addams Family 2', 'comedy', '', '', '', '/videos/addams2.mp4', '', '', 0), ('The Wild Robot', 'adventure', '', '', '', '/videos/wildrobot.mp4', '', '', 0), ('Migration', 'adventure', '', '', '', '/videos/migration.mp4', '', '', 0), ('Ruby Gillman: Teenage Kraken', 'comedy', '', '', '', '/videos/rubygillman.mp4', '', '', 0), ('Wish', 'adventure', '', '', '', '/videos/wish.mp4', '', '', 0), ('The Garfield Movie', 'comedy', '', '', '', '/videos/garfield.mp4', '', '', 0), ('PAW Patrol: The Movie', 'adventure', '', '', '', '/videos/pawpatrol.mp4', '', '', 0), ('PAW Patrol: The Mighty Movie', 'adventure', '', '', '', '/videos/pawpatrol2.mp4', '', '', 0)]
 
@@ -1943,6 +1945,9 @@ def initialize_catalog(seed=True):
                     (title,genre,summary,poster,trailer,video,date,duration,featured_rank)
                     VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING""", row)
 
+        if seed:
+            viewer_seed_movies(db)
+
 
 def launch_cutoff(days):
     return (datetime.now(timezone.utc).date() - timedelta(days=days - 1)).isoformat()
@@ -2068,6 +2073,53 @@ YOUTUBE_FULL_MOVIES.update({title: video_id for title, _, _, _, _, video_id, _ i
 # Do not add the region-unavailable distributor links to the playable allowlist.
 YOUTUBE_FULL_MOVIES.update({row[0]: row[5] for row in CONFIRMED_FEATURE_RELEASES + ADDITIONAL_CONFIRMED_FEATURE_RELEASES + CONFIRMED_TV_RELEASES + CONFIRMED_BATCH_RELEASES})
 
+
+VIEWER_NEW_FILMS = [('Khumba',
+  'adventure',
+  'A young zebra sets out on a journey to discover the value of being different.',
+  '2013',
+  'Approx. 85 min',
+  'OFGvkoUibww',
+  'Triggerfish Animation Studio',
+  'feature'),
+ ('Hair Love',
+  'animation',
+  "A father learns to style his daughter's hair for a special day.",
+  '2019',
+  'Short film',
+  'kNw8V_Fkw28',
+  'Sony Pictures Animation',
+  'short'),
+ ('Pip',
+  'animation',
+  'A determined small puppy works hard at guide-dog school.',
+  '2018',
+  'Short film',
+  '07d2dXHYb94',
+  'Dogs Inc',
+  'short'),
+ ('One Small Step',
+  'animation',
+  'A young girl pursues her dream of space exploration with encouragement from her father.',
+  '2018',
+  'Short film',
+  'yYcpRSQ-irs',
+  'TAIKO Studios',
+  'short'),
+ ('Alike',
+  'animation',
+  'A father and his son discover the importance of creativity in everyday life.',
+  '2015',
+  'Short film',
+  'kQjtK32mGJQ',
+  'Pepe School Land / the filmmakers',
+  'short')]
+YOUTUBE_FULL_MOVIES.update({row[0]:row[5] for row in VIEWER_NEW_FILMS})
+COMPLETE_RELEASE_CREDITS.update({row[0]:'Official full-film release from '+row[6]+'. All rights remain with the rights holders; original YouTube player only.' for row in VIEWER_NEW_FILMS})
+FEATURE_FILM_TITLES = FEATURE_FILM_TITLES | {row[0] for row in VIEWER_NEW_FILMS if row[7]=='feature'}
+SHORT_FILM_TITLES = SHORT_FILM_TITLES | {row[0] for row in VIEWER_NEW_FILMS if row[7]=='short'}
+BATCH_THUMBNAILS.update({row[0]:'https://i.ytimg.com/vi/'+row[5]+'/hqdefault.jpg' for row in VIEWER_NEW_FILMS})
+BATCH_VIDEO_IDS.update({row[0]:row[5] for row in VIEWER_NEW_FILMS})
 
 def youtube_full_movie_id(movie):
     video_id = YOUTUBE_FULL_MOVIES.get(movie.get("title"))
@@ -3456,6 +3508,7 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
         <a href="/series">TV Series</a>
         <a href="#browse">Movies</a>
         <a href="#recentlyAdded">Recently Added</a>
+        <a href="/history">History</a>
         <a href="#trendingMovies">Trending</a>
         <a href="/profiles" class="profile-button">Profile</a>
     </nav>
@@ -3502,6 +3555,15 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
     <div class="recent-subheading"><h3>TV Series</h3><a href="/series">Browse all series</a></div>
     <p id="recentSeriesEmpty" class="trending-empty" hidden>No TV series have been added yet.</p>
     <div class="recent-rail recent-tv-rail" id="recentSeriesRail" tabindex="0" aria-label="Recently added TV series"></div>
+    <div id="viewerRecommendations" hidden style="margin:30px 0 0">
+        <div class="recent-heading"><h2>Recommended for you</h2><a href="/history" style="color:#9ac8ff">Manage history</a></div>
+        <p style="color:#b3c4d9;margin:0 0 12px">Based on your saved titles and optional viewing history.</p>
+        <div class="recent-subheading" id="viewerMovieHeading"><h3>Movies</h3></div>
+        <div class="recent-rail" id="viewerMovieRail" tabindex="0" aria-label="Recommended movies"></div>
+        <div class="recent-subheading" id="viewerSeriesHeading"><h3>TV Series</h3></div>
+        <div class="recent-rail recent-tv-rail" id="viewerSeriesRail" tabindex="0" aria-label="Recommended series"></div>
+    </div>
+
 </section>
 
 <section id="adFreeMovies" aria-labelledby="adFreeHeading" hidden>
@@ -4598,6 +4660,7 @@ function startDirectPlayback(movie) {
         showVideoStatus("This video is not currently available.");
         return;
     }
+    if (movie.full_video) viewerRecord("movie",movie.id);
     if (movie.archive_movie_id) {
         startArchiveMoviePlayback(movie);
         return;
@@ -4750,6 +4813,65 @@ function renderRecentlyAdded(){
     });
 }
 renderRecentlyAdded();
+
+// Account information is kept in memory, never persisted in localStorage.
+let viewerAccount=null,viewerLoaded=false;
+async function viewerLoad(){
+    try{
+        const r=await fetch('/api/viewer-state',{credentials:'same-origin',cache:'no-store'});
+        if(!r.ok)throw Error('Account data unavailable');
+        viewerAccount=await r.json();viewerLoaded=true;
+        return viewerAccount;
+    }catch(_){viewerAccount=null;viewerLoaded=true;return null;}
+}
+async function viewerChange(data){
+    if(!viewerAccount?.authenticated)throw Error('Sign in again.');
+    const r=await fetch('/api/viewer-state',{method:'POST',credentials:'same-origin',cache:'no-store',
+        headers:{'Content-Type':'application/json','X-Mucyo-CSRF':viewerAccount.csrf},body:JSON.stringify(data)});
+    const result=await r.json();
+    if(!r.ok){if(r.status===401)viewerAccount=null;throw Error(result.error||'Could not save changes.');}
+    viewerAccount=result;return result;
+}
+function viewerRecord(kind,key){
+    if(viewerAccount?.authenticated&&viewerAccount.history_enabled)
+        viewerChange({action:'record',kind,key:String(key)}).catch(()=>{});
+}
+
+function renderViewerRecommendations(){
+    const state=viewerAccount,section=document.getElementById('viewerRecommendations');
+    const movies=document.getElementById('viewerMovieRail'),series=document.getElementById('viewerSeriesRail');
+    movies.replaceChildren();series.replaceChildren();
+    const byID=new Map(catalog.map(m=>[String(m.id),m]));
+    for(const id of state?.movie_recommendations||[]){
+        const movie=byID.get(String(id));if(!movie)continue;
+        const card=document.createElement('button');card.type='button';card.className='full-movie-card';
+        const art=document.createElement('div');art.className='full-movie-poster';
+        const placeholder=document.createElement('span');placeholder.textContent='Poster unavailable';
+        const img=document.createElement('img');img.alt='';art.append(placeholder,img);
+        const name=document.createElement('strong');name.textContent=movie.title;
+        const meta=document.createElement('small');meta.textContent=[movie.date,movie.short_film?'Short film':'Full movie'].filter(Boolean).join(' · ');
+        const action=document.createElement('span');action.className='full-movie-action';action.textContent='VIEW DETAILS';
+        card.append(art,name,meta,action);
+        card.onclick=()=>openMovieDetails(movie.title,movie.video,movie.genre);
+        movies.appendChild(card);loadCollectionPoster(art,img,placeholder,movie,false);
+    }
+    for(const show of state?.series_recommendations||[]){
+        const card=document.createElement('a');card.className='recent-series-card';card.href='/series?show='+encodeURIComponent(show.id);
+        const art=document.createElement('span');art.className='recent-series-art';art.textContent='Preview unavailable';
+        const img=document.createElement('img');img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';
+        img.src='https://i.ytimg.com/vi/'+show.video+'/hqdefault.jpg';img.onerror=()=>img.remove();art.appendChild(img);
+        const name=document.createElement('strong');name.textContent=show.title;
+        const meta=document.createElement('small');meta.textContent=show.count+' videos';
+        card.append(art,name,meta);series.appendChild(card);
+    }
+    movies.hidden=!movies.children.length;series.hidden=!series.children.length;
+    document.getElementById('viewerMovieHeading').hidden=movies.hidden;
+    document.getElementById('viewerSeriesHeading').hidden=series.hidden;
+    section.hidden=movies.hidden&&series.hidden;
+}
+viewerLoad().then(renderViewerRecommendations);
+window.addEventListener('pageshow',event=>{if(event.persisted){viewerLoad().then(renderViewerRecommendations);}});
+window.addEventListener('pagehide',()=>{viewerAccount=null;renderViewerRecommendations();});
 
 
 function renderWatchlist() {
@@ -5432,6 +5554,41 @@ TV_SERIES = [{'id': 'boonie-bears',
                              'title': 'Full episode compilation — Part 2',
                              'video': 'UiqMzvqa6Y8'}]}]}]
 
+TV_SERIES += [{'id': 'super-wings',
+  'title': 'Super Wings',
+  'publisher': 'Super Wings',
+  'description': 'Jett and his airplane friends deliver packages and help people around the world.',
+  'seasons': [{'label': 'Season 5 collections',
+               'episodes': [{'label': 'Collection 1',
+                             'title': 'Jett! 1 — Super Pets',
+                             'video': 'XxiOgfolg1U'},
+                            {'label': 'Collection 2',
+                             'title': 'Leo! — Super Pets',
+                             'video': 'COD-n-b-KUo'}]}]},
+ {'id': 'robocar-poli',
+  'title': 'Robocar POLI',
+  'publisher': 'Robocar POLI TV',
+  'description': "A transforming rescue team helps the residents of Broom's Town.",
+  'seasons': [{'label': 'Season 1',
+               'episodes': [{'label': 'Collection 1',
+                             'title': 'Season 1 — official episodes 1–26',
+                             'video': 'e9Woq4r7pbA'}]},
+              {'label': 'Season 2',
+               'episodes': [{'label': 'Collection 1',
+                             'title': 'Season 2 — official episodes 1–26',
+                             'video': 'IKCgzpavivo'}]}]},
+ {'id': 'pingu',
+  'title': 'Pingu',
+  'publisher': 'Pingu - Official Channel',
+  'description': 'Pingu and his family encounter funny everyday adventures in a snowy village.',
+  'seasons': [{'label': 'Official collections',
+               'episodes': [{'label': 'Collection 1',
+                             'title': 'Pinga Is Born! — one-hour collection',
+                             'video': 'HhczvukU0ws'},
+                            {'label': 'Collection 2',
+                             'title': 'Go to Sleep Pingu — one-hour collection',
+                             'video': 'GYh4-WhSt_E'}]}]}]
+
 TV_SERIES_HTML = r"""<!doctype html>
 <html lang="en">
 <head>
@@ -5492,7 +5649,7 @@ main{max-width:1500px;margin:auto;padding:25px clamp(16px,4vw,48px) 65px}.hero{m
 <body>
 <header class="site-header"><div class="header-inner">
 <a href="/" class="logo">MUCYO <span>MOVIES</span></a>
-<button type="button" id="mucyoMenuToggle" class="mucyo-menu-toggle" aria-controls="mucyoNav" aria-expanded="false"><span class="menu-glyph" aria-hidden="true">☰</span><span class="menu-label">Menu</span></button><nav id="mucyoNav" aria-label="Main navigation"><a href="/">Home</a><a href="/#fullMovies">Movies</a><a href="/series" aria-current="page">TV Series</a><a href="#tvWatchlist">My TV List</a><a href="/#recentlyAdded">Recently Added</a><a href="/profiles">Profile</a></nav>
+<button type="button" id="mucyoMenuToggle" class="mucyo-menu-toggle" aria-controls="mucyoNav" aria-expanded="false"><span class="menu-glyph" aria-hidden="true">☰</span><span class="menu-label">Menu</span></button><nav id="mucyoNav" aria-label="Main navigation"><a href="/">Home</a><a href="/#fullMovies">Movies</a><a href="/series" aria-current="page">TV Series</a><a href="#tvWatchlist">My TV List</a><a href="/#recentlyAdded">Recently Added</a><a href="/history">History</a><a href="/profiles">Profile</a></nav>
 </div></header>
 <main>
 <section class="hero" aria-labelledby="heroTitle">
@@ -5506,12 +5663,15 @@ main{max-width:1500px;margin:auto;padding:25px clamp(16px,4vw,48px) 65px}.hero{m
 </section>
 
 <section class="section" id="tvWatchlist" aria-labelledby="tvWatchlistHeading">
-  <div class="section-head"><h2 id="tvWatchlistHeading" tabindex="-1">My TV Watchlist</h2><span class="muted small">Saved in this browser</span></div>
+  <div class="section-head"><h2 id="tvWatchlistHeading" tabindex="-1">My TV Watchlist</h2><span class="muted small" id="tvSyncLabel">Checking account…</span></div>
   <div class="tv-saved-grid" id="tvSavedGrid" hidden></div>
   <p class="empty" id="tvSavedEmpty">Save a series from its episode page to find it here.</p>
   <p class="small muted" id="tvSavedStatus" role="status"></p>
+  <button class="action" id="importTvSaved" type="button" hidden>Import browser watchlist into my account</button>
+  <p class="small"><a href="/profiles">Sign in / manage profile</a> · <a href="/history">Viewing history</a></p>
 </section>
 
+<section class="section" id="tvRecommendationSection" hidden><div class="section-head"><h2>Recommended for you</h2></div><p class="muted small">Based on your saved series and optional history.</p><div class="catalog-grid" id="tvRecommendationGrid"></div></section>
 <section class="section" aria-labelledby="catalogHeading">
   <div class="section-head"><div><h2 id="catalogHeading">TV Series</h2><p id="catalogCount" class="muted small" aria-live="polite"></p></div><label class="search-box"><span class="search-icon" aria-hidden="true">⌕</span><span class="sr-only">Search series and episodes</span><input type="search" id="seriesSearch" placeholder="Search series or episodes…" autocomplete="off"></label></div>
   <div class="catalog-grid" id="seriesGrid"></div>
@@ -5611,6 +5771,70 @@ function renderResume(){
     });
 }
 
+
+// Account information is kept in memory, never persisted in localStorage.
+let viewerAccount=null,viewerLoaded=false;
+async function viewerLoad(){
+    try{
+        const r=await fetch('/api/viewer-state',{credentials:'same-origin',cache:'no-store'});
+        if(!r.ok)throw Error('Account data unavailable');
+        viewerAccount=await r.json();viewerLoaded=true;
+        return viewerAccount;
+    }catch(_){viewerAccount=null;viewerLoaded=true;return null;}
+}
+async function viewerChange(data){
+    if(!viewerAccount?.authenticated)throw Error('Sign in again.');
+    const r=await fetch('/api/viewer-state',{method:'POST',credentials:'same-origin',cache:'no-store',
+        headers:{'Content-Type':'application/json','X-Mucyo-CSRF':viewerAccount.csrf},body:JSON.stringify(data)});
+    const result=await r.json();
+    if(!r.ok){if(r.status===401)viewerAccount=null;throw Error(result.error||'Could not save changes.');}
+    viewerAccount=result;return result;
+}
+function viewerRecord(kind,key){
+    if(viewerAccount?.authenticated&&viewerAccount.history_enabled)
+        viewerChange({action:'record',kind,key:String(key)}).catch(()=>{});
+}
+
+let browserSaved=[],viewerBusy=false;
+function updateTvSync(){
+    const label=get('tvSyncLabel'),button=get('importTvSaved');
+    const signed=!!viewerAccount?.authenticated;
+    label.textContent=!viewerLoaded?'Checking account…':signed?'Synced to your account':viewerAccount?'Saved in this browser':'Account unavailable — browser list only';
+    button.hidden=!signed||!browserSaved.some(id=>!savedSeries.includes(id));
+    button.disabled=viewerBusy;
+    get('saveSeries').disabled=!viewerLoaded||viewerBusy;
+    get('tvSavedGrid').querySelectorAll('.tv-saved-remove').forEach(b=>{b.disabled=!viewerLoaded||viewerBusy;});
+    get('tvRecommendationGrid').replaceChildren();
+    for(const item of viewerAccount?.series_recommendations||[]){
+        const i=shows.findIndex(s=>s.id===item.id);if(i<0)continue;
+        const button=el('button','show-card');button.type='button';
+        button.appendChild(thumb(item.video));const meta=el('span','show-meta');
+        meta.append(el('span','show-title',item.title),el('span','show-detail',item.count+' videos'));
+        button.appendChild(meta);button.onclick=()=>choose(i,0,true);get('tvRecommendationGrid').appendChild(button);
+    }
+    get('tvRecommendationSection').hidden=!get('tvRecommendationGrid').children.length;
+}
+async function refreshTvAccount(){
+    viewerLoaded=false;updateTvSync();
+    const state=await viewerLoad();
+    savedSeries=state?.authenticated?[...state.tv_saved]:[...browserSaved];
+    renderSaved();renderShows();updateTvSync();
+}
+async function accountTvChange(data,success){
+    if(viewerBusy||!viewerAccount?.authenticated)return;
+    viewerBusy=true;updateTvSync();
+    try{
+        const state=await viewerChange(data);savedSeries=[...state.tv_saved];get('tvSavedStatus').textContent=success;
+    }catch(error){
+        get('tvSavedStatus').textContent=error.message;
+        if(!viewerAccount?.authenticated)savedSeries=[...browserSaved];
+    }finally{viewerBusy=false;renderSaved();renderShows();updateTvSync();}
+}
+function recordTvStart(session){
+    if(session.historyLogged||!viewerAccount?.authenticated||!viewerAccount.history_enabled)return;
+    session.historyLogged=true;viewerRecord('episode',session.video);
+}
+
 const TV_SAVED_KEY='mucyo_tv_watchlist_v1', TV_AUTO_KEY='mucyo_tv_auto_next_v1';
 let savedSeries=[],savedStorageOK=true,autoPending=null;
 function loadTvPreferences(){
@@ -5629,6 +5853,7 @@ function updateSaveButton(){
     const saved=savedSeries.includes(selectedShow().id),button=get('saveSeries');
     button.setAttribute('aria-pressed',String(saved));
     button.textContent=saved?'✓ Saved to TV Watchlist':'＋ Add to TV Watchlist';
+    button.disabled=!viewerLoaded||viewerBusy;
 }
 function renderSaved(){
     const rail=get('tvSavedGrid'),empty=get('tvSavedEmpty');
@@ -5648,13 +5873,18 @@ function renderSaved(){
         card.append(open,remove);rail.appendChild(card);
     });
     updateSaveButton();
+    get('tvSavedGrid').querySelectorAll('.tv-saved-remove').forEach(b=>{b.disabled=!viewerLoaded||viewerBusy;});
 }
 function toggleSaved(id){
-    const show=shows.find(s=>s.id===id);if(!show)return;
+    const show=shows.find(s=>s.id===id);if(!show||!viewerLoaded||viewerBusy)return;
     const had=savedSeries.includes(id);
+    if(viewerAccount?.authenticated){
+        accountTvChange({action:had?'remove_tv':'save_tv',id},(had?'Removed ':'Saved ')+show.title+' in your account.');
+        return;
+    }
     if(had)savedSeries=savedSeries.filter(value=>value!==id);
     else savedSeries.unshift(id);
-    storeSaved();renderSaved();renderShows();
+    storeSaved();browserSaved=[...savedSeries];renderSaved();renderShows();updateTvSync();
     get('tvSavedStatus').textContent=(had?'Removed ':'Saved ')+show.title+(savedStorageOK?'.':' for this session. Browser storage is unavailable.');
 }
 function cancelAutoNext(message=''){
@@ -5835,13 +6065,13 @@ function attachTiming(session){
                     if(active!==session)return;
                     session.player=e.target;session.ready=true;
                     // Autoplay may start while the API is still loading.
-                    try{if(e.target.getPlayerState()===1)session.played=true;}catch(_){}
+                    try{if(e.target.getPlayerState()===1){session.played=true;recordTvStart(session);}}catch(_){}
                     // The start parameter provides fallback resume even without the API.
                     status(storageOK?'Progress saving is ready.':'Browser storage is unavailable. Progress may not be saved.',!storageOK);
                 },
                 onStateChange:e=>{
                     if(active!==session)return;
-                    if(e.data===1){if(session.ended)cancelAutoNext();session.played=true;session.ended=false;session.failed=false;}
+                    if(e.data===1){if(session.ended)cancelAutoNext();session.played=true;session.ended=false;session.failed=false;recordTvStart(session);}
                     if(e.data===2)record(session,false,true);
                     if(e.data===0){record(session,true,true);scheduleAutoNext(session);}
                 },
@@ -5879,7 +6109,22 @@ function playEpisode(i,startOver=false){
 loadProgress();loadTvPreferences();setHero();renderShows();setupTvActions();
 const linkedSeries=new URLSearchParams(location.search).get('show');
 const linkedIndex=shows.findIndex(s=>s.id===linkedSeries);
-choose(linkedIndex>=0?linkedIndex:0);renderResume();renderSaved();
+const linkedEpisode=new URLSearchParams(location.search).get('episode');
+const initialShow=linkedIndex>=0?linkedIndex:0;
+const linkedSeason=shows[initialShow].seasons.findIndex(s=>s.episodes.some(e=>e.video===linkedEpisode));
+choose(initialShow,linkedSeason>=0?linkedSeason:0);renderResume();renderSaved();
+
+browserSaved=[...savedSeries];
+get('importTvSaved').onclick=()=>{
+    const ids=browserSaved.filter(id=>!savedSeries.includes(id));
+    if(ids.length&&confirm('Import '+ids.length+' series saved in this browser into your signed-in account?')){
+        accountTvChange({action:'import_tv',ids},'Browser watchlist imported into your account. The browser list is unchanged.');
+    }
+};
+refreshTvAccount();
+window.addEventListener('pageshow',event=>{if(event.persisted)refreshTvAccount();});
+window.addEventListener('pagehide',()=>{viewerAccount=null;savedSeries=[...browserSaved];renderSaved();renderShows();updateTvSync();});
+
 if(linkedIndex>=0)requestAnimationFrame(()=>scrollToPlayer());
 search.addEventListener('input',renderShows);
 seasonSelect.addEventListener('change',()=>{const i=Number(seasonSelect.value);if(Number.isInteger(i)&&selectedShow().seasons[i])choose(showIndex,i);});
@@ -5930,6 +6175,221 @@ def tv_series_html():
     payload = payload.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
     return TV_SERIES_HTML.replace("__MUCYO_TV_SERIES_JSON__", payload, 1)
 
+
+
+# MUCYO_ACCOUNT_VIEWING_V1
+# The account API returns only data scoped to the authenticated session.
+# History is OFF until explicitly enabled. Disabling deletes it.
+import hmac
+VIEWER_SECRET = secrets.token_bytes(32)
+
+def create_viewer_tables(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS tv_watchlist (
+        username TEXT NOT NULL REFERENCES users(username) ON DELETE CASCADE,
+        series_id TEXT NOT NULL, added_at TEXT NOT NULL,
+        PRIMARY KEY(username,series_id))""")
+    db.execute("""CREATE TABLE IF NOT EXISTS viewer_preferences (
+        username TEXT PRIMARY KEY REFERENCES users(username) ON DELETE CASCADE,
+        history_enabled INTEGER NOT NULL DEFAULT 0 CHECK(history_enabled IN (0,1)))""")
+    db.execute("""CREATE TABLE IF NOT EXISTS viewer_history (
+        username TEXT NOT NULL REFERENCES users(username) ON DELETE CASCADE,
+        kind TEXT NOT NULL CHECK(kind IN ('movie','episode')),
+        item_key TEXT NOT NULL, updated_at TEXT NOT NULL,
+        PRIMARY KEY(username,kind,item_key))""")
+
+def viewer_seed_movies(db):
+    if db.execute("INSERT INTO admin_catalog_meta (key) VALUES (?) ON CONFLICT DO NOTHING RETURNING key",
+                  ("account_viewing_movies_2027_v1",)).fetchone():
+        for title,genre,summary,year,duration,video,publisher,kind in VIEWER_NEW_FILMS:
+            db.execute("""INSERT INTO admin_catalog
+                (title,genre,summary,poster,trailer,video,date,duration,featured_rank)
+                VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING""",
+                (title,genre,summary,"https://i.ytimg.com/vi/"+video+"/hqdefault.jpg","",
+                 "https://www.youtube.com/watch?v="+video,year,duration,0))
+            # Khumba already exists as a trailer-only entry in the old catalog.
+            # The studio's own release differs from the earlier blocked source.
+            # Fill only a blank source for the matching title and year.
+            db.execute("UPDATE admin_catalog SET video=? WHERE title=? AND date=? AND video=''",
+                       ("https://www.youtube.com/watch?v="+video,title,year))
+
+def viewer_identity(handler):
+    try:
+        cookies = SimpleCookie()
+        cookies.load(handler.headers.get("Cookie",""))
+        token = cookies["session"].value if "session" in cookies else ""
+        return sessions.get(token), token
+    except (CookieError,ValueError):
+        return None,""
+
+def viewer_csrf(token):
+    return hmac.new(VIEWER_SECRET, token.encode("utf-8"), hashlib.sha256).hexdigest()
+
+def viewer_reply(handler, payload, status=200):
+    content = json.dumps(payload, ensure_ascii=True, separators=(",",":")).encode("utf-8")
+    handler.send_response(status)
+    handler.send_header("Content-Type","application/json; charset=utf-8")
+    handler.send_header("Cache-Control","private, no-store")
+    handler.send_header("Vary","Cookie")
+    handler.send_header("X-Content-Type-Options","nosniff")
+    handler.send_header("Content-Length",str(len(content)))
+    handler.end_headers()
+    handler.wfile.write(content)
+
+def viewer_indices():
+    shows = {s["id"]:s for s in TV_SERIES}
+    episodes = {ep["video"]:(s,season,ep) for s in TV_SERIES for season in s["seasons"] for ep in season["episodes"]}
+    return shows, episodes
+
+def viewer_movie_map(db):
+    cursor = db.execute("SELECT id,title,genre,video FROM admin_catalog")
+    fields = [c[0] for c in cursor.description]
+    return {str(m["id"]):m for m in (dict(zip(fields,row)) for row in cursor.fetchall())}
+
+def viewer_full_movie(movie):
+    return bool(movie and video_is_available(movie) and online_video_label(movie)!="Sample clip")
+
+def viewer_state(db, username, token):
+    shows, episodes = viewer_indices()
+    movies = viewer_movie_map(db)
+    saved = [r[0] for r in db.execute("SELECT series_id FROM tv_watchlist WHERE username=? ORDER BY added_at DESC,series_id",(username,)).fetchall() if r[0] in shows]
+    movie_saved = {r[0] for r in db.execute("SELECT movie_title FROM watchlist WHERE username=?",(username,)).fetchall()}
+    pref = db.execute("SELECT history_enabled FROM viewer_preferences WHERE username=?",(username,)).fetchone()
+    enabled = bool(pref and pref[0])
+    history, seen_movies, seen_shows = [], set(), set()
+    if enabled:
+        for kind,key,stamp in db.execute("""SELECT kind,item_key,updated_at FROM viewer_history
+            WHERE username=? ORDER BY updated_at DESC,kind,item_key LIMIT 100""",(username,)).fetchall():
+            if kind=="movie" and key in movies:
+                item=movies[key];seen_movies.add(key)
+                history.append({"kind":kind,"key":key,"title":item["title"],"detail":"Movie opened for playback","date":stamp,
+                                "href":"/?movie="+quote(item["title"],safe="")})
+            elif kind=="episode" and key in episodes:
+                show,season,ep=episodes[key];seen_shows.add(show["id"])
+                history.append({"kind":kind,"key":key,"title":show["title"],"detail":season["label"]+" · "+ep["title"],"date":stamp,
+                                "href":"/series?show="+quote(show["id"],safe="")+"&episode="+quote(key,safe="")})
+    # Recommendations are deterministic, first-party, and based on saved
+    # titles and (only if enabled) recently opened/started titles.
+    genre_weights = {}
+    for key,m in movies.items():
+        weight = int(m["title"] in movie_saved)*2 + int(key in seen_movies)
+        if weight:
+            genre_weights[m["genre"]] = genre_weights.get(m["genre"],0)+weight
+    ranked = sorted(((genre_weights.get(m["genre"],0),int(key)) for key,m in movies.items()
+                     if key not in seen_movies and m["title"] not in movie_saved and viewer_full_movie(m)
+                     and genre_weights.get(m["genre"],0)>0),reverse=True)
+    movie_recs=[i for _,i in ranked[:6]]
+    signals=set(saved)|seen_shows
+    publishers={shows[i]["publisher"] for i in signals if i in shows}
+    # Related collections use explicit themes rather than demographic inference.
+    groups=(
+        {"boonie-bears","boonie-summer","boonie-autumn","boonie-adventurers"},
+        {"super-wings","robocar-poli","thomas-and-friends","pororo","pingu","shaun-the-sheep","masha-and-the-bear"},
+        {"slugterra","sonic-boom","lego-ninjago-classic","miraculous-ladybug","adventures-of-sonic","inspector-gadget"},
+    )
+    related=set().union(*(group for group in groups if group & signals))
+    series_recs=[]
+    for s in reversed(TV_SERIES):
+        if s["id"] not in signals and (s["publisher"] in publishers or s["id"] in related):
+            series_recs.append({"id":s["id"],"title":s["title"],"video":s["seasons"][0]["episodes"][0]["video"],
+                                "count":sum(len(x["episodes"]) for x in s["seasons"])})
+    return {"authenticated":True,"csrf":viewer_csrf(token),"tv_saved":saved,"history_enabled":enabled,
+            "history":history,"movie_recommendations":movie_recs,"series_recommendations":series_recs[:6]}
+
+def viewer_get(handler):
+    username,token=viewer_identity(handler)
+    if not username:
+        viewer_reply(handler,{"authenticated":False});return
+    try:
+        with get_database() as db:
+            if not db.execute("SELECT 1 FROM users WHERE username=?",(username,)).fetchone():
+                state={"authenticated":False}
+            else:
+                state=viewer_state(db,username,token)
+        viewer_reply(handler,state)
+    except Exception:
+        viewer_reply(handler,{"error":"Account data is temporarily unavailable."},503)
+
+def viewer_post(handler):
+    username,token=viewer_identity(handler)
+    if not username:
+        viewer_reply(handler,{"error":"Sign in again."},401);return
+    given=handler.headers.get("X-Mucyo-CSRF","")
+    if handler.headers.get("Sec-Fetch-Site","") not in ("","same-origin") or not re.fullmatch(r"[a-f0-9]{64}",given) or not hmac.compare_digest(given,viewer_csrf(token)):
+        viewer_reply(handler,{"error":"Request could not be verified. Reload the page."},403);return
+    try:
+        if handler.headers.get("Content-Type","").split(";",1)[0].strip().lower()!="application/json":
+            raise ValueError()
+        size=int(handler.headers.get("Content-Length","0"))
+        if not 0<size<=16000:raise ValueError()
+        data=json.loads(handler.rfile.read(size).decode("utf-8"))
+        if not isinstance(data,dict):raise ValueError()
+        action=data.get("action")
+        if not isinstance(action,str):raise ValueError()
+        shows,episodes=viewer_indices()
+        now=datetime.now(timezone.utc).isoformat(timespec="seconds")
+        with get_database() as db:
+            if not db.execute("SELECT 1 FROM users WHERE username=?",(username,)).fetchone():
+                viewer_reply(handler,{"error":"Sign in again."},401);return
+            if action in ("save_tv","remove_tv","import_tv"):
+                ids=data.get("ids") if action=="import_tv" else [data.get("id")]
+                if not isinstance(ids,list) or not 1<=len(ids)<=100 or any(not isinstance(i,str) or i not in shows for i in ids):
+                    raise ValueError()
+                for i in dict.fromkeys(ids):
+                    if action=="remove_tv":
+                        db.execute("DELETE FROM tv_watchlist WHERE username=? AND series_id=?",(username,i))
+                    else:
+                        db.execute("INSERT INTO tv_watchlist (username,series_id,added_at) VALUES (?,?,?) ON CONFLICT DO NOTHING",(username,i,now))
+            elif action=="history_enabled":
+                enabled=data.get("enabled")
+                if type(enabled) is not bool:raise ValueError()
+                db.execute("""INSERT INTO viewer_preferences(username,history_enabled) VALUES (?,?)
+                    ON CONFLICT(username) DO UPDATE SET history_enabled=excluded.history_enabled""",(username,int(enabled)))
+                if not enabled:
+                    db.execute("DELETE FROM viewer_history WHERE username=?",(username,))
+            elif action=="clear_history":
+                db.execute("DELETE FROM viewer_history WHERE username=?",(username,))
+            elif action in ("record","remove_history"):
+                kind,key=data.get("kind"),data.get("key")
+                if kind not in ("movie","episode") or not isinstance(key,str) or not 1<=len(key)<=30:
+                    raise ValueError()
+                if action=="remove_history":
+                    db.execute("DELETE FROM viewer_history WHERE username=? AND kind=? AND item_key=?",(username,kind,key))
+                else:
+                    valid=(key in episodes if kind=="episode" else viewer_full_movie(viewer_movie_map(db).get(key)))
+                    if not valid:raise ValueError()
+                    # Serializes recording against a concurrent opt-out on PostgreSQL.
+                    lock=" FOR UPDATE" if USE_POSTGRES else ""
+                    pref=db.execute("SELECT history_enabled FROM viewer_preferences WHERE username=?"+lock,(username,)).fetchone()
+                    if pref and pref[0]:
+                        db.execute("""INSERT INTO viewer_history (username,kind,item_key,updated_at) VALUES (?,?,?,?)
+                            ON CONFLICT(username,kind,item_key) DO UPDATE SET updated_at=excluded.updated_at""",(username,kind,key,now))
+                        rows=db.execute("""SELECT kind,item_key FROM viewer_history WHERE username=?
+                            ORDER BY updated_at DESC,kind,item_key""",(username,)).fetchall()
+                        for k,i in rows[100:]:
+                            db.execute("DELETE FROM viewer_history WHERE username=? AND kind=? AND item_key=?",(username,k,i))
+            else:raise ValueError()
+            state=viewer_state(db,username,token)
+        viewer_reply(handler,state)
+    except (ValueError,TypeError,UnicodeError):
+        viewer_reply(handler,{"error":"Invalid account request."},400)
+    except Exception:
+        viewer_reply(handler,{"error":"Could not save your changes. Please try again."},503)
+
+def viewer_history_page(handler):
+    page=VIEWER_HISTORY_HTML.encode("utf-8")
+    handler.send_response(200)
+    handler.send_header("Content-Type","text/html; charset=utf-8")
+    handler.send_header("Cache-Control","private, no-store")
+    handler.send_header("X-Content-Type-Options","nosniff")
+    handler.send_header("Referrer-Policy","no-referrer")
+    handler.send_header("X-Frame-Options","DENY")
+    handler.send_header("Content-Security-Policy","default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+    handler.send_header("Content-Length",str(len(page)))
+    handler.end_headers()
+    handler.wfile.write(page)
+
+
+VIEWER_HISTORY_HTML = '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Viewing history — MUCYO MOVIES</title>\n<style>\n*{box-sizing:border-box}body{margin:0;background:#0e1521;color:#f0f5fd;font:16px system-ui,sans-serif;min-height:100vh}\nheader{background:#141e2c;border-bottom:1px solid #2a3b51;padding:18px 5%;display:flex;align-items:center;flex-wrap:wrap;gap:22px}\na{color:#9cc9ff;text-decoration:none}a:hover{text-decoration:underline}.logo{color:#fff;font-weight:900;letter-spacing:.07em}.logo span{color:#ff5360}\nmain{max-width:980px;margin:0 auto;padding:36px 5% 60px}h1{font-size:clamp(30px,5vw,46px);margin:0 0 12px}h2{font-size:22px;margin:0 0 14px}p{color:#b8c8dc;line-height:1.6}\n.panel{background:#151f2e;border:1px solid #30435a;border-radius:14px;padding:22px;margin:22px 0}\n.row{display:flex;justify-content:space-between;gap:18px;align-items:center;flex-wrap:wrap}\nbutton{font:inherit;font-weight:650;padding:10px 16px;border:1px solid #49617c;border-radius:9px;color:#f1f6ff;background:#24364b;cursor:pointer}\nbutton.primary{background:#7eb7f9;color:#101e2d;border:0}button.danger{color:#ffb5bc}button:disabled{opacity:.48;cursor:not-allowed}button:focus-visible,a:focus-visible{outline:3px solid #91c7ff;outline-offset:3px}\n.entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;border-top:1px solid #30435a;padding:16px 0}.entry strong{display:block;overflow-wrap:anywhere}.entry small{display:block;margin-top:5px;color:#b5c7dc}.entry .actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.muted{color:#afbed1}\n[hidden]{display:none!important}@media(max-width:520px){.entry{grid-template-columns:1fr}.panel{padding:16px}header{gap:14px}.entry .actions{justify-content:space-between}}\n</style></head><body><header><a class="logo" href="/">MUCYO <span>MOVIES</span></a><a href="/">Home</a><a href="/series">TV Series</a><a href="/watchlist">My watchlist</a><a href="/profiles">Profile</a></header>\n<main><h1>Viewing history</h1><p>Manage your private account history. It is off by default. Your existing browser-only resume progress is separate.</p>\n<p id="message" role="status">Loading your account…</p>\n<section class="panel" id="guest" hidden><h2>Sign in to manage history</h2><p>Your history belongs only to your account.</p><a href="/profiles">Sign in or create a profile →</a></section>\n<section class="panel" id="settings" hidden><div class="row"><div><h2>Save viewing history</h2><p id="settingText"></p></div><button class="primary" id="toggle" type="button"></button></div><p>When enabled, your most recent 100 movie opens and TV video starts are saved. Movie opens do not confirm that the external player actually played. Turning history off deletes all saved history.</p></section>\n<section class="panel" id="listPanel" hidden><div class="row"><h2>Recently viewed</h2><button class="danger" id="clear" type="button">Clear history</button></div><p id="empty">No viewing history yet.</p><div id="historyList"></div></section></main>\n<script>\n// Account information is kept in memory, never persisted in localStorage.\nlet viewerAccount=null,viewerLoaded=false;\nasync function viewerLoad(){\n    try{\n        const r=await fetch(\'/api/viewer-state\',{credentials:\'same-origin\',cache:\'no-store\'});\n        if(!r.ok)throw Error(\'Account data unavailable\');\n        viewerAccount=await r.json();viewerLoaded=true;\n        return viewerAccount;\n    }catch(_){viewerAccount=null;viewerLoaded=true;return null;}\n}\nasync function viewerChange(data){\n    if(!viewerAccount?.authenticated)throw Error(\'Sign in again.\');\n    const r=await fetch(\'/api/viewer-state\',{method:\'POST\',credentials:\'same-origin\',cache:\'no-store\',\n        headers:{\'Content-Type\':\'application/json\',\'X-Mucyo-CSRF\':viewerAccount.csrf},body:JSON.stringify(data)});\n    const result=await r.json();\n    if(!r.ok){if(r.status===401)viewerAccount=null;throw Error(result.error||\'Could not save changes.\');}\n    viewerAccount=result;return result;\n}\nfunction viewerRecord(kind,key){\n    if(viewerAccount?.authenticated&&viewerAccount.history_enabled)\n        viewerChange({action:\'record\',kind,key:String(key)}).catch(()=>{});\n}\n\nconst byId=id=>document.getElementById(id);\nconst message=byId(\'message\');\nlet busy=false;\nfunction renderHistory(){\n    const state=viewerAccount;byId(\'guest\').hidden=!!state?.authenticated;\n    byId(\'settings\').hidden=!state?.authenticated;byId(\'listPanel\').hidden=!state?.authenticated;\n    if(!state?.authenticated)return;\n    const enabled=state.history_enabled;\n    byId(\'settingText\').textContent=enabled?\'On — viewing history is saved to your account.\':\'Off — no new viewing history is saved.\';\n    byId(\'toggle\').textContent=enabled?\'Turn off and delete\':\'Enable history\';\n    byId(\'toggle\').disabled=busy;\n    const rows=state.history||[],list=byId(\'historyList\');list.replaceChildren();\n    byId(\'clear\').disabled=busy||!rows.length;\n    byId(\'empty\').hidden=!!rows.length;\n    byId(\'empty\').textContent=enabled?\'No viewing history yet.\':\'Viewing history is off.\';\n    for(const item of rows){\n        const row=document.createElement(\'article\');row.className=\'entry\';\n        const meta=document.createElement(\'div\'),title=document.createElement(\'strong\'),detail=document.createElement(\'small\'),when=document.createElement(\'small\');\n        title.textContent=item.title;detail.textContent=item.detail;const stamp=new Date(item.date);\n        when.textContent=Number.isNaN(stamp.getTime())?\'\':stamp.toLocaleString();\n        meta.append(title,detail,when);\n        const actions=document.createElement(\'div\');actions.className=\'actions\';\n        const open=document.createElement(\'a\');open.textContent=\'Open\';open.href=item.href;\n        const remove=document.createElement(\'button\');remove.type=\'button\';remove.textContent=\'Remove\';remove.disabled=busy;\n        remove.setAttribute(\'aria-label\',\'Remove \'+item.title+\' from history\');\n        remove.onclick=()=>change({action:\'remove_history\',kind:item.kind,key:item.key},\'Entry removed.\');\n        actions.append(open,remove);row.append(meta,actions);list.appendChild(row);\n    }\n}\nasync function change(data,success){\n    if(busy)return;busy=true;renderHistory();message.textContent=\'Saving…\';\n    try{await viewerChange(data);message.textContent=success;}\n    catch(error){message.textContent=error.message;}\n    finally{busy=false;renderHistory();}\n}\nbyId(\'toggle\').onclick=()=>{\n    const now=viewerAccount.history_enabled;\n    if(now&&!confirm(\'Turn off history and delete all saved viewing history?\'))return;\n    change({action:\'history_enabled\',enabled:!now},now?\'History deleted and turned off.\':\'History enabled.\');\n};\nbyId(\'clear\').onclick=()=>{if(confirm(\'Delete your saved viewing history?\'))change({action:\'clear_history\'},\'History cleared.\');};\nviewerLoad().then(state=>{message.textContent=state?\'\':\'Could not load account data. Reload to try again.\';renderHistory();});\nwindow.addEventListener(\'pageshow\',e=>{if(e.persisted){viewerLoad().then(renderHistory);}});\n</script></body></html>'
 
 class Website(BaseHTTPRequestHandler):
     def admin_send(self, title, content, status=200, cookie=None, media_page=False):
@@ -6859,6 +7319,8 @@ p{margin:0;color:#adbed3}
         <span class="mm-nav-title">My account</span>
         <a class="mm-nav-link" href="/profiles"{profile_current}>My profile</a>
         <a class="mm-nav-link" href="/watchlist"{watchlist_current}>My watchlist <span class="mm-nav-count">{count}</span></a>
+        <a class="mm-nav-link" href="/series#tvWatchlist">My TV watchlist</a>
+        <a class="mm-nav-link" href="/history">Viewing history</a>
         <form method="POST" action="/logout"><button class="mm-sign-out" type="submit">Sign out</button></form>
     </nav>
     <main class="mm-main">{content}</main>
@@ -6921,6 +7383,9 @@ p{margin:0;color:#adbed3}
             reply(503)
 
     def do_POST(self):
+        if urlparse(self.path).path == "/api/viewer-state":
+            viewer_post(self)
+            return
         if urlparse(self.path).path == "/api/trailer-launch":
             self.trailer_launch_post()
             return
@@ -7213,6 +7678,12 @@ p{margin:0;color:#adbed3}
         self.send_error(501, "Unsupported method ('HEAD')")
 
     def do_GET(self):
+        if urlparse(self.path).path == "/api/viewer-state":
+            viewer_get(self)
+            return
+        if urlparse(self.path).path == "/history":
+            viewer_history_page(self)
+            return
         if urlparse(self.path).path == "/series":
             content = tv_series_html().encode("utf-8")
             self.send_response(200)
