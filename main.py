@@ -2557,6 +2557,9 @@ html = """
 <head>
 <meta charset="UTF-8">
 <title>MUCYO MOVIES</title>
+<meta name="theme-color" content="#0b121d">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/app-icon-192.png">
 <link rel="icon" type="image/x-icon" href="/favicon.ico?v=mucyo1">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
@@ -3451,6 +3454,15 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
 
 /* MUCYO_TV_WATCHLIST_NAV_V1 — latest additions use catalog insertion order. */
 
+
+@media(min-width:1351px){.site-header nav{gap:14px;flex-wrap:wrap;justify-content:flex-end}}
+.movie-preference-panel{border:1px solid #46607e;border-radius:12px;background:#101c2cbd;margin-top:18px;padding:13px 15px;max-width:630px}
+.movie-pref-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0}.movie-preference-panel a{color:#a6cfff;font-size:14px;font-weight:650}.movie-preference-panel button{min-height:44px;padding:8px 12px;border:1px solid #49617d;border-radius:8px;background:#24374e;color:#e6f2ff;cursor:pointer;font:650 14px system-ui}
+.movie-preference-panel button:disabled{opacity:.5;cursor:not-allowed}.movie-preference-panel button[aria-pressed=true]{background:#344d67;border-color:#9bc8ff}.movie-stars{display:flex;gap:4px}.movie-stars button{font-size:25px;line-height:1;min-width:36px;padding:6px;color:#ffd879}.movie-preference-panel p{color:#b6c9e1;font-size:13px;margin:5px 0 0}.movie-preference-panel [hidden]{display:none!important}
+#mucyoInstallApp{min-height:42px;color:white;border:1px solid #607c9c;background:#223955;border-radius:9px;padding:8px 12px;font:650 14px system-ui;cursor:pointer}
+.mucyo-tv-mode :focus-visible{outline:4px solid #9bceff!important;outline-offset:4px!important}
+@media(max-width:700px){.details-actions{gap:9px;flex-wrap:wrap}.details-actions button,.details-actions .watch-button,.details-player-actions button{min-height:44px}.details-player-actions{flex-wrap:wrap;gap:7px}.movie-preference-panel{width:100%;padding:10px}.movie-pref-row{gap:7px}.movie-stars button{min-width:40px}.site-header .mucyo-menu-toggle{min-height:44px}.player-control-row{flex-wrap:wrap;gap:7px}.player-control-row button{min-width:40px;min-height:40px}}
+
 /* Advanced movie filters */
 .advanced-movie-filters{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin:16px 0 20px}
 .advanced-movie-filters label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#bfd1e7;min-width:140px}
@@ -3475,14 +3487,14 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
 #recentlyAdded .recent-series-card small{font-size:12px;color:#a9bdd5;padding:0 12px 12px}
 #recentlyAdded .recent-rail:focus-visible,#recentlyAdded .recent-series-card:focus-visible{outline:2px solid #95c7ff;outline-offset:3px}
 #recentlyAdded [hidden]{display:none!important}
-@media(max-width:1100px){.site-header[data-mobile-ready=true]{flex-wrap:wrap;padding:12px 5%;gap:9px}}
+@media(max-width:1350px){.site-header[data-mobile-ready=true]{flex-wrap:wrap;padding:12px 5%;gap:9px}}
 @media(max-width:700px){#recentlyAdded .recent-rail{grid-auto-columns:clamp(140px,43vw,190px);gap:11px}#recentlyAdded .recent-tv-rail{grid-auto-columns:clamp(200px,64vw,255px)}}
 
 /* MUCYO mobile navigation — stays usable without JavaScript. */
 .mucyo-menu-toggle{display:none;align-items:center;gap:8px;background:#152235;color:#f5f8ff;border:1px solid #3c5067;border-radius:10px;padding:9px 12px;font:600 14px/1.25 system-ui,sans-serif;min-height:42px;cursor:pointer}
 .mucyo-menu-toggle .menu-glyph{font-size:18px;line-height:1;display:inline-block;width:19px;text-align:center}
 .mucyo-menu-toggle:focus-visible,#mucyoNav a:focus-visible{outline:2px solid #9bc9ff;outline-offset:3px}
-@media(max-width:1100px){
+@media(max-width:1350px){
  .site-header[data-mobile-ready=true]{position:sticky;top:0}
  .site-header[data-mobile-ready=true] .mucyo-menu-toggle{display:inline-flex}
  .site-header[data-mobile-ready=true] #mucyoNav{display:none;flex:1 0 100%;width:100%;padding-top:10px;border-top:1px solid #29384b}
@@ -3518,6 +3530,10 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
         <a href="#browse">Movies</a>
         <a href="#recentlyAdded">Recently Added</a>
         <a href="/history">History</a>
+        <a href="/favourites">Favourites</a>
+        <a href="/releases">Releases</a>
+        <a href="/tv">TV mode</a>
+        <button type="button" id="mucyoInstallApp" hidden>Install app</button>
         <a href="#trendingMovies">Trending</a>
         <a href="/profiles" class="profile-button">Profile</a>
     </nav>
@@ -3566,7 +3582,7 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
     <div class="recent-rail recent-tv-rail" id="recentSeriesRail" tabindex="0" aria-label="Recently added TV series"></div>
     <div id="viewerRecommendations" hidden style="margin:30px 0 0">
         <div class="recent-heading"><h2>Recommended for you</h2><a href="/history" style="color:#9ac8ff">Manage history</a></div>
-        <p style="color:#b3c4d9;margin:0 0 12px">Based on your saved titles and optional viewing history.</p>
+        <p style="color:#b3c4d9;margin:0 0 12px">Based on your saved titles, favourites, ratings and optional viewing history.</p>
         <div class="recent-subheading" id="viewerMovieHeading"><h3>Movies</h3></div>
         <div class="recent-rail" id="viewerMovieRail" tabindex="0" aria-label="Recommended movies"></div>
         <div class="recent-subheading" id="viewerSeriesHeading"><h3>TV Series</h3></div>
@@ -3681,6 +3697,21 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
                     </form>
                 </div>
                 <p id="detailsAvailability" class="details-availability" hidden></p>
+                <section id="moviePreferencePanel" class="movie-preference-panel" aria-label="Your movie rating and favourite">
+                    <div id="moviePreferenceGuest"><a href="/profiles">Sign in to rate and save favourites</a></div>
+                    <div id="moviePreferenceControls" hidden>
+                       <div class="movie-pref-row"><button id="movieFavouriteButton" type="button" aria-pressed="false">♡ Add favourite</button><a href="/favourites">My favourites</a></div>
+                       <div class="movie-pref-row"><span id="movieRatingLabel">Your rating</span><div class="movie-stars" role="group" aria-labelledby="movieRatingLabel">
+                         <button type="button" data-movie-rating="1" aria-label="Rate 1 out of 5" aria-pressed="false">☆</button>
+                         <button type="button" data-movie-rating="2" aria-label="Rate 2 out of 5" aria-pressed="false">☆</button>
+                         <button type="button" data-movie-rating="3" aria-label="Rate 3 out of 5" aria-pressed="false">☆</button>
+                         <button type="button" data-movie-rating="4" aria-label="Rate 4 out of 5" aria-pressed="false">☆</button>
+                         <button type="button" data-movie-rating="5" aria-label="Rate 5 out of 5" aria-pressed="false">☆</button>
+                       </div><button type="button" id="movieClearRating" hidden>Clear rating</button></div>
+                    </div>
+                    <p id="moviePreferenceStatus" role="status"></p>
+                </section>
+
             </div>
             <div class="details-poster">
                 <span id="detailsPosterFallback">Poster unavailable</span>
@@ -4938,9 +4969,48 @@ function renderViewerRecommendations(){
     document.getElementById('viewerSeriesHeading').hidden=series.hidden;
     section.hidden=movies.hidden&&series.hidden;
 }
-viewerLoad().then(renderViewerRecommendations);
-window.addEventListener('pageshow',event=>{if(event.persisted){viewerLoad().then(renderViewerRecommendations);}});
-window.addEventListener('pagehide',()=>{viewerAccount=null;renderViewerRecommendations();});
+
+let moviePrefBusy=false;
+function renderMoviePreference(){
+    const info=catalogByTitle.get(selectedDetailTitle);
+    const state=viewerAccount;const signed=!!state?.authenticated;
+    const guest=document.getElementById('moviePreferenceGuest'),controls=document.getElementById('moviePreferenceControls'),status=document.getElementById('moviePreferenceStatus');
+    guest.hidden=signed;controls.hidden=!signed;
+    if(!signed){
+        const button=document.getElementById('movieFavouriteButton');button.textContent='♡ Add favourite';button.setAttribute('aria-pressed','false');
+        document.getElementById('movieRatingLabel').textContent='Your rating';document.getElementById('movieClearRating').hidden=true;
+        for(const star of document.querySelectorAll('[data-movie-rating]')){star.textContent='☆';star.setAttribute('aria-pressed','false');}
+        status.textContent=!viewerLoaded?'Checking account…':state?'':'Account unavailable. Reload to try again.';return;
+    }
+    if(!info)return;
+    const row=(state.movie_preferences||[]).find(item=>item.key===String(info.id));
+    const favourite=!!row?.favourite,rating=row?.rating||0;
+    const button=document.getElementById('movieFavouriteButton');
+    button.textContent=favourite?'♥ Saved to favourites':'♡ Add favourite';button.setAttribute('aria-pressed',String(favourite));button.disabled=moviePrefBusy;
+    document.getElementById('movieRatingLabel').textContent=rating?'Your rating: '+rating+'/5':'Your rating';
+    for(const star of document.querySelectorAll('[data-movie-rating]')){const n=Number(star.dataset.movieRating);star.textContent=n<=rating?'★':'☆';star.setAttribute('aria-pressed',String(n===rating));star.disabled=moviePrefBusy;}
+    const clear=document.getElementById('movieClearRating');clear.hidden=!rating;clear.disabled=moviePrefBusy;
+}
+async function changeMoviePreference(data){
+    if(moviePrefBusy||!viewerAccount?.authenticated)return;
+    moviePrefBusy=true;renderMoviePreference();
+    const status=document.getElementById('moviePreferenceStatus');status.textContent='Saving…';
+    try{await viewerChange(data);status.textContent='Saved privately to your account.';renderViewerRecommendations();}
+    catch(error){status.textContent=error.message;}
+    finally{moviePrefBusy=false;renderMoviePreference();}
+}
+document.getElementById('movieFavouriteButton').onclick=()=>{
+    const movie=catalogByTitle.get(selectedDetailTitle);if(!movie)return;
+    const existing=(viewerAccount?.movie_preferences||[]).find(p=>p.key===String(movie.id));
+    changeMoviePreference({action:'set_movie_favourite',key:String(movie.id),favourite:!existing?.favourite});
+};
+for(const star of document.querySelectorAll('[data-movie-rating]'))star.onclick=()=>{const movie=catalogByTitle.get(selectedDetailTitle);if(movie)changeMoviePreference({action:'set_movie_rating',key:String(movie.id),rating:Number(star.dataset.movieRating)});};
+document.getElementById('movieClearRating').onclick=()=>{const movie=catalogByTitle.get(selectedDetailTitle);if(movie)changeMoviePreference({action:'set_movie_rating',key:String(movie.id),rating:null});};
+
+function renderHomeAccount(){renderViewerRecommendations();renderMoviePreference();}
+viewerLoad().then(renderHomeAccount);
+window.addEventListener('pageshow',event=>{if(event.persisted){viewerLoad().then(renderHomeAccount);}});
+window.addEventListener('pagehide',()=>{viewerAccount=null;renderHomeAccount();});
 
 
 function renderWatchlist() {
@@ -5045,6 +5115,7 @@ function openMovieDetails(title, videoUrl, genre) {
     showVideoStatus("");
     document.getElementById("player").hidden = true;
     selectedDetailTitle = title;
+    document.getElementById('moviePreferenceStatus').textContent='';renderMoviePreference();
     // Suspend the background preview so it does not keep loading behind the dialog.
     clearTimeout(featuredChangeTimer);
     heroFrame.removeAttribute("src");
@@ -5196,7 +5267,7 @@ const dayNumber = Math.floor(
 
 let featuredIndex = dailyFeaturedMovies.length ? dayNumber % dailyFeaturedMovies.length : 0;
 
-let previewPaused = reduceMotion.matches;
+let previewPaused = reduceMotion.matches || new URLSearchParams(location.search).get('tv')==='1';
 let featuredChangeTimer;
 const heroPanel = document.getElementById("featuredMovie");
 const heroFrame = document.getElementById("featuredTrailerFrame");
@@ -5310,7 +5381,7 @@ if (linkedTitle && catalogByTitle.has(linkedTitle)) {
     if(!button||!nav)return;
     const header=button.closest('.site-header');
     if(!header)return;
-    const mq=window.matchMedia('(max-width:1100px)');
+    const mq=window.matchMedia('(max-width:1350px)');
     function setOpen(open,returnFocus=false){
         const show=!!open&&mq.matches;
         nav.dataset.open=String(show);
@@ -5332,6 +5403,38 @@ if (linkedTitle && catalogByTitle.has(linkedTitle)) {
     if(typeof mq.addEventListener==='function')mq.addEventListener('change',()=>setOpen(false));
     else if(typeof mq.addListener==='function')mq.addListener(()=>setOpen(false));
     header.dataset.mobileReady='true';setOpen(false);
+})();
+
+
+(function(){
+    const install=document.getElementById('mucyoInstallApp');let deferred=null;
+    if(window.isSecureContext&&'serviceWorker' in navigator){
+        navigator.serviceWorker.register('/mucyo-sw.js',{scope:'/'}).catch(()=>{});
+    }
+    if(install){
+        window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferred=event;install.hidden=false;});
+        install.addEventListener('click',async()=>{if(!deferred)return;const prompt=deferred;deferred=null;install.hidden=true;try{await prompt.prompt();}catch(_){}});
+        window.addEventListener('appinstalled',()=>{install.hidden=true;deferred=null;});
+    }
+    const tv=document.body.dataset.mode==='tv'||new URLSearchParams(location.search).get('tv')==='1';
+    if(!tv)return;document.body.classList.add('mucyo-tv-mode');
+    function focusable(){
+        return [...document.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex="0"]')]
+            .filter(el=>el.tabIndex>=0&&!el.disabled&&!el.closest('[hidden],[inert],[aria-hidden="true"]')&&el.getClientRects().length&&getComputedStyle(el).visibility==='visible');
+    }
+    function middle(el){const r=el.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};}
+    document.addEventListener('keydown',event=>{
+        const key=event.key;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(key)||event.altKey||event.ctrlKey||event.metaKey||event.defaultPrevented)return;
+        const origin=document.activeElement;
+        if(origin?.matches('select,textarea,video,iframe,input[type=range],[contenteditable="true"],[role="slider"]'))return;
+        if(origin?.matches('input')&&(key==='ArrowLeft'||key==='ArrowRight'))return;
+        const candidates=focusable();if(!candidates.length)return;
+        if(!candidates.includes(origin)){event.preventDefault();candidates[0].focus({preventScroll:true});candidates[0].scrollIntoView({block:'nearest',inline:'nearest'});return;}
+        const point=middle(origin),horizontal=key==='ArrowLeft'||key==='ArrowRight',direction=(key==='ArrowLeft'||key==='ArrowUp')?-1:1;
+        let best=null,score=Infinity;
+        for(const el of candidates){if(el===origin)continue;const p=middle(el),a=horizontal?p.x-point.x:p.y-point.y,b=horizontal?p.y-point.y:p.x-point.x;if(a*direction<5)continue;const weight=Math.abs(a)+Math.abs(b)*2.5;if(weight<score){best=el;score=weight;}}
+        if(best){event.preventDefault();best.focus({preventScroll:true});best.scrollIntoView({block:'nearest',inline:'nearest'});}
+    });
 })();
 
 </script>
@@ -5675,6 +5778,9 @@ TV_SERIES_HTML = r"""<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>TV Series | MUCYO MOVIES</title>
+<meta name="theme-color" content="#0b121d">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/app-icon-192.png">
 <link rel="icon" href="/favicon.ico">
 <style>
 :root{color-scheme:dark;--bg:#0b111b;--panel:#121d2b;--edge:#28374a;--muted:#a5b5c8;--ink:#f3f6fc;--red:#e54254;--blue:#97c8fc}
@@ -5687,6 +5793,8 @@ main{max-width:1500px;margin:auto;padding:25px clamp(16px,4vw,48px) 65px}.hero{m
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.show-card,.resume-card{transition:none}.show-card:hover,.resume-card:hover{transform:none}}
 
 
+.mucyo-tv-mode :focus-visible{outline:4px solid #9bceff!important;outline-offset:4px!important}
+@media(max-width:700px){.watch-controls .action,.player-actions .action,.season-control select,.mucyo-menu-toggle{min-height:44px}.watch-controls,.player-actions{gap:8px;flex-wrap:wrap}.watch-controls .season-control{flex:1 1 100%}}
 /* Larger series and season artwork, with responsive episode rows. */
 .series-details{padding:22px 25px;background:linear-gradient(120deg,#1c2b40,#121b2a);border-bottom:1px solid #35475e}
 .series-overview{display:grid;grid-template-columns:minmax(200px,300px) minmax(0,1fr);gap:22px;align-items:center}
@@ -5732,7 +5840,7 @@ main{max-width:1500px;margin:auto;padding:25px clamp(16px,4vw,48px) 65px}.hero{m
 .mucyo-menu-toggle{display:none;align-items:center;gap:8px;background:#152235;color:#f5f8ff;border:1px solid #3c5067;border-radius:10px;padding:9px 12px;font:600 14px/1.25 system-ui,sans-serif;min-height:42px;cursor:pointer}
 .mucyo-menu-toggle .menu-glyph{font-size:18px;line-height:1;display:inline-block;width:19px;text-align:center}
 .mucyo-menu-toggle:focus-visible,#mucyoNav a:focus-visible{outline:2px solid #9bc9ff;outline-offset:3px}
-@media(max-width:1100px){
+@media(max-width:1350px){
  .site-header[data-mobile-ready=true]{position:sticky;top:0}
  .site-header[data-mobile-ready=true] .mucyo-menu-toggle{display:inline-flex}
  .site-header[data-mobile-ready=true] #mucyoNav{display:none;flex:1 0 100%;width:100%;padding-top:10px;border-top:1px solid #29384b}
@@ -5748,7 +5856,7 @@ main{max-width:1500px;margin:auto;padding:25px clamp(16px,4vw,48px) 65px}.hero{m
 <body>
 <header class="site-header"><div class="header-inner">
 <a href="/" class="logo">MUCYO <span>MOVIES</span></a>
-<button type="button" id="mucyoMenuToggle" class="mucyo-menu-toggle" aria-controls="mucyoNav" aria-expanded="false"><span class="menu-glyph" aria-hidden="true">☰</span><span class="menu-label">Menu</span></button><nav id="mucyoNav" aria-label="Main navigation"><a href="/">Home</a><a href="/#fullMovies">Movies</a><a href="/series" aria-current="page">TV Series</a><a href="#tvWatchlist">My TV List</a><a href="/#recentlyAdded">Recently Added</a><a href="/history">History</a><a href="/profiles">Profile</a></nav>
+<button type="button" id="mucyoMenuToggle" class="mucyo-menu-toggle" aria-controls="mucyoNav" aria-expanded="false"><span class="menu-glyph" aria-hidden="true">☰</span><span class="menu-label">Menu</span></button><nav id="mucyoNav" aria-label="Main navigation"><a href="/">Home</a><a href="/#fullMovies">Movies</a><a href="/series" aria-current="page">TV Series</a><a href="#tvWatchlist">My TV List</a><a href="/#recentlyAdded">Recently Added</a><a href="/history">History</a><a href="/favourites">Favourites</a><a href="/releases">Releases</a><a href="/tv">TV mode</a><a href="/profiles">Profile</a></nav>
 </div></header>
 <main>
 <section class="hero" aria-labelledby="heroTitle">
@@ -6282,7 +6390,7 @@ get('resumeGrid').addEventListener('focusout',()=>setTimeout(renderResume,0));
     if(!button||!nav)return;
     const header=button.closest('.site-header');
     if(!header)return;
-    const mq=window.matchMedia('(max-width:1100px)');
+    const mq=window.matchMedia('(max-width:1350px)');
     function setOpen(open,returnFocus=false){
         const show=!!open&&mq.matches;
         nav.dataset.open=String(show);
@@ -6304,6 +6412,38 @@ get('resumeGrid').addEventListener('focusout',()=>setTimeout(renderResume,0));
     if(typeof mq.addEventListener==='function')mq.addEventListener('change',()=>setOpen(false));
     else if(typeof mq.addListener==='function')mq.addListener(()=>setOpen(false));
     header.dataset.mobileReady='true';setOpen(false);
+})();
+
+
+(function(){
+    const install=document.getElementById('mucyoInstallApp');let deferred=null;
+    if(window.isSecureContext&&'serviceWorker' in navigator){
+        navigator.serviceWorker.register('/mucyo-sw.js',{scope:'/'}).catch(()=>{});
+    }
+    if(install){
+        window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferred=event;install.hidden=false;});
+        install.addEventListener('click',async()=>{if(!deferred)return;const prompt=deferred;deferred=null;install.hidden=true;try{await prompt.prompt();}catch(_){}});
+        window.addEventListener('appinstalled',()=>{install.hidden=true;deferred=null;});
+    }
+    const tv=document.body.dataset.mode==='tv'||new URLSearchParams(location.search).get('tv')==='1';
+    if(!tv)return;document.body.classList.add('mucyo-tv-mode');
+    function focusable(){
+        return [...document.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex="0"]')]
+            .filter(el=>el.tabIndex>=0&&!el.disabled&&!el.closest('[hidden],[inert],[aria-hidden="true"]')&&el.getClientRects().length&&getComputedStyle(el).visibility==='visible');
+    }
+    function middle(el){const r=el.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};}
+    document.addEventListener('keydown',event=>{
+        const key=event.key;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(key)||event.altKey||event.ctrlKey||event.metaKey||event.defaultPrevented)return;
+        const origin=document.activeElement;
+        if(origin?.matches('select,textarea,video,iframe,input[type=range],[contenteditable="true"],[role="slider"]'))return;
+        if(origin?.matches('input')&&(key==='ArrowLeft'||key==='ArrowRight'))return;
+        const candidates=focusable();if(!candidates.length)return;
+        if(!candidates.includes(origin)){event.preventDefault();candidates[0].focus({preventScroll:true});candidates[0].scrollIntoView({block:'nearest',inline:'nearest'});return;}
+        const point=middle(origin),horizontal=key==='ArrowLeft'||key==='ArrowRight',direction=(key==='ArrowLeft'||key==='ArrowUp')?-1:1;
+        let best=null,score=Infinity;
+        for(const el of candidates){if(el===origin)continue;const p=middle(el),a=horizontal?p.x-point.x:p.y-point.y,b=horizontal?p.y-point.y:p.x-point.x;if(a*direction<5)continue;const weight=Math.abs(a)+Math.abs(b)*2.5;if(weight<score){best=el;score=weight;}}
+        if(best){event.preventDefault();best.focus({preventScroll:true});best.scrollIntoView({block:'nearest',inline:'nearest'});}
+    });
 })();
 
 </script>
@@ -6338,6 +6478,7 @@ def create_viewer_tables(db):
         PRIMARY KEY(username,kind,item_key))""")
 
     create_media_metrics(db)
+    create_movie_preferences(db)
 
 def viewer_seed_movies(db):
     if db.execute("INSERT INTO admin_catalog_meta (key) VALUES (?) ON CONFLICT DO NOTHING RETURNING key",
@@ -6411,13 +6552,16 @@ def viewer_state(db, username, token):
                                 "href":"/series?show="+quote(show["id"],safe="")+"&episode="+quote(key,safe="")})
     # Recommendations are deterministic, first-party, and based on saved
     # titles and (only if enabled) recently opened/started titles.
+    movie_preferences=get_movie_preferences(db,username,movies)
+    pref_by_key={p["key"]:p for p in movie_preferences}
     genre_weights = {}
     for key,m in movies.items():
-        weight = int(m["title"] in movie_saved)*2 + int(key in seen_movies)
+        preference=pref_by_key.get(key,{})
+        weight = int(m["title"] in movie_saved)*2 + int(key in seen_movies)+2*int(preference.get("favourite",False))+int((preference.get("rating") or 0)>=4)
         if weight:
             genre_weights[m["genre"]] = genre_weights.get(m["genre"],0)+weight
     ranked = sorted(((genre_weights.get(m["genre"],0),int(key)) for key,m in movies.items()
-                     if key not in seen_movies and m["title"] not in movie_saved and viewer_full_movie(m)
+                     if key not in seen_movies and key not in pref_by_key and m["title"] not in movie_saved and viewer_full_movie(m)
                      and genre_weights.get(m["genre"],0)>0),reverse=True)
     movie_recs=[i for _,i in ranked[:6]]
     signals=set(saved)|seen_shows
@@ -6435,7 +6579,7 @@ def viewer_state(db, username, token):
             series_recs.append({"id":s["id"],"title":s["title"],"video":s["seasons"][0]["episodes"][0]["video"],
                                 "count":sum(len(x["episodes"]) for x in s["seasons"])})
     return {"authenticated":True,"csrf":viewer_csrf(token),"tv_saved":saved,"history_enabled":enabled,
-            "history":history,"movie_recommendations":movie_recs,"series_recommendations":series_recs[:6]}
+            "history":history,"movie_recommendations":movie_recs,"series_recommendations":series_recs[:6],"movie_preferences":movie_preferences}
 
 def viewer_get(handler):
     username,token=viewer_identity(handler)
@@ -6481,6 +6625,8 @@ def viewer_post(handler):
                         db.execute("DELETE FROM tv_watchlist WHERE username=? AND series_id=?",(username,i))
                     else:
                         db.execute("INSERT INTO tv_watchlist (username,series_id,added_at) VALUES (?,?,?) ON CONFLICT DO NOTHING",(username,i,now))
+            elif action in ("set_movie_favourite","set_movie_rating"):
+                change_movie_preference(db,username,action,data)
             elif action=="history_enabled":
                 enabled=data.get("enabled")
                 if type(enabled) is not bool:raise ValueError()
@@ -6735,6 +6881,154 @@ def media_health_content(session):
 
 
 MEDIA_HEALTH_HTML = '<a href="/admin">← Back to dashboard</a>\n<section class="panel"><h1>Media health</h1><p class="muted">Check saved posters and official YouTube metadata without opening or downloading movies. Review any problems manually before editing your catalog.</p>\n<div class="actions"><button id="healthStart" type="button">Scan media</button><button id="healthStop" type="button" class="secondary" disabled>Stop scan</button><a href="/admin/media" class="btn secondary">Fill missing media</a></div>\n<p class="notice" id="healthProgress" role="status">Ready to check saved media.</p>\n<p class="muted">Poster checks run in this browser and are limited to trusted image hosts. Video metadata checks do not confirm local playback, embedding rights, or regional availability. Native movie and TV player errors are counted when reported. No files or links are changed.</p></section>\n<section class="panel"><div class="toolbar"><h2>Catalog checks</h2><div class="actions" style="margin-top:0"><label for="healthFilter" style="margin:0">Show</label><select id="healthFilter" style="width:auto"><option value="all">All media</option><option value="review">Needs review</option><option value="movie">Movies</option><option value="tv">TV series</option></select></div></div>\n<div class="table-wrap"><table><thead><tr><th>Title</th><th>Poster</th><th>Full video</th><th>Trailer</th><th>Player errors (7 days)</th><th>Action</th></tr></thead><tbody id="healthRows"></tbody></table></div></section>\n<input type="hidden" id="healthCSRF" value="__CSRF__">\n<script id="healthData" type="application/json">__ROWS__</script>\n<script>\n(function(){\nconst rows=JSON.parse(document.getElementById(\'healthData\').textContent),body=document.getElementById(\'healthRows\');\nconst start=document.getElementById(\'healthStart\'),stop=document.getElementById(\'healthStop\'),status=document.getElementById(\'healthProgress\'),filter=document.getElementById(\'healthFilter\');\nconst csrf=document.getElementById(\'healthCSRF\').value;let postersRunning=false,posterStop=false,posterDone=0,timer=null,videoState=null;\nfunction cell(row,text){const td=document.createElement(\'td\');td.textContent=text;row.appendChild(td);return td;}\nfunction makeRows(){for(const item of rows){\n const row=document.createElement(\'tr\');const title=cell(row,item.title);const type=document.createElement(\'small\');type.textContent=item.type;title.append(document.createElement(\'div\'),type);\n item.posterCell=cell(row,item.poster?\'Not checked\':item.poster_empty?\'No saved poster — auto fallback possible\':\'Custom source — manual check\');\n item.videoCell=cell(row,item.video_status);item.trailerCell=cell(row,item.trailer_status);cell(row,String(item.errors));\n const action=cell(row,\'\');const link=document.createElement(\'a\');link.href=item.href;link.textContent=item.type===\'Movie\'?\'Edit\':\'Open\';action.appendChild(link);\n item.row=row;body.appendChild(row);\n}}\nfunction needsReview(item){const t=[item.posterCell.textContent,item.videoCell.textContent,item.trailerCell.textContent].join(\' \').toLowerCase();\n return item.errors>0||[\'failed\',\'unavailable\',\'restricted\',\'missing\',\'no saved poster\',\'no full movie\',\'no trailer saved\',\'manual check\',\'rate limited\',\'inconclusive\',\'network unavailable\'].some(word=>t.includes(word));}\nfunction applyFilter(){for(const item of rows){const v=filter.value;item.row.hidden=v===\'review\'?!needsReview(item):v===\'movie\'?item.type!==\'Movie\':v===\'tv\'?item.type!==\'TV\':false;}}\nfunction refresh(){const s=videoState;if(s){for(const item of rows){if(item.video)item.videoCell.textContent=s.results[item.video]||item.video_status;if(item.trailer)item.trailerCell.textContent=s.results[item.trailer]||item.trailer_status;}}\n const active=postersRunning||!!s?.running;start.disabled=active;stop.disabled=!active;\n status.textContent=(s?.message||\'Ready to check saved media.\')+(s?.total?\' \'+s.done+\' of \'+s.total+\' video IDs checked.\':\'\')+(posterDone?\' \'+posterDone+\' poster sources checked.\':\'\');applyFilter();}\nfunction checkImage(url){return new Promise(resolve=>{\n const image=new Image();let finished=false;image.referrerPolicy=\'no-referrer\';\n const done=result=>{if(finished)return;finished=true;clearTimeout(timeout);image.onload=null;image.onerror=null;resolve(result);};\n const timeout=setTimeout(()=>done(\'Timed out — not verified\'),7000);\n image.onload=()=>done(image.naturalWidth&&image.naturalHeight?\'Image loaded — verify match\':\'Image failed to load\');\n image.onerror=()=>done(\'Image failed or blocked\');image.src=url;});\n}\nasync function checkPosters(){\n postersRunning=true;posterStop=false;posterDone=0;const unique=new Map();\n for(const item of rows){if(item.poster){item.posterCell.textContent=\'Waiting\';if(!unique.has(item.poster))unique.set(item.poster,[]);unique.get(item.poster).push(item);}}\n const tasks=[...unique.entries()];let index=0;\n async function worker(){while(!posterStop&&index<tasks.length){const [url,items]=tasks[index++];const result=await checkImage(url);for(const item of items)item.posterCell.textContent=result;posterDone++;refresh();}}\n await Promise.all(Array.from({length:4},worker));\n postersRunning=false;if(posterStop){for(const item of rows){if(item.posterCell.textContent===\'Waiting\')item.posterCell.textContent=\'Not checked\';}}refresh();\n}\nasync function action(name){const data=new URLSearchParams({csrf,action:name});const response=await fetch(\'/admin/health/action\',{method:\'POST\',credentials:\'same-origin\',cache:\'no-store\',body:data});if(!response.ok)throw Error(\'Scan request failed. Reload or sign in again.\');videoState=await response.json();refresh();}\nasync function poll(){try{const r=await fetch(\'/admin/health/status\',{credentials:\'same-origin\',cache:\'no-store\'});if(!r.ok)throw Error();videoState=await r.json();refresh();}catch(_){status.textContent=\'Could not read scan status. Reload or sign in again.\';return;}if(videoState.running)timer=setTimeout(poll,2000);}\nstart.onclick=async()=>{start.disabled=true;try{await action(\'start\');checkPosters();clearTimeout(timer);poll();}catch(error){status.textContent=error.message;start.disabled=false;}};\nstop.onclick=async()=>{posterStop=true;try{await action(\'stop\');clearTimeout(timer);poll();}catch(error){status.textContent=error.message;}};\nfilter.onchange=applyFilter;makeRows();poll();\n})();\n</script>'
+
+
+# MUCYO_TV_APP_FAVOURITES_RELEASES_V1
+def create_movie_preferences(db):
+    # admin_catalog is created later at startup; validate movie keys against
+    # the live catalog inside every read/write instead of an early FK.
+    db.execute("""CREATE TABLE IF NOT EXISTS movie_preferences (
+        username TEXT NOT NULL REFERENCES users(username) ON DELETE CASCADE,
+        movie_key TEXT NOT NULL, favourite INTEGER NOT NULL DEFAULT 0 CHECK(favourite IN (0,1)),
+        rating INTEGER CHECK(rating BETWEEN 1 AND 5),
+        PRIMARY KEY(username,movie_key))""")
+
+def get_movie_preferences(db,username,movies):
+    items=[]
+    for key,favourite,rating in db.execute("""SELECT movie_key,favourite,rating
+        FROM movie_preferences WHERE username=? ORDER BY movie_key""",(username,)).fetchall():
+        movie=movies.get(key)
+        if movie and (favourite or rating is not None):
+            items.append({"key":key,"title":movie["title"],"genre":movie["genre"],
+                          "favourite":bool(favourite),"rating":rating,
+                          "href":"/?movie="+quote(movie["title"],safe="")})
+    return items
+
+def change_movie_preference(db,username,action,data):
+    key=data.get("key")
+    if not isinstance(key,str) or not re.fullmatch(r"[1-9][0-9]{0,18}",key) or key not in viewer_movie_map(db):
+        raise ValueError("Unknown movie")
+    if action=="set_movie_favourite":
+        value=data.get("favourite")
+        if type(value) is not bool:raise ValueError("Invalid favourite value")
+        db.execute("""INSERT INTO movie_preferences(username,movie_key,favourite) VALUES (?,?,?)
+            ON CONFLICT(username,movie_key) DO UPDATE SET favourite=excluded.favourite""",(username,key,int(value)))
+    elif action=="set_movie_rating":
+        if "rating" not in data:raise ValueError("Rating required")
+        value=data["rating"]
+        if value is not None and (type(value) is not int or not 1<=value<=5):raise ValueError("Invalid rating")
+        db.execute("""INSERT INTO movie_preferences(username,movie_key,rating) VALUES (?,?,?)
+            ON CONFLICT(username,movie_key) DO UPDATE SET rating=excluded.rating""",(username,key,value))
+    else:raise ValueError("Invalid preference action")
+    db.execute("DELETE FROM movie_preferences WHERE username=? AND movie_key=? AND favourite=0 AND rating IS NULL",(username,key))
+
+def mucyo_public_page(title,body,script="",mode=""):
+    # Templates contain only public content; private account data is fetched
+    # through the authenticated no-store API after page load.
+    return (APP_PAGE_HEAD.replace("__TITLE__",html_escape(title)).replace("__MODE__",html_escape(mode))
+            +body+"<script>"+APP_CLIENT_JS+"\n"+script+"</script></main></body></html>")
+
+def mucyo_send_page(handler,page):
+    content=page.encode("utf-8")
+    handler.send_response(200)
+    handler.send_header("Content-Type","text/html; charset=utf-8")
+    handler.send_header("Content-Length",str(len(content)))
+    handler.send_header("Cache-Control","private, no-store")
+    handler.send_header("X-Content-Type-Options","nosniff")
+    handler.send_header("Referrer-Policy","no-referrer")
+    handler.send_header("X-Frame-Options","DENY")
+    handler.send_header("Content-Security-Policy","default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; img-src 'self' https://image.tmdb.org https://www.themoviedb.org https://i.ytimg.com https://img.youtube.com https://upload.wikimedia.org; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+    handler.end_headers();handler.wfile.write(content)
+
+def mucyo_send_app_asset(handler,path,head=False):
+    assets={
+        "/manifest.webmanifest":("application/manifest+json; charset=utf-8",APP_MANIFEST.encode("utf-8")),
+        "/mucyo-sw.js":("text/javascript; charset=utf-8",APP_SERVICE_WORKER.encode("utf-8")),
+        "/app-icon-192.png":("image/png",base64.b64decode(APP_ICON_192)),
+        "/app-icon-512.png":("image/png",base64.b64decode(APP_ICON_512)),
+    }
+    if path not in assets:return False
+    mime,content=assets[path]
+    handler.send_response(200)
+    handler.send_header("Content-Type",mime)
+    handler.send_header("Content-Length",str(len(content)))
+    handler.send_header("X-Content-Type-Options","nosniff")
+    handler.send_header("Cache-Control","no-cache" if path in ("/manifest.webmanifest","/mucyo-sw.js") else "public, max-age=86400")
+    if path=="/mucyo-sw.js":handler.send_header("Service-Worker-Allowed","/")
+    handler.end_headers()
+    if not head:handler.wfile.write(content)
+    return True
+
+def release_calendar_page():
+    today=datetime.now(timezone.utc).date().isoformat()
+    groups={}
+    for title,date,studio,genre,source in RELEASE_CALENDAR:
+        if date>=today:groups.setdefault(date[:7],[]).append((title,date,studio,genre,source))
+    content=[]
+    for month,items in sorted(groups.items()):
+        stamp=datetime.strptime(month,"%Y-%m")
+        cards=[]
+        for title,date,studio,genre,source in items:
+            d=datetime.strptime(date,"%Y-%m-%d")
+            cards.append(f'<article class="release-card"><div class="release-date"><span>{d.strftime("%b").upper()}</span><strong>{d.day}</strong><small>{d.strftime("%a")}</small></div><div><h3>{html_escape(title)}</h3><p>{html_escape(studio)} · {html_escape(genre)}</p><span class="subtle">Age rating not verified</span></div><a class="secondary" href="{html_escape(source,quote=True)}" target="_blank" rel="noopener noreferrer">Studio announcement ↗</a></article>')
+        content.append(f'<section class="month-group" data-month="{month}"><h2>{stamp.strftime("%B %Y")}</h2>{"".join(cards)}</section>')
+    options="".join(f'<option value="{m}">{datetime.strptime(m,"%Y-%m").strftime("%B %Y")}</option>' for m in sorted(groups))
+    body=f"""<div class="page-top"><div><p class="eyebrow">UPCOMING FILMS</p><h1>Release calendar</h1><p class="lead">Studio-announced cinema dates for family-oriented animation and adventure.</p></div></div>
+    <section class="notice"><strong>Theatrical dates only.</strong> These are announced dates (U.S. where specified), not confirmed Rwanda dates or MUCYO MOVIES streaming dates. Dates and ratings may change. Verify local availability and age ratings before watching. Last checked January 2, 2027.</section>
+    <div class="tools"><label>Release month <select id="releaseMonth"><option value="">All upcoming months</option>{options}</select></label><span id="releaseCount" role="status"></span></div>
+    <div id="releaseList">{"".join(content) if content else '<p class="empty">No future dates in the checked list. The calendar needs a fresh studio-date review.</p>'}</div>"""
+    script="""const sel=document.getElementById('releaseMonth'),groups=[...document.querySelectorAll('.month-group')];function updateReleases(){let n=0;for(const g of groups){g.hidden=!!sel.value&&g.dataset.month!==sel.value;if(!g.hidden)n+=g.querySelectorAll('.release-card').length;}document.getElementById('releaseCount').textContent=n+' announced release'+(n===1?'':'s');}sel.onchange=updateReleases;updateReleases();"""
+    return mucyo_public_page("Release calendar",body,script)
+
+def tv_poster_source(poster,fallback=""):
+    if isinstance(poster,str):
+        if re.fullmatch(r"/posters/[A-Za-z0-9_.% -]+",poster) and ".." not in poster:return poster
+        try:
+            p=urlparse(poster)
+            if p.scheme=="https" and p.hostname in {"image.tmdb.org","www.themoviedb.org","i.ytimg.com","img.youtube.com","upload.wikimedia.org"} and not p.username and not p.password and p.port in (None,443):
+                return poster
+        except ValueError:pass
+    return fallback
+
+def tv_hub_page():
+    cards=[]
+    def card(title,kind,meta,poster,href):
+        image=f'<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="{html_escape(poster,quote=True)}" alt="">' if poster else ""
+        return (f'<a class="hub-card" data-kind="{kind}" href="{html_escape(href,quote=True)}">'
+                f'<div class="hub-art"><span aria-hidden="true">▶</span>{image}</div>'
+                f'<div class="hub-card-info"><strong>{html_escape(title)}</strong><small>{html_escape(meta)}</small></div></a>')
+    for movie in get_catalog():
+        if not viewer_full_movie(movie):continue
+        vid=youtube_full_movie_id(movie)
+        fallback="https://i.ytimg.com/vi/"+vid+"/hqdefault.jpg" if vid else ""
+        name=movie["title"];kind="Short film" if name in SHORT_FILM_TITLES else "Full movie"
+        meta=" · ".join(filter(None,(kind,movie.get("date",""),movie.get("duration",""))))
+        cards.append(card(name,"movie",meta,tv_poster_source(movie.get("poster"),fallback),"/?movie="+quote(name,safe="")+"&tv=1"))
+    for show in TV_SERIES:
+        ep=show["seasons"][0]["episodes"][0]
+        fallback="https://i.ytimg.com/vi/"+ep["video"]+"/hqdefault.jpg"
+        count=sum(len(season["episodes"]) for season in show["seasons"])
+        cards.append(card(show["title"],"series",str(count)+" video selections",fallback,"/series?show="+quote(show["id"],safe="")+"&tv=1"))
+    body=f"""<div class="page-top"><div><p class="eyebrow">BIG SCREEN</p><h1>TV mode</h1><p class="lead">Browse complete films and TV series with your keyboard or remote. Use arrow keys to move, Enter to open.</p></div><button type="button" class="primary" id="mucyoInstallApp" hidden>Install app</button></div>
+    <div class="tools"><label>Search <input id="hubSearch" type="search" placeholder="Search movies and series"></label><div class="seg" aria-label="Filter by type"><button class="secondary" data-hub-filter="all" aria-pressed="true">All</button><button class="secondary" data-hub-filter="movie" aria-pressed="false">Movies</button><button class="secondary" data-hub-filter="series" aria-pressed="false">TV series</button></div><span id="hubCount" role="status"></span></div>
+    <p id="hubEmpty" class="empty" hidden>No matching titles.</p><div class="hub-grid" id="hubGrid">{"".join(cards)}</div>
+    <section class="notice"><strong>Use on a phone or smart TV.</strong> Open this page in a supported browser. On devices that support installing web apps, choose Install app or Add to Home Screen from the browser menu. This is a web app, not a native TV-store app. Playback requires internet and the original provider player.</section>"""
+    return mucyo_public_page("TV mode",body,TV_HUB_JS,"tv")
+
+def favourite_page():
+    return mucyo_public_page("My favourites",FAVOURITE_HTML,FAVOURITE_JS)
+
+
+RELEASE_CALENDAR = [('Ice Age: Boiling Point', '2027-02-05', '20th Century Studios', 'Animation', 'https://movies.disney.com/ice-age-boiling-point'), ('CoComelon: The Movie', '2027-02-19', 'Universal Pictures', 'Family', 'https://www.primefocusstudios.com/news/first-look-at-cocomelon-the-movie-is-here'), ('Gatto', '2027-03-05', 'Disney / Pixar', 'Animation', 'https://www.pixar.com/gatto'), ('How to Train Your Dragon 2', '2027-05-21', 'DreamWorks / Universal', 'Adventure', 'https://www.dreamworks.com/how-to-train-your-dragon'), ('Shrek 5', '2027-06-30', 'DreamWorks', 'Animation', 'https://www.dreamworks.com/shrek'), ('The Bluey Movie', '2027-08-06', 'BBC Studios / Disney', 'Family animation', 'https://movies.disney.com/the-bluey-movie'), ('Frozen 3', '2027-11-24', 'Disney', 'Animation', 'https://movies.disney.com/frozen-3')]
+APP_PAGE_HEAD = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<meta name="theme-color" content="#0b121d"><title>__TITLE__ · MUCYO MOVIES</title>\n<link rel="icon" href="/favicon.ico"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/app-icon-192.png">\n<style>\n*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:#0b121d;color:#eef5ff;font:16px/1.5 system-ui,sans-serif;min-height:100vh}\nheader{display:flex;align-items:center;gap:20px;justify-content:space-between;flex-wrap:wrap;padding:18px 5%;border-bottom:1px solid #283c53;background:#101b2a}\n.logo{font-size:20px;font-weight:900;letter-spacing:.045em;color:#f4f9ff;white-space:nowrap}.logo span{color:#ff5664}nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}a{color:#9ccaff;text-decoration:none}nav a{padding:8px 10px;font-weight:650;color:#d0e1f7}a:hover{text-decoration:underline}\nmain{width:min(1400px,100%);margin:0 auto;padding:36px 5% 64px}.page-top{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}.eyebrow{font-size:13px;letter-spacing:.12em;font-weight:750;color:#a0c5f3;margin:0}\nh1{font-size:clamp(35px,5vw,57px);line-height:1.15;margin:4px 0 8px}h2{font-size:25px;margin:0 0 14px}h3{font-size:19px;margin:0 0 4px}.lead{color:#becde0;margin:0 0 20px;max-width:720px}\n.notice{background:#15243a;border:1px solid #365372;border-radius:13px;padding:18px 20px;margin:20px 0;color:#cfdeef;line-height:1.6}.notice strong{color:#fff}.tools{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;margin:22px 0}.tools label{display:grid;gap:6px;font-size:13px;font-weight:650;color:#bcd0e7;flex:0 1 340px}.tools input,.tools select{min-height:48px;background:#17283d;color:#f5f9ff;border:1px solid #46617e;border-radius:9px;padding:10px 14px;font:inherit;font-size:16px;width:100%}.tools span{align-self:center;color:#b1c5de;font-size:14px}\nbutton,.secondary,.primary{display:inline-flex;justify-content:center;align-items:center;min-height:44px;border:1px solid #435d7d;padding:10px 15px;border-radius:9px;color:#edf4ff;background:#20334a;font:650 15px/1.3 system-ui,sans-serif;cursor:pointer;text-decoration:none}button:hover,.secondary:hover{background:#2c4663}.primary{border-color:#ff6776;background:#c93446;color:white}.primary:hover{background:#e34a5a}.seg{display:flex;gap:8px;flex-wrap:wrap}.seg button[aria-pressed=true]{background:#8ec2fc;color:#101c2b;border-color:#a6d1ff}button:disabled{opacity:.5;cursor:not-allowed}\n:focus-visible{outline:3px solid #95ceff;outline-offset:4px}.subtle,.empty,small{color:#aabed5}.empty{padding:20px;background:#121f2f;border-radius:12px}[hidden]{display:none!important}\n.hub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px}.hub-card{display:flex;flex-direction:column;border-radius:14px;border:1px solid #344c67;overflow:hidden;background:#142234;color:#f1f7ff;transition:border-color .15s;text-decoration:none;min-width:0}.hub-card:hover,.hub-card:focus-visible{border-color:#acd4ff;text-decoration:none;background:#243b56}.hub-art{position:relative;aspect-ratio:16/10;display:grid;place-items:center;overflow:hidden;background:linear-gradient(145deg,#344e6a,#101b2c);font-size:34px;color:#b2cbe8}.hub-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover} .hub-card[data-kind=movie] .hub-art img{object-fit:contain;background:#101b2c}.hub-card-info{display:grid;gap:5px;padding:13px}.hub-card-info strong{font-size:17px;overflow-wrap:anywhere;line-height:1.35}.hub-card-info small{font-size:13px;line-height:1.4}\n.month-group{margin:34px 0}.month-group h2{border-bottom:1px solid #30445a;padding-bottom:9px}.release-card{display:grid;grid-template-columns:74px minmax(0,1fr) auto;gap:20px;align-items:center;background:#152234;border:1px solid #2f435c;border-radius:12px;margin-bottom:12px;padding:15px 18px}.release-date{background:#223751;border:1px solid #3d5877;border-radius:10px;min-height:86px;display:grid;justify-items:center;align-content:center;line-height:1.05;gap:5px}.release-date span{font-size:12px;font-weight:750;color:#b9d6fb}.release-date strong{font-size:31px}.release-date small{font-size:12px}.release-card p{margin:4px 0;color:#b7cbdf}\n.preference-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:15px;padding:17px 0;border-top:1px solid #394f68;align-items:center}.preference-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.preference-actions select{background:#17283d;color:#f5f9ff;border:1px solid #46617e;border-radius:9px;padding:10px;font:inherit;min-height:44px}.pref-section{background:#152234;border:1px solid #344963;border-radius:14px;padding:20px;margin:22px 0}.pref-section h2{margin-bottom:12px}.preference-row strong{display:block;overflow-wrap:anywhere}\nbody[data-mode=tv] main{width:100%;max-width:1600px}body[data-mode=tv] .hub-grid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:22px}body[data-mode=tv] .hub-card-info strong{font-size:19px}\n@media(max-width:700px){header{padding:12px 4%;gap:8px}nav{gap:0;flex:1 0 100%;overflow-x:auto;flex-wrap:nowrap}nav a{white-space:nowrap;min-height:44px;display:flex;align-items:center;font-size:14px}main{padding:25px 4% 48px}.page-top{gap:5px}.hub-grid,body[data-mode=tv] .hub-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.hub-card-info{padding:10px}.hub-card-info strong,body[data-mode=tv] .hub-card-info strong{font-size:15px}.hub-art{aspect-ratio:16/10}.tools label{flex:1 0 100%}.release-card{grid-template-columns:63px minmax(0,1fr);gap:12px;padding:12px}.release-card>a{grid-column:2;justify-self:start}.release-card h3{font-size:17px}.preference-row{grid-template-columns:1fr}.preference-actions{justify-content:flex-start}.pref-section{padding:15px}.release-date{min-height:75px}}\n@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}\n</style></head><body data-mode="__MODE__"><header><a class="logo" href="/">MUCYO <span>MOVIES</span></a><nav aria-label="Main navigation"><a href="/">Home</a><a href="/series">TV Series</a><a href="/tv">TV mode</a><a href="/releases">Releases</a><a href="/favourites">Favourites</a><a href="/profiles">Profile</a></nav></header><main>'
+APP_CLIENT_JS = '\n(function(){\n    const install=document.getElementById(\'mucyoInstallApp\');let deferred=null;\n    if(window.isSecureContext&&\'serviceWorker\' in navigator){\n        navigator.serviceWorker.register(\'/mucyo-sw.js\',{scope:\'/\'}).catch(()=>{});\n    }\n    if(install){\n        window.addEventListener(\'beforeinstallprompt\',event=>{event.preventDefault();deferred=event;install.hidden=false;});\n        install.addEventListener(\'click\',async()=>{if(!deferred)return;const prompt=deferred;deferred=null;install.hidden=true;try{await prompt.prompt();}catch(_){}});\n        window.addEventListener(\'appinstalled\',()=>{install.hidden=true;deferred=null;});\n    }\n    const tv=document.body.dataset.mode===\'tv\'||new URLSearchParams(location.search).get(\'tv\')===\'1\';\n    if(!tv)return;document.body.classList.add(\'mucyo-tv-mode\');\n    function focusable(){\n        return [...document.querySelectorAll(\'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex="0"]\')]\n            .filter(el=>el.tabIndex>=0&&!el.disabled&&!el.closest(\'[hidden],[inert],[aria-hidden="true"]\')&&el.getClientRects().length&&getComputedStyle(el).visibility===\'visible\');\n    }\n    function middle(el){const r=el.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};}\n    document.addEventListener(\'keydown\',event=>{\n        const key=event.key;if(![\'ArrowLeft\',\'ArrowRight\',\'ArrowUp\',\'ArrowDown\'].includes(key)||event.altKey||event.ctrlKey||event.metaKey||event.defaultPrevented)return;\n        const origin=document.activeElement;\n        if(origin?.matches(\'select,textarea,video,iframe,input[type=range],[contenteditable="true"],[role="slider"]\'))return;\n        if(origin?.matches(\'input\')&&(key===\'ArrowLeft\'||key===\'ArrowRight\'))return;\n        const candidates=focusable();if(!candidates.length)return;\n        if(!candidates.includes(origin)){event.preventDefault();candidates[0].focus({preventScroll:true});candidates[0].scrollIntoView({block:\'nearest\',inline:\'nearest\'});return;}\n        const point=middle(origin),horizontal=key===\'ArrowLeft\'||key===\'ArrowRight\',direction=(key===\'ArrowLeft\'||key===\'ArrowUp\')?-1:1;\n        let best=null,score=Infinity;\n        for(const el of candidates){if(el===origin)continue;const p=middle(el),a=horizontal?p.x-point.x:p.y-point.y,b=horizontal?p.y-point.y:p.x-point.x;if(a*direction<5)continue;const weight=Math.abs(a)+Math.abs(b)*2.5;if(weight<score){best=el;score=weight;}}\n        if(best){event.preventDefault();best.focus({preventScroll:true});best.scrollIntoView({block:\'nearest\',inline:\'nearest\'});}\n    });\n})();\n'
+APP_SERVICE_WORKER = '\n// Network-only service worker. Never cache movies, cookies, private pages,\n// account information, API responses, or third-party media.\nself.addEventListener(\'install\',event=>event.waitUntil(self.skipWaiting()));\nself.addEventListener(\'activate\',event=>{event.waitUntil(self.clients.claim());});\nself.addEventListener(\'fetch\',event=>{\n    const request=event.request,url=new URL(request.url);\n    if(request.method!==\'GET\'||request.mode!==\'navigate\'||url.origin!==self.location.origin||![\'/\',\'/tv\',\'/series\',\'/releases\'].includes(url.pathname))return;\n    event.respondWith(fetch(request).catch(()=>new Response(\'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Connection required</title><body style="background:#101b2a;color:#fff;padding:40px;font:18px system-ui"><h1>Connection required</h1><p>MUCYO MOVIES needs an internet connection to load the catalog and original video players.</p><a href="/" style="color:#9ccaff">Try again</a></body></html>\',{status:503,headers:{\'Content-Type\':\'text/html; charset=utf-8\',\'Cache-Control\':\'no-store\'}})));\n});\n'
+APP_MANIFEST = '{"id":"/","name":"MUCYO MOVIES","short_name":"MUCYO","description":"Family movie and TV discovery and playback using original authorized players.","start_url":"/","scope":"/","display":"standalone","background_color":"#0b121d","theme_color":"#0b121d","icons":[{"src":"/app-icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"/app-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}],"shortcuts":[{"name":"TV mode","url":"/tv"},{"name":"My favourites","url":"/favourites"},{"name":"Release calendar","url":"/releases"}]}'
+APP_ICON_192 = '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'
+APP_ICON_512 = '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'
+TV_HUB_JS = "\nconst hubCards=[...document.querySelectorAll('.hub-card')],searchHub=document.getElementById('hubSearch');let hubKind='all';\nfor(const card of hubCards){const img=card.querySelector('img');if(img){img.addEventListener('error',()=>{img.remove();},{once:true});if(img.complete&&!img.naturalWidth)img.remove();}}\nfunction filterHub(){let n=0;const q=searchHub.value.trim().toLowerCase();for(const card of hubCards){const show=(hubKind==='all'||card.dataset.kind===hubKind)&&card.textContent.toLowerCase().includes(q);card.hidden=!show;if(show)n++;}document.getElementById('hubCount').textContent=n+' titles';document.getElementById('hubEmpty').hidden=!!n;}\nsearchHub.addEventListener('input',filterHub);\ndocument.querySelectorAll('[data-hub-filter]').forEach(button=>button.onclick=()=>{hubKind=button.dataset.hubFilter;document.querySelectorAll('[data-hub-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));filterHub();});filterHub();\n"
+FAVOURITE_HTML = '<div class="page-top"><div><h1>My favourites</h1><p class="lead">Your saved movies and personal ratings, synced to your account.</p></div><a href="/#browse" class="secondary">Browse movies</a></div>\n<p id="prefMessage" role="status" class="notice">Loading your account…</p>\n<section id="prefGuest" class="pref-section" hidden><h2>Sign in</h2><p>Favourites and ratings are private and available across your signed-in devices.</p><a href="/profiles" class="primary">Sign in / create profile</a></section>\n<section id="prefFaves" class="pref-section" hidden><h2>Favourite movies</h2><div id="prefFaveList"></div></section>\n<section id="prefRatings" class="pref-section" hidden><h2>Your other rated movies</h2><div id="prefRatingList"></div></section>'
+FAVOURITE_JS = "\nlet prefState=null,prefBusy=false;\nconst prefGet=id=>document.getElementById(id);\nasync function loadPreferences(){\n    try{const r=await fetch('/api/viewer-state',{credentials:'same-origin',cache:'no-store'});if(!r.ok)throw Error();prefState=await r.json();prefGet('prefMessage').textContent=prefState.authenticated?'Your ratings are private. Select a rating or remove a favourite at any time.':'Sign in to see your account favourites.';}\n    catch(_){prefState=null;prefGet('prefMessage').textContent='Could not load your account. Reload and try again.';}\n    renderPreferences();\n}\nasync function savePreference(data){\n    if(prefBusy||!prefState?.authenticated)return;\n    prefBusy=true;renderPreferences();prefGet('prefMessage').textContent='Saving…';\n    try{const r=await fetch('/api/viewer-state',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-Mucyo-CSRF':prefState.csrf},body:JSON.stringify(data)});const result=await r.json();if(!r.ok){if(r.status===401)prefState=null;throw Error(result.error||'Could not save.');}prefState=result;prefGet('prefMessage').textContent='Saved to your account.';}\n    catch(e){prefGet('prefMessage').textContent=e.message;}\n    finally{prefBusy=false;renderPreferences();}\n}\nfunction renderPreferences(){\n    const signed=!!prefState?.authenticated;\n    prefGet('prefGuest').hidden=signed||!prefState;prefGet('prefFaves').hidden=!signed;prefGet('prefRatings').hidden=!signed;\n    const faves=prefGet('prefFaveList'),ratings=prefGet('prefRatingList');faves.replaceChildren();ratings.replaceChildren();\n    if(!signed)return;\n    const items=prefState.movie_preferences||[];\n    function add(item,list){\n        const row=document.createElement('article');row.className='preference-row';\n        const info=document.createElement('div'),title=document.createElement('a'),meta=document.createElement('small');title.href=item.href;title.textContent=item.title;meta.textContent=item.genre+(item.rating?' · Your rating '+item.rating+'/5':' · Not rated');info.append(title,document.createElement('div'),meta);\n        const actions=document.createElement('div');actions.className='preference-actions';\n        const select=document.createElement('select');select.setAttribute('aria-label','Rate '+item.title);select.disabled=prefBusy;\n        for(const n of [0,1,2,3,4,5]){const option=document.createElement('option');option.value=String(n);option.textContent=n?n+' / 5':'No rating';select.appendChild(option);}\n        select.value=String(item.rating||0);select.onchange=()=>savePreference({action:'set_movie_rating',key:item.key,rating:Number(select.value)||null});\n        const fave=document.createElement('button');fave.type='button';fave.className='secondary';fave.textContent=item.favourite?'Remove favourite':'Add favourite';fave.disabled=prefBusy;fave.onclick=()=>savePreference({action:'set_movie_favourite',key:item.key,favourite:!item.favourite});\n        actions.append(select,fave);row.append(info,actions);list.appendChild(row);\n    }\n    for(const item of items){if(item.favourite)add(item,faves);else if(item.rating)add(item,ratings);}\n    for(const [list,text] of [[faves,'No favourites yet. Open a movie and choose Add favourite.'],[ratings,'No other ratings yet.']]){\n        if(!list.children.length){const p=document.createElement('p');p.className='empty';p.textContent=text;list.appendChild(p);}\n    }\n}\nloadPreferences();window.addEventListener('pageshow',event=>{if(event.persisted)loadPreferences();});window.addEventListener('pagehide',()=>{prefState=null;renderPreferences();});\n"
 
 class Website(BaseHTTPRequestHandler):
     def admin_send(self, title, content, status=200, cookie=None, media_page=False, health_page=False):
@@ -7698,6 +7992,7 @@ p{margin:0;color:#adbed3}
         <a class="mm-nav-link" href="/watchlist"{watchlist_current}>My watchlist <span class="mm-nav-count">{count}</span></a>
         <a class="mm-nav-link" href="/series#tvWatchlist">My TV watchlist</a>
         <a class="mm-nav-link" href="/history">Viewing history</a>
+        <a class="mm-nav-link" href="/favourites">My favourites</a>
         <form method="POST" action="/logout"><button class="mm-sign-out" type="submit">Sign out</button></form>
     </nav>
     <main class="mm-main">{content}</main>
@@ -8042,6 +8337,10 @@ p{margin:0;color:#adbed3}
             self.wfile.write(data)
 
     def do_HEAD(self):
+        app_path=urlparse(self.path).path
+        if app_path in ("/manifest.webmanifest","/app-icon-192.png","/app-icon-512.png","/mucyo-sw.js"):
+            mucyo_send_app_asset(self,app_path,head=True)
+            return
         if urlparse(self.path).path == "/series":
             content = tv_series_html().encode("utf-8")
             self.send_response(200)
@@ -8058,6 +8357,17 @@ p{margin:0;color:#adbed3}
         self.send_error(501, "Unsupported method ('HEAD')")
 
     def do_GET(self):
+        app_path=urlparse(self.path).path
+        if app_path in ("/manifest.webmanifest","/app-icon-192.png","/app-icon-512.png","/mucyo-sw.js"):
+            mucyo_send_app_asset(self,app_path)
+            return
+        if app_path in ("/tv","/favourites","/releases"):
+            try:
+                page=tv_hub_page() if app_path=="/tv" else favourite_page() if app_path=="/favourites" else release_calendar_page()
+                mucyo_send_page(self,page)
+            except Exception:
+                self.send_error(503,"Page temporarily unavailable")
+            return
         if urlparse(self.path).path == "/api/viewer-state":
             viewer_get(self)
             return
