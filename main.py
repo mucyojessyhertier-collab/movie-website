@@ -2176,7 +2176,14 @@ def homepage_html():
         if not movie["video_available"]:
             movie["video"] = ""
     payload = json.dumps(catalog, ensure_ascii=True).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
-    return html.replace("__MUCYO_CATALOG_JSON__", payload, 1)
+    latest_series = [
+        {"id": show["id"], "title": show["title"],
+         "video": show["seasons"][0]["episodes"][0]["video"],
+         "count": sum(len(s["episodes"]) for s in show["seasons"])}
+        for show in list(reversed(TV_SERIES))[:8]
+    ]
+    latest_payload = json.dumps(latest_series, ensure_ascii=True).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+    return html.replace("__MUCYO_CATALOG_JSON__", payload, 1).replace("__MUCYO_RECENT_SERIES_JSON__", latest_payload, 1)
 
 
 ADMIN_PASSWORD = os.environ.get("MUCYO_ADMIN_PASSWORD", "")
@@ -3389,6 +3396,42 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
     }
     .mucyo-splash-line { transform:scaleX(.65); }
 }
+
+/* MUCYO_TV_WATCHLIST_NAV_V1 — latest additions use catalog insertion order. */
+#recentlyAdded{padding:21px 5% 24px;scroll-margin-top:96px}
+#recentlyAdded .recent-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 15px}
+#recentlyAdded .recent-heading h2{font-size:clamp(23px,2.8vw,30px);margin:0}
+#recentlyAdded .recent-subheading{display:flex;align-items:center;justify-content:space-between;margin:17px 0 11px;gap:12px}
+#recentlyAdded .recent-subheading h3{font-size:17px;margin:0;color:#e5edf8}
+#recentlyAdded .recent-subheading a{color:#b3cdec;font-size:13px;text-decoration:none}
+#recentlyAdded .recent-rail{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(145px,16.5vw,208px);gap:14px;padding:3px 3px 10px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-color:#405575 #101825;scrollbar-width:thin}
+#recentlyAdded .recent-tv-rail{grid-auto-columns:clamp(185px,23vw,284px)}
+#recentlyAdded .recent-series-card{display:flex;flex-direction:column;min-width:0;scroll-snap-align:start;background:#151f2e;border:1px solid #30435a;border-radius:12px;overflow:hidden;color:#f1f6fc;text-decoration:none}
+#recentlyAdded .recent-series-card:hover{border-color:#88baff;background:#20304a}
+#recentlyAdded .recent-series-art{position:relative;aspect-ratio:16/9;display:grid;place-items:center;overflow:hidden;background:linear-gradient(135deg,#34465e,#172437);color:#a9b9cb;font-size:12px}
+#recentlyAdded .recent-series-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#recentlyAdded .recent-series-card strong{font-size:15px;padding:12px 12px 5px;line-height:1.3;overflow-wrap:anywhere}
+#recentlyAdded .recent-series-card small{font-size:12px;color:#a9bdd5;padding:0 12px 12px}
+#recentlyAdded .recent-rail:focus-visible,#recentlyAdded .recent-series-card:focus-visible{outline:2px solid #95c7ff;outline-offset:3px}
+#recentlyAdded [hidden]{display:none!important}
+@media(max-width:1100px){.site-header[data-mobile-ready=true]{flex-wrap:wrap;padding:12px 5%;gap:9px}}
+@media(max-width:700px){#recentlyAdded .recent-rail{grid-auto-columns:clamp(140px,43vw,190px);gap:11px}#recentlyAdded .recent-tv-rail{grid-auto-columns:clamp(200px,64vw,255px)}}
+
+/* MUCYO mobile navigation — stays usable without JavaScript. */
+.mucyo-menu-toggle{display:none;align-items:center;gap:8px;background:#152235;color:#f5f8ff;border:1px solid #3c5067;border-radius:10px;padding:9px 12px;font:600 14px/1.25 system-ui,sans-serif;min-height:42px;cursor:pointer}
+.mucyo-menu-toggle .menu-glyph{font-size:18px;line-height:1;display:inline-block;width:19px;text-align:center}
+.mucyo-menu-toggle:focus-visible,#mucyoNav a:focus-visible{outline:2px solid #9bc9ff;outline-offset:3px}
+@media(max-width:1100px){
+ .site-header[data-mobile-ready=true]{position:sticky;top:0}
+ .site-header[data-mobile-ready=true] .mucyo-menu-toggle{display:inline-flex}
+ .site-header[data-mobile-ready=true] #mucyoNav{display:none;flex:1 0 100%;width:100%;padding-top:10px;border-top:1px solid #29384b}
+ .site-header[data-mobile-ready=true] #mucyoNav[data-open=true]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px}
+ .site-header[data-mobile-ready=true] #mucyoNav a{display:block;padding:11px 12px;margin:0;border-radius:7px;border:0;min-height:43px;color:#d5e2f2;font-size:14px;text-decoration:none}
+ .site-header[data-mobile-ready=true] #mucyoNav a:hover,.site-header[data-mobile-ready=true] #mucyoNav a[aria-current=page]{background:#23344c;color:#fff}
+ .site-header[data-mobile-ready=true] #mucyoNav a[hidden]{display:none!important}
+}
+@media(max-width:350px){.site-header[data-mobile-ready=true] #mucyoNav[data-open=true]{grid-template-columns:1fr}}
+
 </style>
 </head>
 
@@ -3405,12 +3448,14 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
 
 <header class="site-header">
     <a class="logo" href="/">MUCYO <span>MOVIES</span></a>
-    <nav aria-label="Main navigation">
+    <button type="button" id="mucyoMenuToggle" class="mucyo-menu-toggle" aria-controls="mucyoNav" aria-expanded="false"><span class="menu-glyph" aria-hidden="true">☰</span><span class="menu-label">Menu</span></button>
+    <nav id="mucyoNav" aria-label="Main navigation">
         <a href="/">Home</a>
         <a href="#adFreeMovies" id="adFreeNav" hidden>Ad-free</a>
         <a href="#fullMovies">Full movies</a>
         <a href="/series">TV Series</a>
         <a href="#browse">Movies</a>
+        <a href="#recentlyAdded">Recently Added</a>
         <a href="#trendingMovies">Trending</a>
         <a href="/profiles" class="profile-button">Profile</a>
     </nav>
@@ -3448,6 +3493,17 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
     </div>
 
 </section>
+
+<section id="recentlyAdded" aria-labelledby="recentlyAddedHeading">
+    <div class="recent-heading"><h2 id="recentlyAddedHeading">Recently Added</h2></div>
+    <div class="recent-subheading"><h3>Movies</h3><a href="#browse">Browse all movies</a></div>
+    <p id="recentMoviesEmpty" class="trending-empty" hidden>No movies have been added yet.</p>
+    <div class="recent-rail" id="recentMoviesRail" tabindex="0" aria-label="Recently added movies"></div>
+    <div class="recent-subheading"><h3>TV Series</h3><a href="/series">Browse all series</a></div>
+    <p id="recentSeriesEmpty" class="trending-empty" hidden>No TV series have been added yet.</p>
+    <div class="recent-rail recent-tv-rail" id="recentSeriesRail" tabindex="0" aria-label="Recently added TV series"></div>
+</section>
+
 <section id="adFreeMovies" aria-labelledby="adFreeHeading" hidden>
     <div class="full-movie-heading">
         <h2 id="adFreeHeading">Ad-Free Movies</h2>
@@ -4650,6 +4706,51 @@ document.addEventListener("visibilitychange", () => {
 renderContinueWatching();
 renderFullMovies();
 
+function renderRecentlyAdded(){
+    // get_catalog() is ordered by database ID (insertion order). The TV list
+    // is appended as shows are curated. Do not display invented dates.
+    const latestMovies=catalog.slice().reverse().slice(0,8);
+    const latestSeries=__MUCYO_RECENT_SERIES_JSON__;
+    const movieRail=document.getElementById('recentMoviesRail');
+    const seriesRail=document.getElementById('recentSeriesRail');
+    movieRail.replaceChildren();seriesRail.replaceChildren();
+    movieRail.hidden=!latestMovies.length;
+    seriesRail.hidden=!latestSeries.length;
+    document.getElementById('recentMoviesEmpty').hidden=!!latestMovies.length;
+    document.getElementById('recentSeriesEmpty').hidden=!!latestSeries.length;
+    latestMovies.forEach((movie,index)=>{
+        const card=document.createElement('button');card.type='button';card.className='full-movie-card';
+        card.setAttribute('aria-label','View '+movie.title);
+        const art=document.createElement('div');art.className='full-movie-poster';
+        const fallback=document.createElement('span');fallback.textContent='Poster unavailable';
+        const image=document.createElement('img');image.alt='';art.append(fallback,image);
+        const title=document.createElement('strong');title.textContent=movie.title;
+        const metadata=document.createElement('small');
+        metadata.textContent=[movie.date,movie.full_video&&movie.video_available?'Full movie':movie.trailer?'Trailer':'Details'].filter(Boolean).join(' · ');
+        const action=document.createElement('span');action.className='full-movie-action';action.textContent='VIEW DETAILS';
+        card.append(art,title,metadata,action);
+        card.addEventListener('click',()=>openMovieDetails(movie.title,movie.video,movie.genre));
+        movieRail.appendChild(card);loadCollectionPoster(art,image,fallback,movie,index<4);
+    });
+    latestSeries.forEach(show=>{
+        if(typeof show.id!=='string'||typeof show.title!=='string')return;
+        const card=document.createElement('a');card.className='recent-series-card';
+        card.href='/series?show='+encodeURIComponent(show.id);
+        const art=document.createElement('span');art.className='recent-series-art';art.textContent='Preview unavailable';
+        if(/^[A-Za-z0-9_-]{11}$/.test(show.video||'')){
+            const image=document.createElement('img');image.alt='';image.loading='lazy';image.decoding='async';
+            image.referrerPolicy='strict-origin-when-cross-origin';
+            image.addEventListener('error',()=>image.remove(),{once:true});
+            image.src='https://i.ytimg.com/vi/'+show.video+'/hqdefault.jpg';
+            art.appendChild(image);
+        }
+        const title=document.createElement('strong');title.textContent=show.title;
+        const meta=document.createElement('small');meta.textContent=show.count+' videos';
+        card.append(art,title,meta);seriesRail.appendChild(card);
+    });
+}
+renderRecentlyAdded();
+
 
 function renderWatchlist() {
     const container = document.getElementById("watchlistMovies");
@@ -5011,6 +5112,37 @@ if (linkedTitle && catalogByTitle.has(linkedTitle)) {
     openMovieDetails(linkedMovie.title, linkedMovie.video, linkedMovie.genre);
 }
 
+
+(function initMucyoMobileNavigation(){
+    const button=document.getElementById('mucyoMenuToggle');
+    const nav=document.getElementById('mucyoNav');
+    if(!button||!nav)return;
+    const header=button.closest('.site-header');
+    if(!header)return;
+    const mq=window.matchMedia('(max-width:1100px)');
+    function setOpen(open,returnFocus=false){
+        const show=!!open&&mq.matches;
+        nav.dataset.open=String(show);
+        button.setAttribute('aria-expanded',String(show));
+        button.querySelector('.menu-glyph').textContent=show?'×':'☰';
+        button.querySelector('.menu-label').textContent=show?'Close':'Menu';
+        if(returnFocus&&mq.matches)button.focus();
+    }
+    button.addEventListener('click',()=>setOpen(button.getAttribute('aria-expanded')!=='true'));
+    nav.addEventListener('click',event=>{
+        if(event.target.closest('a'))setOpen(false);
+    });
+    document.addEventListener('keydown',event=>{
+        if(event.key==='Escape'&&button.getAttribute('aria-expanded')==='true')setOpen(false,true);
+    });
+    document.addEventListener('click',event=>{
+        if(button.getAttribute('aria-expanded')==='true'&&!header.contains(event.target))setOpen(false);
+    });
+    if(typeof mq.addEventListener==='function')mq.addEventListener('change',()=>setOpen(false));
+    else if(typeof mq.addListener==='function')mq.addListener(()=>setOpen(false));
+    header.dataset.mobileReady='true';setOpen(false);
+})();
+
 </script>
 
 </body>
@@ -5317,12 +5449,50 @@ main{max-width:1500px;margin:auto;padding:25px clamp(16px,4vw,48px) 65px}.hero{m
 .watch-panel{margin-top:35px;background:var(--panel);border:1px solid #34465e;border-radius:17px;overflow:hidden;scroll-margin-top:18px}.watch-head{padding:24px 25px 20px;border-bottom:1px solid var(--edge);display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap}.watch-head p{max-width:650px;margin-top:8px;color:var(--muted)}.season-control{display:grid;gap:6px;color:var(--muted);font-size:13px;min-width:170px;max-width:100%}.season-control select{padding:10px 12px;background:#101b2b;border:1px solid #425871;border-radius:8px;color:var(--ink);font-weight:600;max-width:100%}.watch-layout{display:grid;grid-template-columns:minmax(0,1.95fr) minmax(280px,1fr)}.player-col{padding:21px 23px 24px;min-width:0}.screen{position:relative;aspect-ratio:16/9;display:grid;place-items:center;background:#05090f;border:1px solid var(--edge);border-radius:11px;overflow:hidden}.screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}.screen-cover{position:absolute;inset:0;background:#0b1420;display:grid;place-items:center}.screen-cover .thumb{position:absolute;inset:0;width:100%;height:100%}.screen-cover .thumb img{object-fit:cover;opacity:.37}.screen-cover .play-start{position:relative;box-shadow:0 4px 24px #0009;max-width:90%;white-space:normal}.now-playing{margin-top:18px}.now-playing h3{font-size:21px;overflow-wrap:anywhere}.now-playing .muted{margin-top:5px}.player-actions{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-top:17px}.source-note{font-size:13px;color:var(--muted);margin-top:17px;line-height:1.6}.source-note p+p{margin-top:5px}.episode-col{border-left:1px solid var(--edge);padding:19px 17px;min-width:0}.episode-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px}.episode-heading h3{font-size:18px}.episode-list{display:grid;gap:9px;max-height:540px;overflow-y:auto;padding:2px}.episode-button{width:100%;min-width:0;display:flex;gap:10px;align-items:center;text-align:left;background:#101a28;border:1px solid var(--edge);padding:9px;border-radius:10px}.episode-button:hover{border-color:var(--blue)}.episode-button[aria-pressed=true]{border-color:var(--blue);background:#213851}.episode-button .thumb{width:105px;flex:0 0 105px;border-radius:6px}.episode-text{min-width:0;display:grid;gap:3px}.episode-label{font-size:12px;font-weight:700;color:var(--blue)}.episode-title{font-size:14px;font-weight:650;line-height:1.3;overflow-wrap:anywhere}.episode-progress{font-size:11px;color:var(--muted)}.error{color:#ffd6a0}.episode-col .small{color:var(--muted)}
 @media(max-width:1050px){.catalog-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.watch-layout{grid-template-columns:1fr}.episode-col{border-left:0;border-top:1px solid var(--edge)}.episode-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:460px}.resume-grid{grid-auto-columns:minmax(220px,35%)}}@media(max-width:670px){html{scroll-padding-top:118px}.header-inner{padding:11px 14px;gap:8px}.logo{font-size:18px}nav{gap:14px}nav a{font-size:13px}main{padding:16px 13px 40px}.hero{min-height:310px;border-radius:13px}.hero-art{inset:0}.hero:after{background:linear-gradient(0deg,#0c1624fc,#0c1624c0 42%,#0c16242a)}.hero-content{padding:22px 18px}.hero-kicker{font-size:12px}.catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.show-meta{padding:10px 11px 12px}.show-title{font-size:14px}.show-detail{font-size:12px}.resume-grid{grid-auto-columns:minmax(210px,77%)}.section-head .search-box{flex:1 1 100%}.watch-panel{border-radius:12px}.watch-head,.player-col,.episode-col{padding:15px}.season-control{width:100%}.episode-list{grid-template-columns:1fr;max-height:380px}.player-actions .action{flex:1 1 auto}.screen-cover .play-start{font-size:13px}.now-playing h3{font-size:18px}.hero .action{font-size:14px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.show-card,.resume-card{transition:none}.show-card:hover,.resume-card:hover{transform:none}}
+
+/* MUCYO_TV_WATCHLIST_NAV_V1 — separate browser-local TV list. */
+#tvWatchlist{scroll-margin-top:95px}
+.tv-saved-grid{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,25%);gap:13px;overflow-x:auto;padding:3px 2px 10px;scroll-snap-type:x proximity}
+.tv-saved-card{min-width:0;overflow:hidden;border:1px solid var(--edge);border-radius:13px;background:var(--panel);scroll-snap-align:start;display:flex;flex-direction:column}
+.tv-saved-open{display:flex;flex-direction:column;align-items:stretch;width:100%;gap:0;background:none;border:0;text-align:left;color:var(--ink);padding:0;flex:1}
+.tv-saved-open:hover{background:#1c2e44}
+.tv-saved-card .show-meta{min-height:63px}
+.tv-saved-remove{margin:0 10px 10px;padding:8px 10px;font:650 13px system-ui,sans-serif;background:#1e2e42;color:#e0eaf8;border:1px solid #40536d;border-radius:7px;cursor:pointer}
+.tv-saved-remove:hover{background:#2c4059}
+#saveSeries[aria-pressed=true]{background:#29445d;border-color:#8cbff1}
+.watch-controls{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.watch-controls .action{min-height:44px}
+.tv-auto-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px}
+.tv-auto-toggle{display:flex;align-items:center;gap:9px;cursor:pointer;color:#d7e3f2;font-size:14px;font-weight:650;min-height:38px}
+.tv-auto-toggle input{width:19px;height:19px;accent-color:#e54254;cursor:pointer;flex:none}
+.tv-next-banner{padding:12px;background:#1d3048;border:1px solid #476486;border-radius:10px;margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.tv-next-banner p{font-weight:650;font-size:14px;flex:1;min-width:170px}
+.tv-next-actions{display:flex;gap:8px;flex-wrap:wrap}
+.tv-next-actions .action{min-height:38px;padding:8px 12px;font-size:13px}
+@media(max-width:1050px){.tv-saved-grid{grid-auto-columns:minmax(220px,35%)}}
+@media(max-width:670px){.tv-saved-grid{grid-auto-columns:minmax(200px,73%)}.watch-controls,.watch-controls .season-control{width:100%}.watch-controls .action{width:100%}.tv-next-actions{width:100%}.tv-next-actions .action{flex:1}}
+
+/* MUCYO mobile navigation — stays usable without JavaScript. */
+.mucyo-menu-toggle{display:none;align-items:center;gap:8px;background:#152235;color:#f5f8ff;border:1px solid #3c5067;border-radius:10px;padding:9px 12px;font:600 14px/1.25 system-ui,sans-serif;min-height:42px;cursor:pointer}
+.mucyo-menu-toggle .menu-glyph{font-size:18px;line-height:1;display:inline-block;width:19px;text-align:center}
+.mucyo-menu-toggle:focus-visible,#mucyoNav a:focus-visible{outline:2px solid #9bc9ff;outline-offset:3px}
+@media(max-width:1100px){
+ .site-header[data-mobile-ready=true]{position:sticky;top:0}
+ .site-header[data-mobile-ready=true] .mucyo-menu-toggle{display:inline-flex}
+ .site-header[data-mobile-ready=true] #mucyoNav{display:none;flex:1 0 100%;width:100%;padding-top:10px;border-top:1px solid #29384b}
+ .site-header[data-mobile-ready=true] #mucyoNav[data-open=true]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px}
+ .site-header[data-mobile-ready=true] #mucyoNav a{display:block;padding:11px 12px;margin:0;border-radius:7px;border:0;min-height:43px;color:#d5e2f2;font-size:14px;text-decoration:none}
+ .site-header[data-mobile-ready=true] #mucyoNav a:hover,.site-header[data-mobile-ready=true] #mucyoNav a[aria-current=page]{background:#23344c;color:#fff}
+ .site-header[data-mobile-ready=true] #mucyoNav a[hidden]{display:none!important}
+}
+@media(max-width:350px){.site-header[data-mobile-ready=true] #mucyoNav[data-open=true]{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
 <a href="/" class="logo">MUCYO <span>MOVIES</span></a>
-<nav aria-label="Main navigation"><a href="/">Home</a><a href="/#fullMovies">Movies</a><a href="/series" aria-current="page">TV Series</a><a href="/profiles">Profile</a></nav>
+<button type="button" id="mucyoMenuToggle" class="mucyo-menu-toggle" aria-controls="mucyoNav" aria-expanded="false"><span class="menu-glyph" aria-hidden="true">☰</span><span class="menu-label">Menu</span></button><nav id="mucyoNav" aria-label="Main navigation"><a href="/">Home</a><a href="/#fullMovies">Movies</a><a href="/series" aria-current="page">TV Series</a><a href="#tvWatchlist">My TV List</a><a href="/#recentlyAdded">Recently Added</a><a href="/profiles">Profile</a></nav>
 </div></header>
 <main>
 <section class="hero" aria-labelledby="heroTitle">
@@ -5334,18 +5504,30 @@ main{max-width:1500px;margin:auto;padding:25px clamp(16px,4vw,48px) 65px}.hero{m
   <div class="resume-grid" id="resumeGrid" hidden></div>
   <p class="empty" id="resumeEmpty">Episodes you start watching will appear here when playback progress is available.</p>
 </section>
+
+<section class="section" id="tvWatchlist" aria-labelledby="tvWatchlistHeading">
+  <div class="section-head"><h2 id="tvWatchlistHeading" tabindex="-1">My TV Watchlist</h2><span class="muted small">Saved in this browser</span></div>
+  <div class="tv-saved-grid" id="tvSavedGrid" hidden></div>
+  <p class="empty" id="tvSavedEmpty">Save a series from its episode page to find it here.</p>
+  <p class="small muted" id="tvSavedStatus" role="status"></p>
+</section>
+
 <section class="section" aria-labelledby="catalogHeading">
   <div class="section-head"><div><h2 id="catalogHeading">TV Series</h2><p id="catalogCount" class="muted small" aria-live="polite"></p></div><label class="search-box"><span class="search-icon" aria-hidden="true">⌕</span><span class="sr-only">Search series and episodes</span><input type="search" id="seriesSearch" placeholder="Search series or episodes…" autocomplete="off"></label></div>
   <div class="catalog-grid" id="seriesGrid"></div>
   <p class="empty" id="noMatches" hidden>No matching series. Try a different title.</p>
 </section>
 <section class="watch-panel" aria-labelledby="showTitle" id="watchPanel">
-  <div class="watch-head"><div><h2 id="showTitle" tabindex="-1"></h2><p id="showDescription"></p></div><label class="season-control" for="seasonSelect">Season or collection<select id="seasonSelect"></select></label></div>
+  <div class="watch-head"><div><h2 id="showTitle" tabindex="-1"></h2><p id="showDescription"></p></div><div class="watch-controls"><label class="season-control" for="seasonSelect">Season or collection<select id="seasonSelect"></select></label><button class="action" id="saveSeries" type="button" aria-pressed="false">＋ Add to TV Watchlist</button></div></div>
   <div class="watch-layout">
     <div class="player-col">
       <div class="screen" id="screen"></div>
       <div class="now-playing" aria-live="polite"><h3 id="nowTitle">Choose an episode</h3><p id="nowMeta" class="muted small"></p></div>
       <div class="player-actions"><button type="button" id="previous" class="action" disabled>Previous</button><button type="button" id="next" class="action primary" disabled>Next episode</button><button type="button" id="restart" class="action" disabled>Start over</button><a class="action" id="officialLink" hidden target="_blank" rel="noopener noreferrer">Open official video ↗</a></div>
+
+<div class="tv-auto-controls"><label class="tv-auto-toggle"><input type="checkbox" id="autoNext">Auto-play next available episode</label><span class="muted small">Within the selected season</span></div>
+<div class="tv-next-banner" id="nextBanner" hidden><p id="nextMessage" aria-live="polite"></p><div class="tv-next-actions"><button class="action primary" type="button" id="playNextNow">Play now</button><button class="action" type="button" id="cancelNext">Cancel</button></div></div>
+
       <div class="source-note"><p id="progressStatus" role="status"></p><p id="credit"></p><p>Official videos may contain ads or be unavailable in some regions. Not all seasons are complete. Selection and collection numbers are not broadcast episode numbers.</p></div>
     </div>
     <aside class="episode-col" aria-labelledby="episodeHeading"><div class="episode-heading"><h3 id="episodeHeading">Episodes</h3><span id="episodeCount" class="small"></span></div><div class="episode-list" id="episodeList"></div></aside>
@@ -5357,6 +5539,7 @@ main{max-width:1500px;margin:auto;padding:25px clamp(16px,4vw,48px) 65px}.hero{m
 <script>
 'use strict';
 // MUCYO_TV_CINEMA_V2 — browser-local progress via official IFrame API.
+// MUCYO_TV_WATCHLIST_NAV_V1
 const shows = JSON.parse(document.getElementById('seriesData').textContent);
 const get = id => document.getElementById(id);
 const grid = get('seriesGrid'), search = get('seriesSearch'), seasonSelect = get('seasonSelect');
@@ -5427,6 +5610,93 @@ function renderResume(){
         rail.appendChild(button);
     });
 }
+
+const TV_SAVED_KEY='mucyo_tv_watchlist_v1', TV_AUTO_KEY='mucyo_tv_auto_next_v1';
+let savedSeries=[],savedStorageOK=true,autoPending=null;
+function loadTvPreferences(){
+    try{
+        const values=JSON.parse(localStorage.getItem(TV_SAVED_KEY)||'[]');
+        const ids=new Set(shows.map(s=>s.id));
+        if(Array.isArray(values))savedSeries=[...new Set(values.filter(id=>typeof id==='string'&&ids.has(id)))];
+        get('autoNext').checked=localStorage.getItem(TV_AUTO_KEY)==='1';
+    }catch(_){savedStorageOK=false;savedSeries=[];get('autoNext').checked=false;}
+}
+function storeSaved(){
+    try{localStorage.setItem(TV_SAVED_KEY,JSON.stringify(savedSeries));savedStorageOK=true;}
+    catch(_){savedStorageOK=false;}
+}
+function updateSaveButton(){
+    const saved=savedSeries.includes(selectedShow().id),button=get('saveSeries');
+    button.setAttribute('aria-pressed',String(saved));
+    button.textContent=saved?'✓ Saved to TV Watchlist':'＋ Add to TV Watchlist';
+}
+function renderSaved(){
+    const rail=get('tvSavedGrid'),empty=get('tvSavedEmpty');
+    rail.replaceChildren();
+    const refs=savedSeries.map(id=>shows.findIndex(s=>s.id===id)).filter(i=>i>=0);
+    rail.hidden=!refs.length;empty.hidden=!!refs.length;
+    refs.forEach(i=>{
+        const show=shows[i],card=el('article','tv-saved-card');
+        const open=el('button','tv-saved-open');open.type='button';
+        open.setAttribute('aria-label','Open '+show.title);
+        open.appendChild(thumb(show.seasons[0].episodes[0].video));
+        const meta=el('span','show-meta');
+        meta.append(el('span','show-title',show.title));open.appendChild(meta);open.onclick=()=>choose(i,0,true);
+        const remove=el('button','tv-saved-remove','Remove');remove.type='button';
+        remove.setAttribute('aria-label','Remove '+show.title+' from TV watchlist');
+        remove.onclick=()=>{toggleSaved(show.id);if(rail.children.length)rail.children[0].querySelector('button').focus();else get('tvWatchlistHeading').focus();};
+        card.append(open,remove);rail.appendChild(card);
+    });
+    updateSaveButton();
+}
+function toggleSaved(id){
+    const show=shows.find(s=>s.id===id);if(!show)return;
+    const had=savedSeries.includes(id);
+    if(had)savedSeries=savedSeries.filter(value=>value!==id);
+    else savedSeries.unshift(id);
+    storeSaved();renderSaved();renderShows();
+    get('tvSavedStatus').textContent=(had?'Removed ':'Saved ')+show.title+(savedStorageOK?'.':' for this session. Browser storage is unavailable.');
+}
+function cancelAutoNext(message=''){
+    if(autoPending){clearInterval(autoPending.timer);autoPending=null;}
+    get('nextBanner').hidden=true;get('nextMessage').textContent='';
+    if(message)status(message);
+}
+function runAutoNext(){
+    const pending=autoPending;
+    if(!pending)return;
+    const valid=active===pending.session&&pending.session.ended&&get('autoNext').checked&&!document.hidden;
+    cancelAutoNext();
+    if(valid)playEpisode(pending.next);
+}
+function scheduleAutoNext(session){
+    if(!get('autoNext').checked||document.hidden||session!==active||!session.ended)return;
+    if(autoPending&&autoPending.session===session)return;
+    const next=episodeIndex+1,ep=selectedSeason().episodes[next];
+    if(!ep)return;
+    cancelAutoNext();
+    let remaining=5;
+    const pending={session,next,timer:null};
+    autoPending=pending;
+    const paint=()=>{get('nextMessage').textContent='Playing '+ep.title+' in '+remaining+' seconds.';};
+    get('nextBanner').hidden=false;paint();
+    pending.timer=setInterval(()=>{
+        if(autoPending!==pending||active!==session||!get('autoNext').checked||document.hidden){cancelAutoNext();return;}
+        remaining-=1;
+        if(remaining<=0)runAutoNext();else paint();
+    },1000);
+}
+function setupTvActions(){
+    get('saveSeries').onclick=()=>toggleSaved(selectedShow().id);
+    get('autoNext').addEventListener('change',()=>{
+        if(!get('autoNext').checked)cancelAutoNext('Automatic next episode is off.');
+        try{localStorage.setItem(TV_AUTO_KEY,get('autoNext').checked?'1':'0');}
+        catch(_){status('Automatic next setting applies to this session only.',true);}
+    });
+    get('playNextNow').onclick=runAutoNext;
+    get('cancelNext').onclick=()=>cancelAutoNext('Automatic next episode canceled.');
+}
+
 function setHero(){
     const featured=shows.findIndex(s=>s.id==='lego-ninjago-classic');
     const i=featured>=0?featured:0,show=shows[i],video=show.seasons[0].episodes[0].video;
@@ -5446,7 +5716,7 @@ function renderShows(){
         const card=el('button','show-card');card.type='button';card.dataset.show=String(i);card.setAttribute('aria-pressed',String(i===showIndex));
         card.appendChild(thumb(show.seasons[0].episodes[0].video));
         const meta=el('span','show-meta');const total=show.seasons.reduce((a,s)=>a+s.episodes.length,0);
-        meta.append(el('span','show-title',show.title),el('span','show-detail',show.seasons.length+' '+(show.seasons.length===1?'season/collection':'seasons/collections')+' · '+total+' videos'));
+        meta.append(el('span','show-title',show.title),el('span','show-detail',show.seasons.length+' '+(show.seasons.length===1?'season/collection':'seasons/collections')+' · '+total+' videos'+(savedSeries.includes(show.id)?' · Saved':'')));
         card.appendChild(meta);card.onclick=()=>choose(i,0,true);grid.appendChild(card);
     });
     get('noMatches').hidden=count!==0;get('catalogCount').textContent=q?count+' of '+shows.length+' series':shows.length+' series · '+indexByVideo.size+' video selections';
@@ -5509,6 +5779,7 @@ function record(session, ended=false, refresh=false){
     }catch(_){/* Player may be closing or the source may not expose timing. */}
 }
 function closeActive(){
+    cancelAutoNext();
     if(!active)return;
     const session=active;record(session,false,true);
     active=null;
@@ -5532,7 +5803,7 @@ function choose(i,j=0,scroll=false){
     get('credit').textContent='Source: '+show.publisher;
     seasonSelect.replaceChildren();
     show.seasons.forEach((s,k)=>{const option=el('option','',s.label);option.value=String(k);seasonSelect.appendChild(option);});
-    seasonSelect.value=String(j);syncCards();resetSelection();if(scroll)scrollToPlayer();
+    seasonSelect.value=String(j);syncCards();resetSelection();updateSaveButton();if(scroll)scrollToPlayer();
 }
 function loadAPI(){
     if(window.YT&&typeof window.YT.Player==='function')return Promise.resolve(window.YT);
@@ -5570,15 +5841,15 @@ function attachTiming(session){
                 },
                 onStateChange:e=>{
                     if(active!==session)return;
-                    if(e.data===1){session.played=true;session.ended=false;session.failed=false;}
+                    if(e.data===1){if(session.ended)cancelAutoNext();session.played=true;session.ended=false;session.failed=false;}
                     if(e.data===2)record(session,false,true);
-                    if(e.data===0)record(session,true,true);
+                    if(e.data===0){record(session,true,true);scheduleAutoNext(session);}
                 },
                 onAutoplayBlocked:()=>{
                     if(active===session)status('Press Play on the video to begin watching.');
                 },
                 onError:()=>{
-                    if(active!==session)return;session.failed=true;
+                    if(active!==session)return;session.failed=true;cancelAutoNext();
                     status('The official video could not play here. Try the official video link.',true);
                 }
             }});
@@ -5605,16 +5876,51 @@ function playEpisode(i,startOver=false){
     status('Loading official player…');syncEpisodeButtons();updateButtons();attachTiming(session);
     if(window.matchMedia('(max-width:1050px)').matches)get('screen').scrollIntoView({block:'start',behavior:'auto'});
 }
-loadProgress();setHero();renderShows();choose(0);renderResume();
+loadProgress();loadTvPreferences();setHero();renderShows();setupTvActions();
+const linkedSeries=new URLSearchParams(location.search).get('show');
+const linkedIndex=shows.findIndex(s=>s.id===linkedSeries);
+choose(linkedIndex>=0?linkedIndex:0);renderResume();renderSaved();
+if(linkedIndex>=0)requestAnimationFrame(()=>scrollToPlayer());
 search.addEventListener('input',renderShows);
 seasonSelect.addEventListener('change',()=>{const i=Number(seasonSelect.value);if(Number.isInteger(i)&&selectedShow().seasons[i])choose(showIndex,i);});
 get('previous').onclick=()=>{if(episodeIndex>0)playEpisode(episodeIndex-1);};
 get('next').onclick=()=>{if(episodeIndex>=0)playEpisode(episodeIndex+1);};
 get('restart').onclick=()=>{if(episodeIndex>=0)playEpisode(episodeIndex,true);};
 setInterval(()=>{if(active)record(active);},5000);
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)record(active,false,true);});
-window.addEventListener('pagehide',()=>{if(active)record(active,false,true);});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAutoNext();if(active)record(active,false,true);}});
+window.addEventListener('pagehide',()=>{cancelAutoNext();if(active)record(active,false,true);});
 get('resumeGrid').addEventListener('focusout',()=>setTimeout(renderResume,0));
+
+(function initMucyoMobileNavigation(){
+    const button=document.getElementById('mucyoMenuToggle');
+    const nav=document.getElementById('mucyoNav');
+    if(!button||!nav)return;
+    const header=button.closest('.site-header');
+    if(!header)return;
+    const mq=window.matchMedia('(max-width:1100px)');
+    function setOpen(open,returnFocus=false){
+        const show=!!open&&mq.matches;
+        nav.dataset.open=String(show);
+        button.setAttribute('aria-expanded',String(show));
+        button.querySelector('.menu-glyph').textContent=show?'×':'☰';
+        button.querySelector('.menu-label').textContent=show?'Close':'Menu';
+        if(returnFocus&&mq.matches)button.focus();
+    }
+    button.addEventListener('click',()=>setOpen(button.getAttribute('aria-expanded')!=='true'));
+    nav.addEventListener('click',event=>{
+        if(event.target.closest('a'))setOpen(false);
+    });
+    document.addEventListener('keydown',event=>{
+        if(event.key==='Escape'&&button.getAttribute('aria-expanded')==='true')setOpen(false,true);
+    });
+    document.addEventListener('click',event=>{
+        if(button.getAttribute('aria-expanded')==='true'&&!header.contains(event.target))setOpen(false);
+    });
+    if(typeof mq.addEventListener==='function')mq.addEventListener('change',()=>setOpen(false));
+    else if(typeof mq.addListener==='function')mq.addListener(()=>setOpen(false));
+    header.dataset.mobileReady='true';setOpen(false);
+})();
+
 </script>
 </body></html>"""
 
