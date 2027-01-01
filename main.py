@@ -1947,6 +1947,7 @@ def initialize_catalog(seed=True):
 
         if seed:
             viewer_seed_movies(db)
+            cinematic_seed_movies(db)
 
 
 def launch_cutoff(days):
@@ -2120,6 +2121,58 @@ FEATURE_FILM_TITLES = FEATURE_FILM_TITLES | {row[0] for row in VIEWER_NEW_FILMS 
 SHORT_FILM_TITLES = SHORT_FILM_TITLES | {row[0] for row in VIEWER_NEW_FILMS if row[7]=='short'}
 BATCH_THUMBNAILS.update({row[0]:'https://i.ytimg.com/vi/'+row[5]+'/hqdefault.jpg' for row in VIEWER_NEW_FILMS})
 BATCH_VIDEO_IDS.update({row[0]:row[5] for row in VIEWER_NEW_FILMS})
+
+CINEMATIC_NEW_FILMS = [('Asterix: The Secret of the Magic Potion',
+  'animation',
+  'A druid and his companions set out to find a worthy successor to protect their village.',
+  '2018',
+  'Feature film',
+  'H57O9gyNrM0',
+  'Shout! Studios',
+  'feature',
+  'https://www.classification.gov.au/titles/asterix-secret-magic-potion'),
+ ('Tito and the Birds',
+  'animation',
+  'A young inventor and his friends investigate a mysterious epidemic of fear.',
+  '2018',
+  'Feature film',
+  'DJGggt11Ou0',
+  'Shout! Studios',
+  'feature',
+  'https://www.commonsensemedia.org/movie-reviews/tito-and-the-birds'),
+ ("A Wizard's Tale",
+  'adventure',
+  'A boy journeys through a magical kingdom to discover how to bring happiness back.',
+  '2018',
+  'Feature film',
+  'HP_1Cn52OX8',
+  'Family Central',
+  'feature',
+  'https://www.commonsensemedia.org/movie-reviews/a-wizards-tale'),
+ ('Mee-Shee: The Water Giant',
+  'adventure',
+  'A boy visiting a Canadian lake befriends a mysterious creature.',
+  '2005',
+  'Feature film',
+  'jAYtNYu5pp4',
+  'FilmRise Movies',
+  'feature',
+  'https://www.classification.gov.au/titles/mee-shee-water-giant'),
+ ('The Present',
+  'animation',
+  'An unexpected gift encourages a boy to discover a new perspective.',
+  '2014',
+  'Short film',
+  'C_nJJHaNmnY',
+  'MAGNETFILM / Jacob Frey',
+  'short',
+  'https://www.youtube.com/watch?v=C_nJJHaNmnY')]
+YOUTUBE_FULL_MOVIES.update({r[0]:r[5] for r in CINEMATIC_NEW_FILMS})
+COMPLETE_RELEASE_CREDITS.update({r[0]:"Official upload from "+r[6]+". Original YouTube player only; availability may vary by country." for r in CINEMATIC_NEW_FILMS})
+FEATURE_FILM_TITLES = FEATURE_FILM_TITLES | {r[0] for r in CINEMATIC_NEW_FILMS if r[7]=="feature"}
+SHORT_FILM_TITLES = SHORT_FILM_TITLES | {r[0] for r in CINEMATIC_NEW_FILMS if r[7]=="short"}
+BATCH_THUMBNAILS.update({r[0]:"https://i.ytimg.com/vi/"+r[5]+"/hqdefault.jpg" for r in CINEMATIC_NEW_FILMS})
+BATCH_VIDEO_IDS.update({r[0]:r[5] for r in CINEMATIC_NEW_FILMS})
 
 def youtube_full_movie_id(movie):
     video_id = YOUTUBE_FULL_MOVIES.get(movie.get("title"))
@@ -2548,6 +2601,24 @@ def admin_document(title, content):
     th{color:#a6b3c6;font-size:13px}td a{white-space:nowrap}.count{color:#a6caff}
     .inline{display:inline;margin:0}small{color:#a6b3c6}
     @media(max-width:650px){.fields{grid-template-columns:1fr}.panel{padding:17px}h1{font-size:25px}}
+
+    /* Cinematic admin overview */
+    main{max-width:1240px}
+    .admin-nav{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:24px;padding:8px 10px;border:1px solid #2b3c52;background:#111c2b;border-radius:12px}
+    .admin-nav a{display:inline-block;padding:9px 13px;border-radius:7px;font-weight:700;white-space:nowrap}
+    .admin-nav a.active{background:#253b57;color:#dceaff}.admin-nav form{margin-left:auto}
+    .admin-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}
+    .admin-stat{padding:18px;border:1px solid #2c3c51;border-radius:13px;background:linear-gradient(145deg,#192a40,#101b2b);display:grid;gap:4px}
+    .admin-stat strong{font-size:30px;line-height:1.15;letter-spacing:-1px;color:#eff6ff}.admin-stat span{color:#a9b9ce}
+    .admin-overview-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.admin-overview-grid .panel{margin:0 0 10px}
+    .admin-bar{display:grid;grid-template-columns:minmax(82px,1fr) 2fr 36px;align-items:center;gap:12px;margin:13px 0}
+    .admin-bar-track{height:8px;background:#0d1624;border-radius:8px;overflow:hidden}.admin-bar-track i{height:100%;display:block;background:#70a9ec;border-radius:8px}
+    .admin-ranking{padding-left:25px}.admin-ranking li{padding:8px 0}.admin-ranking li strong{float:right;margin-left:8px}
+    .admin-filters{display:grid;grid-template-columns:2fr repeat(4,minmax(0,1fr));gap:12px;margin-bottom:20px}
+    tr[hidden],#empty[hidden]{display:none}
+    @media(max-width:850px){.admin-filters{grid-template-columns:1fr 1fr}.admin-filters>div:first-child{grid-column:1/-1}.admin-overview-grid{grid-template-columns:1fr}}
+    @media(max-width:520px){.admin-stats{grid-template-columns:1fr 1fr}.admin-stat{padding:12px}.admin-stat strong{font-size:24px}.admin-nav form{margin-left:0}}
+
     </style></head><body><header><span class="brand">MUCYO MOVIES / Admin</span><a href="/">View website</a></header>
     <main>""" + content + "</main></body></html>"
 
@@ -3463,6 +3534,32 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
 .mucyo-tv-mode :focus-visible{outline:4px solid #9bceff!important;outline-offset:4px!important}
 @media(max-width:700px){.details-actions{gap:9px;flex-wrap:wrap}.details-actions button,.details-actions .watch-button,.details-player-actions button{min-height:44px}.details-player-actions{flex-wrap:wrap;gap:7px}.movie-preference-panel{width:100%;padding:10px}.movie-pref-row{gap:7px}.movie-stars button{min-width:40px}.site-header .mucyo-menu-toggle{min-height:44px}.player-control-row{flex-wrap:wrap;gap:7px}.player-control-row button{min-width:40px;min-height:40px}}
 
+
+/* Cinematic homepage polish; existing approved art, no extra assets. */
+#featuredMovie{min-height:clamp(500px,55vw,760px);padding:70px 6% 112px;background-size:cover;background-position:center 31%;isolation:isolate}
+#featuredMovie .featured-overlay{background:linear-gradient(90deg,#080f1a 0%,rgba(8,15,26,.93) 28%,rgba(8,15,26,.17) 100%),linear-gradient(0deg,#0b111b 0%,transparent 55%)}
+#featuredMovie .featured-content{width:min(680px,100%)}
+#featuredTitle{font-size:clamp(37px,6vw,86px);text-shadow:0 4px 35px #070d19}
+#featuredMetadata{color:#b3c8dd;font-size:14px;font-weight:600;letter-spacing:.2px;margin:0 0 13px}
+#featuredPosition{font-size:13px;font-variant-numeric:tabular-nums;color:#cbd9e7;white-space:nowrap}
+#featuredMovie .featured-navigation{right:6%;bottom:36px;gap:8px;flex-wrap:wrap}
+#featuredMovie #featuredPause:disabled{opacity:.55}
+#featuredMovie .featured-actions button,#featuredMovie .featured-actions a{transition:background-color .18s,transform .18s}
+#mucyoLowData{background:#20344c;border:1px solid #4d6685;color:#eef6ff;border-radius:8px;padding:9px 12px;font:inherit;font-size:13px;white-space:nowrap;cursor:pointer}
+#mucyoLowData[aria-pressed="true"]{background:#284e4b;border-color:#4f8877}
+#movies .movie,.full-movie-card,.recent-card{transition:border-color .18s,box-shadow .18s,transform .18s;overflow:hidden}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+    #movies .movie:hover,.full-movie-card:hover,.recent-card:hover{transform:translateY(-3px);border-color:#6b90b8;box-shadow:0 9px 24px #050b1799}
+}
+@media(max-width:700px){
+    #featuredMovie{min-height:480px;padding:90px 5% 112px;background-position:center 18%}
+    #featuredMovie .featured-overlay{background:linear-gradient(0deg,#0b111b 4%,rgba(8,15,26,.95) 30%,rgba(8,15,26,.2) 100%)}
+    #featuredTitle{font-size:clamp(32px,8vw,51px)}#featuredMovie .featured-navigation{left:5%;right:5%;bottom:27px}
+}
+@media(prefers-reduced-motion:reduce){
+    #featuredMovie *,#movies .movie,.full-movie-card,.recent-card{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+
 /* Advanced movie filters */
 .advanced-movie-filters{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin:16px 0 20px}
 .advanced-movie-filters label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#bfd1e7;min-width:140px}
@@ -3535,6 +3632,7 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
         <a href="/tv">TV mode</a>
         <button type="button" id="mucyoInstallApp" hidden>Install app</button>
         <a href="#trendingMovies">Trending</a>
+        <button type="button" id="mucyoLowData" aria-pressed="false" title="Reloads the page using your chosen data setting">Low data</button>
         <a href="/profiles" class="profile-button">Profile</a>
     </nav>
 </header>
@@ -3557,6 +3655,7 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
 
         <h1 id="featuredTitle">Big Buck Bunny</h1>
 
+        <p id="featuredMetadata"></p>
         <p id="featuredDescription"></p>
 
         <div class="featured-actions">
@@ -3566,7 +3665,8 @@ html.mucyo-loaded .mucyo-splash-line { animation:none; transform:scaleX(1); }
     </div>
     <div class="featured-navigation" aria-label="Featured movies">
         <button type="button" id="featuredPrev" aria-label="Previous featured movie">‹</button>
-        <button type="button" id="featuredPause" aria-pressed="false">Pause preview</button>
+        <span id="featuredPosition" aria-live="polite"></span>
+        <button type="button" id="featuredPause" aria-pressed="false">Play preview</button>
         <button type="button" id="featuredNext" aria-label="Next featured movie">›</button>
     </div>
 
@@ -4153,6 +4253,63 @@ let watchlist = JSON.parse(
 );
 const movieContainer = document.getElementById("movies");
 const moviePosters = new Map();
+
+// Low-data preference is device-local, not part of viewing history.
+const mucyoConnection = navigator.connection;
+let mucyoLowData = Boolean(mucyoConnection?.saveData || ["slow-2g","2g"].includes(mucyoConnection?.effectiveType));
+try {
+    const stored = localStorage.getItem("mucyo_low_data_v1");
+    if (stored !== null) mucyoLowData = stored === "1";
+} catch (_) {}
+const lowDataButton = document.getElementById("mucyoLowData");
+lowDataButton.textContent = "Low data: " + (mucyoLowData ? "on" : "off");
+lowDataButton.setAttribute("aria-pressed", String(mucyoLowData));
+lowDataButton.addEventListener("click", () => {
+    try {
+        localStorage.setItem("mucyo_low_data_v1", mucyoLowData ? "0" : "1");
+        location.reload();
+    } catch (_) {
+        lowDataButton.textContent = "Setting unavailable";
+    }
+});
+const automaticPosterRequests = new Map();
+function loadAutomaticPoster(img, movie) {
+    if (img.getAttribute("src")) return;
+    if (mucyoLowData) { img.src=titleArtwork(movie); return; }
+    if (!automaticPosterRequests.has(movie.title)) {
+        automaticPosterRequests.set(movie.title,
+            fetch("https://en.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(movie.title))
+            .then(response => response.ok ? response.json() : null)
+            .then(data => {
+                const url=data?.thumbnail?.source;
+                return typeof url==="string" && url.startsWith("https://upload.wikimedia.org/") ? url : "";
+            }).catch(() => ""));
+    }
+    automaticPosterRequests.get(movie.title).then(url => {
+        if (!img.getAttribute("src")) img.src=url || titleArtwork(movie);
+    });
+}
+let autoPosterObserver = null;
+const queuedPosterMovies = new WeakMap();
+if ("IntersectionObserver" in window) {
+    autoPosterObserver = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            autoPosterObserver.unobserve(entry.target);
+            const info = queuedPosterMovies.get(entry.target);
+            if (info) loadAutomaticPoster(info.img,info.movie);
+        }
+    }, {rootMargin:"180px"});
+}
+function queueAutomaticPoster(img,movie,target) {
+    if (mucyoLowData || !autoPosterObserver) {
+        loadAutomaticPoster(img,movie);
+    } else {
+        queuedPosterMovies.set(target,{img,movie});
+        autoPosterObserver.observe(target);
+    }
+}
+
 // Original text-only title artwork as an offline fallback. It is not an
 // official movie poster and is never saved in the catalog as one.
 const placeholderArtwork = new Map();
@@ -4195,12 +4352,15 @@ function titleArtwork(movie) {
 function loadBatchPoster(img,movie,onReady) {
     const id = movie.batch_artwork_id;
     // Hidden images with native lazy loading may never start loading.
-    if (img.hidden) img.loading = "eager";
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.fetchPriority = "low";
     const choices = [...new Set([
         movie.poster,
         "https://i.ytimg.com/vi/"+id+"/hqdefault.jpg",
         "https://img.youtube.com/vi/"+id+"/hqdefault.jpg"
     ].filter(Boolean))];
+    if (mucyoLowData) choices.splice(1);
     const loaded = img.onload, failed = img.onerror;
     let nextIndex=0, fallbackUsed=false;
     img.onload = event => {
@@ -4289,21 +4449,14 @@ moviePosters.set(movie[0], poster);
 card.querySelector(".description").textContent = catalogByTitle.get(movie[0]).summary || "No synopsis available.";
 const posterMovie = catalogByTitle.get(movie[0]);
 const customPoster = posterMovie.poster;
+poster.fetchPriority = "low";
+poster.onerror = () => { poster.onerror=null; try { poster.src=titleArtwork(posterMovie); } catch (_) {} };
 if (posterMovie.batch_artwork_id) {
     loadBatchPoster(poster,posterMovie);
 } else if (customPoster) {
     poster.src = customPoster;
 } else {
-    fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(movie[0])}`)
-    .then(response => response.json())
-    .then(data => {
-        poster.src = data.thumbnail
-            ? data.thumbnail.source
-            : "https://placehold.co/220x300/171717/ffffff?text=No+Poster";
-    })
-    .catch(() => {
-        poster.src = "https://placehold.co/220x300/171717/ffffff?text=No+Poster";
-    });
+    queueAutomaticPoster(poster,posterMovie,card);
 }const watchButton = document.createElement("button");
 watchButton.textContent = watchLabel(movie[0], movie[2]);
 watchButton.className = "watch-button";
@@ -4347,7 +4500,8 @@ setupMovieFilters();searchMovies();
 function loadCollectionPoster(art, poster, fallback, movie, eager) {
     // A saved, approved poster is first choice. Do not depend on whether a
     // different card further down the page has finished loading its image.
-    poster.loading = eager ? "eager" : "lazy";
+    poster.loading = "lazy";
+    poster.fetchPriority = eager && !mucyoLowData ? "auto" : "low";
     poster.decoding = "async";
     const mainPoster = moviePosters.get(movie.title);
     const youtubeId = movie.youtube_movie_id || movie.batch_artwork_id;
@@ -4361,11 +4515,12 @@ function loadCollectionPoster(art, poster, fallback, movie, eager) {
         if (source && !tried.has(source) && !candidates.includes(source)) candidates.push(source);
     }
     add(movie.poster);
-    add(mainPoster?.getAttribute("src"));
+    if (!mucyoLowData) add(mainPoster?.getAttribute("src"));
     if (/^[A-Za-z0-9_-]{11}$/.test(youtubeId || "")) {
         add("https://i.ytimg.com/vi/" + youtubeId + "/hqdefault.jpg");
         add("https://img.youtube.com/vi/" + youtubeId + "/hqdefault.jpg");
     }
+    if (mucyoLowData && candidates.length > 1) candidates.splice(1);
     function attempt(source) {
         loading = true;
         displayed = source;
@@ -4410,7 +4565,8 @@ function loadCollectionPoster(art, poster, fallback, movie, eager) {
     });
     // Movies without saved artwork can receive an automatic image later.
     // Observe src instead of waiting for an off-screen lazy image to load.
-    if (!movie.poster && mainPoster && typeof MutationObserver !== "undefined") {
+    if (!mucyoLowData && !movie.poster && mainPoster && typeof MutationObserver !== "undefined") {
+        queueAutomaticPoster(mainPoster,movie,art);
         observer = new MutationObserver(() => {
             const source = mainPoster.getAttribute("src");
             if (source && !tried.has(source)) {
@@ -5267,7 +5423,7 @@ const dayNumber = Math.floor(
 
 let featuredIndex = dailyFeaturedMovies.length ? dayNumber % dailyFeaturedMovies.length : 0;
 
-let previewPaused = reduceMotion.matches || new URLSearchParams(location.search).get('tv')==='1';
+let previewPaused = true;
 let featuredChangeTimer;
 const heroPanel = document.getElementById("featuredMovie");
 const heroFrame = document.getElementById("featuredTrailerFrame");
@@ -5283,6 +5439,10 @@ function showFeaturedMovie() {
     const watch = document.getElementById("featuredWatch");
     const update = () => {
         title.textContent = featured.title;
+        const info = catalogByTitle.get(featured.title);
+        document.getElementById("featuredMetadata").textContent = [info?.date,info?.genre ? info.genre[0].toUpperCase()+info.genre.slice(1) : "",info?.duration].filter(Boolean).join(" · ");
+        document.getElementById("featuredPosition").textContent = (featuredIndex+1)+" / "+dailyFeaturedMovies.length;
+        heroPause.disabled = mucyoLowData || !info?.trailer;
         description.textContent = featured.description || "";
         const fallback = "linear-gradient(115deg, #101d30, #152c45)";
         const poster = featured.poster || moviePosters.get(featured.title)?.getAttribute("src");
@@ -5294,7 +5454,7 @@ function showFeaturedMovie() {
             ? "More info" : "▶ " + watchLabel(featured.title, featured.video);
         watch.onclick = () => openMovieDetails(featured.title, featured.video, featured.genre);
         const videoId = catalogByTitle.get(featured.title)?.trailer;
-        if (!previewPaused && videoId && !document.hidden && document.getElementById("movieDetails").style.display !== "block") {
+        if (!mucyoLowData && !previewPaused && videoId && !document.hidden && document.getElementById("movieDetails").style.display !== "block") {
             const url = "https://www.youtube-nocookie.com/embed/" + videoId
                 + "?autoplay=1&mute=1&loop=1&playlist=" + videoId + "&controls=0&playsinline=1";
             if (heroFrame.getAttribute("src") !== url) heroFrame.src = url;
@@ -5316,17 +5476,20 @@ function showFeaturedMovie() {
 function moveFeatured(direction) {
     if (!dailyFeaturedMovies.length) return;
     featuredIndex = (featuredIndex + direction + dailyFeaturedMovies.length) % dailyFeaturedMovies.length;
+    previewPaused = true;
+    syncFeaturedControls();
     showFeaturedMovie();
 }
 function syncFeaturedControls() {
-    heroPause.textContent = previewPaused ? "Play preview" : "Pause preview";
-    heroPause.setAttribute("aria-pressed", String(previewPaused));
+    heroPause.textContent = mucyoLowData ? "Preview off (low data)" : previewPaused ? "Play preview" : "Pause preview";
+    heroPause.setAttribute("aria-pressed", String(!previewPaused));
     document.getElementById("featuredPrev").disabled = dailyFeaturedMovies.length < 2;
     document.getElementById("featuredNext").disabled = dailyFeaturedMovies.length < 2;
 }
 document.getElementById("featuredPrev").addEventListener("click", () => moveFeatured(-1));
 document.getElementById("featuredNext").addEventListener("click", () => moveFeatured(1));
 heroPause.addEventListener("click", () => {
+    if (mucyoLowData || heroPause.disabled) return;
     previewPaused = !previewPaused;
     syncFeaturedControls();
     showFeaturedMovie();
@@ -5350,13 +5513,7 @@ const trailerFrame = document.getElementById("trailerFrame");
 
 showFeaturedMovie();
 
-setInterval(() => {
-    if (!previewPaused && !document.hidden && dailyFeaturedMovies.length > 1
-        && document.getElementById("movieDetails").style.display !== "block"
-        && !heroPanel.contains(document.activeElement)) {
-        moveFeatured(1);
-    }
-}, 8000);
+// Featured banners advance only on explicit navigation to save data.
 
 trailerButton.addEventListener("click", function() {
     const title = document.getElementById("detailsTitle").textContent.trim();
@@ -5770,6 +5927,76 @@ for _show in TV_SERIES:
         for _ep in _season["episodes"]:
             if _ep["video"] in MUCYO_EPISODE_NOTES:
                 _ep["description"] = MUCYO_EPISODE_NOTES[_ep["video"]]
+
+TV_SERIES.extend([{'id': 'octonauts',
+  'title': 'Octonauts',
+  'publisher': 'Octonauts official channel',
+  'description': 'Underwater explorers learn about marine creatures and help solve problems.',
+  'theme': 'adventure',
+  'seasons': [{'label': 'Official collections',
+               'episodes': [{'label': 'Collection 1',
+                             'title': 'Symbiotic Creatures — official collection',
+                             'video': 'z20ZeTdYCp0'},
+                            {'label': 'Collection 2',
+                             'title': 'Vegimals Save the Day — official collection',
+                             'video': 'tNZMZk5GANc'}]}]},
+ {'id': 'moomin',
+  'title': 'Moomin',
+  'publisher': 'Moomin Official',
+  'description': 'Gentle animated adventures with the Moomin family and their friends.',
+  'theme': 'family',
+  'seasons': [{'label': 'Official collections',
+               'episodes': [{'label': 'Collection 1',
+                             'title': 'Classic Moomin stories — collection 1',
+                             'video': 'YSuDoCbdtr4'},
+                            {'label': 'Collection 2',
+                             'title': 'Classic Moomin stories — collection 2',
+                             'video': 'fTy2pgYAuwo'}]}]},
+ {'id': 'the-fixies',
+  'title': 'The Fixies',
+  'publisher': 'The Fixies official channel',
+  'description': 'Tiny characters explain how everyday technology works.',
+  'theme': 'family',
+  'seasons': [{'label': 'Official collections',
+               'episodes': [{'label': 'Collection 1',
+                             'title': 'The Gramophone and more episodes',
+                             'video': '3UeeYFiw6IY'},
+                            {'label': 'Collection 2',
+                             'title': 'The GPS and more episodes',
+                             'video': 'D3TTJsPLxLY'}]}]},
+ {'id': 'the-smurfs',
+  'title': 'The Smurfs',
+  'publisher': 'The Smurfs official channel',
+  'description': 'The little blue villagers find friendship and adventure.',
+  'theme': 'comedy',
+  'seasons': [{'label': 'Official collections',
+               'episodes': [{'label': 'Collection 1',
+                             'title': 'Best Friends — official collection',
+                             'video': 'Ggov41P5aGY'},
+                            {'label': 'Collection 2',
+                             'title': 'Greatest Smurfs Superheroes — collection',
+                             'video': 'eXv0vr1JfmA'}]}]},
+ {'id': 'pocoyo',
+  'title': 'Pocoyo',
+  'publisher': 'Pocoyo official channel',
+  'description': 'Playful discoveries with Pocoyo and his friends.',
+  'theme': 'family',
+  'seasons': [{'label': 'Official collections',
+               'episodes': [{'label': 'Collection 1',
+                             'title': 'Official episode collection 1',
+                             'video': 'dDP-jzPV5fo'},
+                            {'label': 'Collection 2',
+                             'title': 'The Master Key — official compilation',
+                             'video': 'QUt4TosgRNs'}]}]},
+ {'id': 'grizzy-and-lemmings',
+  'title': 'Grizzy & the Lemmings',
+  'publisher': 'Grizzy & the Lemmings official channel',
+  'description': 'A bear and lively lemmings compete in funny, wordless adventures.',
+  'theme': 'comedy',
+  'seasons': [{'label': 'Official collections',
+               'episodes': [{'label': 'Collection 1',
+                             'title': 'Official cartoon collection',
+                             'video': 'd6r78sGOAp4'}]}]}])
 
 TV_SERIES_HTML = r"""<!doctype html>
 <html lang="en">
@@ -7030,6 +7257,130 @@ TV_HUB_JS = "\nconst hubCards=[...document.querySelectorAll('.hub-card')],search
 FAVOURITE_HTML = '<div class="page-top"><div><h1>My favourites</h1><p class="lead">Your saved movies and personal ratings, synced to your account.</p></div><a href="/#browse" class="secondary">Browse movies</a></div>\n<p id="prefMessage" role="status" class="notice">Loading your account…</p>\n<section id="prefGuest" class="pref-section" hidden><h2>Sign in</h2><p>Favourites and ratings are private and available across your signed-in devices.</p><a href="/profiles" class="primary">Sign in / create profile</a></section>\n<section id="prefFaves" class="pref-section" hidden><h2>Favourite movies</h2><div id="prefFaveList"></div></section>\n<section id="prefRatings" class="pref-section" hidden><h2>Your other rated movies</h2><div id="prefRatingList"></div></section>'
 FAVOURITE_JS = "\nlet prefState=null,prefBusy=false;\nconst prefGet=id=>document.getElementById(id);\nasync function loadPreferences(){\n    try{const r=await fetch('/api/viewer-state',{credentials:'same-origin',cache:'no-store'});if(!r.ok)throw Error();prefState=await r.json();prefGet('prefMessage').textContent=prefState.authenticated?'Your ratings are private. Select a rating or remove a favourite at any time.':'Sign in to see your account favourites.';}\n    catch(_){prefState=null;prefGet('prefMessage').textContent='Could not load your account. Reload and try again.';}\n    renderPreferences();\n}\nasync function savePreference(data){\n    if(prefBusy||!prefState?.authenticated)return;\n    prefBusy=true;renderPreferences();prefGet('prefMessage').textContent='Saving…';\n    try{const r=await fetch('/api/viewer-state',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-Mucyo-CSRF':prefState.csrf},body:JSON.stringify(data)});const result=await r.json();if(!r.ok){if(r.status===401)prefState=null;throw Error(result.error||'Could not save.');}prefState=result;prefGet('prefMessage').textContent='Saved to your account.';}\n    catch(e){prefGet('prefMessage').textContent=e.message;}\n    finally{prefBusy=false;renderPreferences();}\n}\nfunction renderPreferences(){\n    const signed=!!prefState?.authenticated;\n    prefGet('prefGuest').hidden=signed||!prefState;prefGet('prefFaves').hidden=!signed;prefGet('prefRatings').hidden=!signed;\n    const faves=prefGet('prefFaveList'),ratings=prefGet('prefRatingList');faves.replaceChildren();ratings.replaceChildren();\n    if(!signed)return;\n    const items=prefState.movie_preferences||[];\n    function add(item,list){\n        const row=document.createElement('article');row.className='preference-row';\n        const info=document.createElement('div'),title=document.createElement('a'),meta=document.createElement('small');title.href=item.href;title.textContent=item.title;meta.textContent=item.genre+(item.rating?' · Your rating '+item.rating+'/5':' · Not rated');info.append(title,document.createElement('div'),meta);\n        const actions=document.createElement('div');actions.className='preference-actions';\n        const select=document.createElement('select');select.setAttribute('aria-label','Rate '+item.title);select.disabled=prefBusy;\n        for(const n of [0,1,2,3,4,5]){const option=document.createElement('option');option.value=String(n);option.textContent=n?n+' / 5':'No rating';select.appendChild(option);}\n        select.value=String(item.rating||0);select.onchange=()=>savePreference({action:'set_movie_rating',key:item.key,rating:Number(select.value)||null});\n        const fave=document.createElement('button');fave.type='button';fave.className='secondary';fave.textContent=item.favourite?'Remove favourite':'Add favourite';fave.disabled=prefBusy;fave.onclick=()=>savePreference({action:'set_movie_favourite',key:item.key,favourite:!item.favourite});\n        actions.append(select,fave);row.append(info,actions);list.appendChild(row);\n    }\n    for(const item of items){if(item.favourite)add(item,faves);else if(item.rating)add(item,ratings);}\n    for(const [list,text] of [[faves,'No favourites yet. Open a movie and choose Add favourite.'],[ratings,'No other ratings yet.']]){\n        if(!list.children.length){const p=document.createElement('p');p.className='empty';p.textContent=text;list.appendChild(p);}\n    }\n}\nloadPreferences();window.addEventListener('pageshow',event=>{if(event.persisted)loadPreferences();});window.addEventListener('pagehide',()=>{prefState=null;renderPreferences();});\n"
 
+
+# MUCYO_CINEMATIC_ADMIN_PERFORMANCE_V1
+def cinematic_seed_movies(db):
+    if db.execute("INSERT INTO admin_catalog_meta (key) VALUES (?) ON CONFLICT DO NOTHING RETURNING key",
+                  ("cinematic_official_films_v1",)).fetchone():
+        for title,genre,summary,year,duration,video,publisher,kind,review in CINEMATIC_NEW_FILMS:
+            db.execute("""INSERT INTO admin_catalog
+                (title,genre,summary,poster,trailer,video,date,duration,featured_rank)
+                VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING""",
+                (title,genre,summary,"https://i.ytimg.com/vi/"+video+"/hqdefault.jpg","",
+                 "https://www.youtube.com/watch?v="+video,year,duration,0))
+
+def cinematic_catalog_response(handler, page, head=False):
+    # Only public catalog HTML uses this helper. Never compress/cache private
+    # APIs, admin HTML, media files, or account pages through this route.
+    import gzip
+    data = page.encode("utf-8")
+    # Honor explicit q=0; do not treat x-gzip or a substring as gzip.
+    allowed=False
+    for value in handler.headers.get("Accept-Encoding","").split(","):
+        parts=value.strip().lower().split(";")
+        if parts[0].strip() != "gzip":
+            continue
+        quality=1.0
+        for part in parts[1:]:
+            name,sep,val=part.strip().partition("=")
+            if name=="q" and sep:
+                try: quality=float(val)
+                except ValueError: quality=0
+        allowed = 0 < quality <= 1
+        break
+    if allowed:
+        data=gzip.compress(data,compresslevel=5,mtime=0)
+    handler.send_response(200)
+    handler.send_header("Content-Type","text/html; charset=utf-8")
+    if allowed:
+        handler.send_header("Content-Encoding","gzip")
+    handler.send_header("Vary","Accept-Encoding")
+    handler.send_header("Cache-Control","private, no-cache")
+    handler.send_header("Content-Length",str(len(data)))
+    handler.end_headers()
+    if not head:
+        handler.wfile.write(data)
+
+def cinematic_admin_media(movie):
+    if video_is_available(movie):
+        return "sample" if online_video_label(movie) == "Sample clip" else "full"
+    return "trailer" if movie.get("trailer") else "none"
+
+def cinematic_admin_dashboard(movies, rows, notice, session):
+    from collections import Counter
+    groups=Counter(m["genre"].title() for m in movies)
+    media=Counter(cinematic_admin_media(m) for m in movies)
+    review=sum(needs_poster(m) for m in movies)
+    missing=sum(needs_trailer(m) for m in movies)
+    total=len(movies)
+    metrics=[(total,"Catalog titles"),(media["full"],"Full videos"),(media["trailer"],"Trailer-only titles"),
+             (len(TV_SERIES),"TV series"),(review,"Posters to review"),(missing,"Missing trailers")]
+    cards="".join(f'<div class="admin-stat"><strong>{n:,}</strong><span>{label}</span></div>' for n,label in metrics)
+    peak=max(groups.values(),default=1) or 1
+    category_chart="".join(f'<div class="admin-bar"><span>{html_escape(label)}</span><div class="admin-bar-track" aria-hidden="true"><i style="width:{100*n/peak:.1f}%"></i></div><strong>{n}</strong></div>' for label,n in sorted(groups.items()))
+    ranking=""
+    try:
+        counts=aggregate_media_counts(7)
+        opens=sum(n for (event,key),n in counts.items() if event=="movie_open")
+        starts=sum(n for (event,key),n in counts.items() if event=="episode_start")
+        ranked=sorted(((m["title"],counts.get(("movie_open",str(m["id"])),0)) for m in movies),
+                      key=lambda row:(-row[1],row[0].lower()))
+        top=[(name,n) for name,n in ranked[:5] if n]
+        ranking=f'<p class="muted">{opens:,} movie detail opens · {starts:,} episode starts in the last 7 days</p>'
+        if top:
+            ranking+="<ol class='admin-ranking'>"+"".join(f"<li><span>{html_escape(name)}</span><strong>{count}</strong></li>" for name,count in top)+"</ol>"
+        else:
+            ranking+='<p class="muted">No movie opens recorded in this period.</p>'
+    except Exception:
+        ranking='<p class="muted">Viewing metrics are temporarily unavailable.</p>'
+    genres="".join(f'<option value="{html_escape(g,quote=True)}">{html_escape(g)}</option>' for g in sorted(groups))
+    return f"""<nav class="admin-nav" aria-label="Admin navigation">
+      <a class="active" href="/admin" aria-current="page">Overview</a>
+      <a href="/admin/media">Posters &amp; trailers</a><a href="/admin/health">Media health</a><a href="/admin/analytics">Analytics</a>
+      <a href="/admin/new">Add movie</a><form method="post" action="/admin/logout" class="inline">
+      <input type="hidden" name="csrf" value="{session['csrf']}"><button type="submit" class="secondary">Sign out</button></form></nav>
+      <div class="toolbar"><div><h1>Catalog overview</h1><p class="muted">Manage movies, artwork and playback sources.</p></div><a class="btn" href="/admin/new">+ Add movie</a></div>
+      {notice}<div class="admin-stats">{cards}</div>
+      <div class="admin-overview-grid">
+        <section class="panel"><h2>Movies by category</h2>{category_chart or '<p>No movies yet.</p>'}</section>
+        <section class="panel"><h2>Viewing activity</h2>{ranking}<a href="/admin/analytics">View analytics →</a></section>
+      </div>
+      <section class="panel"><div class="toolbar"><h2>Movie catalog</h2><span class="muted" id="adminResultCount" aria-live="polite">{total} movies</span></div>
+      <div class="admin-filters">
+      <div><label for="filter">Search movies</label><input id="filter" placeholder="Search title or category"></div>
+      <div><label for="adminGenre">Category</label><select id="adminGenre"><option value="">All categories</option>{genres}</select></div>
+      <div><label for="adminMedia">Playback</label><select id="adminMedia"><option value="">All sources</option><option value="full">Full video</option><option value="trailer">Trailer only</option><option value="sample">Sample clips</option><option value="none">No video</option></select></div>
+      <div><label for="adminPoster">Artwork</label><select id="adminPoster"><option value="">All artwork</option><option value="review">Needs review</option><option value="saved">Saved poster</option></select></div>
+      <div><label for="adminSort">Sort by</label><select id="adminSort"><option value="original">Original order</option><option value="title">Title (A–Z)</option><option value="popular">Trailer launches</option></select></div>
+      </div><div class="table-wrap"><table><thead><tr><th>Title</th><th>Category</th><th>Media</th><th>Launches (7d)</th><th>Actions</th></tr></thead>
+      <tbody id="movieRows">{''.join(rows)}</tbody></table></div><p id="empty" hidden>No movies match these filters.</p></section>
+      """ + CINEMATIC_ADMIN_JS
+
+CINEMATIC_ADMIN_JS = r"""<script>
+(function(){
+const el=id=>document.getElementById(id), tbody=el("movieRows");
+const rows=Array.from(tbody.querySelectorAll("tr"));
+function refresh(){
+    const query=el("filter").value.trim().toLowerCase(), genre=el("adminGenre").value,
+        media=el("adminMedia").value, poster=el("adminPoster").value, sort=el("adminSort").value;
+    const sorted=rows.slice();
+    if(sort==="title")sorted.sort((a,b)=>a.cells[0].textContent.localeCompare(b.cells[0].textContent));
+    if(sort==="popular")sorted.sort((a,b)=>Number(b.cells[3].textContent)-Number(a.cells[3].textContent));
+    let count=0;
+    for(const row of sorted){
+        row.hidden=!(row.cells[0].textContent.toLowerCase().includes(query)||row.dataset.genre.toLowerCase().includes(query))
+            ||!!(genre&&row.dataset.genre!==genre)||!!(media&&row.dataset.media!==media)||!!(poster&&row.dataset.poster!==poster);
+        if(!row.hidden)count++;
+        tbody.appendChild(row);
+    }
+    el("adminResultCount").textContent=count+" of "+rows.length+" movies";
+    el("empty").hidden=count>0;
+}
+el("filter").addEventListener("input",refresh);
+for(const id of ["adminGenre","adminMedia","adminPoster","adminSort"])el(id).addEventListener("change",refresh);
+})();
+</script>"""
+
 class Website(BaseHTTPRequestHandler):
     def admin_send(self, title, content, status=200, cookie=None, media_page=False, health_page=False):
         page = admin_document(title, content).encode("utf-8")
@@ -7389,26 +7740,10 @@ class Website(BaseHTTPRequestHandler):
             video_status = "Sample clip" if video_label == "Sample clip" else "Full movie (YouTube)" if youtube_id else "Full video"
             distinct_trailer = bool(movie["trailer"] and movie["trailer"] != youtube_id)
             media = (video_status + " + trailer" if distinct_trailer else video_status) if has_video else ("Trailer" if movie["trailer"] else "Not added")
-            rows.append(f'<tr><td>{title}</td><td>{genre}</td><td>{media}</td><td>{movie["launches_7d"]}</td><td><a href="/admin/edit?id={movie["id"]}">Edit</a> &nbsp; <a href="/admin/delete?id={movie["id"]}">Remove</a></td></tr>')
+            rows.append(f'<tr data-genre="{html_escape(movie["genre"].title(),quote=True)}" data-media="{cinematic_admin_media(movie)}" data-poster="{"review" if needs_poster(movie) else "saved"}"><td>{title}</td><td>{genre}</td><td>{media}</td><td>{movie["launches_7d"]}</td><td><a href="/admin/edit?id={movie["id"]}">Edit</a> &nbsp; <a href="/admin/delete?id={movie["id"]}">Remove</a></td></tr>')
         message = {"saved": "Movie saved. Your public catalog has been updated.", "removed": "Movie removed."}.get(parse_qs(parsed.query).get("status", [""])[0], "")
         notice = '<p class="notice">' + message + '</p>' if message else ""
-        self.admin_send("Dashboard", f"""<div class="toolbar"><div><h1>Movie dashboard</h1>
-        <p class="muted"><span class="count">{len(movies)}</span> movies · {sum(bool(m['trailer']) for m in movies)} with trailers</p></div>
-        <div class="actions"><a href="/admin/media" class="btn">Fill missing media</a><a href="/admin/health" class="btn secondary">Media health</a><a href="/admin/analytics" class="btn secondary">Analytics</a><a href="/admin/new" class="btn secondary">+ Add movie</a>
-        <form class="inline" method="post" action="/admin/logout"><input type="hidden" name="csrf" value="{session['csrf']}"><button class="secondary" type="submit">Sign out</button></form></div></div>
-        {notice}<section class="panel"><h2>Movie catalog</h2>
-        <label for="filter">Search movies</label><input id="filter" placeholder="Find a movie by title or category">
-        <div class="table-wrap"><table><thead><tr><th>Title</th><th>Category</th><th>Media</th><th>Launches (7d)</th><th>Actions</th></tr></thead>
-        <tbody id="movieRows">{''.join(rows)}</tbody></table></div>
-        <p id="empty" hidden>No movies match your search.</p></section>
-        <script>document.getElementById("filter").addEventListener("input", function() {{
-            const value = this.value.toLowerCase(); let count = 0;
-            for (const row of document.querySelectorAll("#movieRows tr")) {{
-                row.hidden = !row.textContent.toLowerCase().includes(value);
-                if (!row.hidden) count++;
-            }}
-            document.getElementById("empty").hidden = count > 0;
-        }});</script>""")
+        self.admin_send("Dashboard", cinematic_admin_dashboard(movies,rows,notice,session))
 
     def admin_post(self):
         from urllib.parse import parse_qs
@@ -8341,12 +8676,8 @@ p{margin:0;color:#adbed3}
         if app_path in ("/manifest.webmanifest","/app-icon-192.png","/app-icon-512.png","/mucyo-sw.js"):
             mucyo_send_app_asset(self,app_path,head=True)
             return
-        if urlparse(self.path).path == "/series":
-            content = tv_series_html().encode("utf-8")
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(content)))
-            self.end_headers()
+        if urlparse(self.path).path in ("/","/series"):
+            cinematic_catalog_response(self,tv_series_html() if urlparse(self.path).path=="/series" else homepage_html(),head=True)
             return
         if urlparse(self.path).path.startswith("/avatars/"):
             self.send_avatar(head_only=True)
@@ -8375,12 +8706,7 @@ p{margin:0;color:#adbed3}
             viewer_history_page(self)
             return
         if urlparse(self.path).path == "/series":
-            content = tv_series_html().encode("utf-8")
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(content)))
-            self.end_headers()
-            self.wfile.write(content)
+            cinematic_catalog_response(self,tv_series_html())
             return
         if urlparse(self.path).path.startswith("/avatars/"):
             self.send_avatar()
@@ -8489,10 +8815,7 @@ p{margin:0;color:#adbed3}
             return
 
         
-        self.send_response(200)
-        self.send_header("Content-type", "text/html; charset=utf-8")
-        self.end_headers()
-        self.wfile.write(homepage_html().encode("utf-8"))
+        cinematic_catalog_response(self,homepage_html())
 
 if __name__ == "__main__":
     try:
