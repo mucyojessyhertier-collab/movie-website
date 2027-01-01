@@ -5047,8 +5047,12 @@ TV_SERIES = [{'id': 'boonie-bears',
                             {'label': 'Episode 9', 'title': 'Shadows and Light', 'video': 'l9FhlZ_Wofk'},
                             {'label': 'Episode 10', 'title': 'Mario Bravado', 'video': '3JnPUtcFTLY'}]},
               {'label': 'Season 2',
-               'episodes': [{'label': 'Episode 1', 'title': 'Ghoul from Beyond: Part 1', 'video': 'IRc9UUPtMJk'},
-                            {'label': 'Episode 2', 'title': 'Ghoul from Beyond: Part 2', 'video': 'pY32JmcYLXI'},
+               'episodes': [{'label': 'Episode 1',
+                             'title': 'Ghoul from Beyond: Part 1',
+                             'video': 'IRc9UUPtMJk'},
+                            {'label': 'Episode 2',
+                             'title': 'Ghoul from Beyond: Part 2',
+                             'video': 'pY32JmcYLXI'},
                             {'label': 'Episode 3',
                              'title': 'Return of the Elementals: Part 1',
                              'video': 'u67jntb0AGM'},
@@ -5058,8 +5062,12 @@ TV_SERIES = [{'id': 'boonie-bears',
                             {'label': 'Episode 5',
                              'title': 'Return of the Elementals: Part 3',
                              'video': 'WlVqyoP8e4g'},
-                            {'label': 'Episode 6', 'title': 'Slug Fu Showdown: Part 1', 'video': 'ww85Q8-pg_4'},
-                            {'label': 'Episode 7', 'title': 'Slug Fu Showdown: Part 2', 'video': '_pU2IeI6jcU'}]},
+                            {'label': 'Episode 6',
+                             'title': 'Slug Fu Showdown: Part 1',
+                             'video': 'ww85Q8-pg_4'},
+                            {'label': 'Episode 7',
+                             'title': 'Slug Fu Showdown: Part 2',
+                             'video': '_pU2IeI6jcU'}]},
               {'label': 'Season 3',
                'episodes': [{'label': 'Episode 1',
                              'title': 'The Journey to the Eastern Caverns',
@@ -5075,7 +5083,9 @@ TV_SERIES = [{'id': 'boonie-bears',
                'episodes': [{'label': 'Episode 1', 'title': 'Back on the Shane Gang', 'video': 'wlL2OovdIsE'},
                             {'label': 'Episode 2', 'title': 'The New Boss', 'video': 'vX2S5s2hGX8'},
                             {'label': 'Episode 3', 'title': 'Out of the Shadows', 'video': 'F8Voz4fePNY'},
-                            {'label': 'Episode 4', 'title': 'Ghouls and Monsters', 'video': 'Rbo9Itycg_c'}]}]},
+                            {'label': 'Episode 4',
+                             'title': 'Ghouls and Monsters',
+                             'video': 'Rbo9Itycg_c'}]}]},
  {'id': 'boonie-summer',
   'title': 'Boonie Bears: Sunsational Summer',
   'publisher': 'Boonie Bears - Official Channel',
@@ -5094,23 +5104,33 @@ TV_SERIES = [{'id': 'boonie-bears',
                              'title': 'Let There Be Water — episode collection',
                              'video': 'oqsHtlfS9BE'},
                             {'label': 'Episode 26', 'title': 'A Fool For the Pool', 'video': 'GIrurYMhRHY'},
-                            {'label': 'Episode 39', 'title': 'Watermelon Competition', 'video': 'dDccYFqWMVI'},
+                            {'label': 'Episode 39',
+                             'title': 'Watermelon Competition',
+                             'video': 'dDccYFqWMVI'},
                             {'label': 'Episodes 51–52',
                              'title': 'Mamma Briar — episode collection',
                              'video': '6IatU0Pvr70'}]}]},
  {'id': 'pororo',
   'title': 'Pororo the Little Penguin',
   'publisher': 'Pororo the Little Penguin',
-  'description': 'Small adventures, discoveries and friendship in a snowy village. Available as official episode '
-                 'collections.',
+  'description': 'Small adventures, discoveries and friendship in a snowy village. Available as official '
+                 'episode collections.',
   'seasons': [{'label': 'Season 1',
                'episodes': [{'label': 'Episodes 1–10', 'title': 'Episode collection', 'video': 'uQye3mhGsRw'},
-                            {'label': 'Episodes 11–20', 'title': 'Episode collection', 'video': 'ZnSi_DpFmbY'},
-                            {'label': 'Episodes 21–30', 'title': 'Episode collection', 'video': 'w8U_Xy0Pg0c'}]},
+                            {'label': 'Episodes 11–20',
+                             'title': 'Episode collection',
+                             'video': 'ZnSi_DpFmbY'},
+                            {'label': 'Episodes 21–30',
+                             'title': 'Episode collection',
+                             'video': 'w8U_Xy0Pg0c'}]},
               {'label': 'Season 2',
                'episodes': [{'label': 'Episodes 1–10', 'title': 'Episode collection', 'video': 'sTmg1lQ3vYM'},
-                            {'label': 'Episodes 11–20', 'title': 'Episode collection', 'video': 'uXwppAzh3GE'},
-                            {'label': 'Episodes 21–30', 'title': 'Episode collection', 'video': '3Mv7BKg7rsU'}]}]},
+                            {'label': 'Episodes 11–20',
+                             'title': 'Episode collection',
+                             'video': 'uXwppAzh3GE'},
+                            {'label': 'Episodes 21–30',
+                             'title': 'Episode collection',
+                             'video': '3Mv7BKg7rsU'}]}]},
  {'id': 'boonie-adventurers',
   'title': 'Boonie Bears: The Adventurers',
   'publisher': 'Boonie Bears - Official Channel',
@@ -5120,16 +5140,22 @@ TV_SERIES = [{'id': 'boonie-bears',
                             {'label': 'Episode 2', 'title': 'Deja Who', 'video': 'k-IJNVS7_lI'},
                             {'label': 'Episode 3', 'title': 'The Adventure Begins', 'video': 'HkD9OgWk90Y'},
                             {'label': 'Episode 4', 'title': 'Off the Beaten Path', 'video': 'Tzr2_SIDLkc'},
-                            {'label': 'Episode 5', 'title': 'A Night to Remember', 'video': 'PFoiyHslXbM'}]}]},
+                            {'label': 'Episode 5',
+                             'title': 'A Night to Remember',
+                             'video': 'PFoiyHslXbM'}]}]},
  {'id': 'boonie-autumn',
   'title': 'Boonie Bears: Autumn Awesomeness',
   'publisher': 'Boonie Bears - Official Channel',
   'description': 'The forest changes with the season, and the bears find more reasons to get into mischief.',
   'seasons': [{'label': 'Season 1',
                'episodes': [{'label': 'Episode 1', 'title': 'Nuts about Nuts', 'video': 'vxxKaS8MtjQ'},
-                            {'label': 'Episode 3', 'title': "Logger Vick's Secret Weapon", 'video': 'qafkX5spLiM'},
+                            {'label': 'Episode 3',
+                             'title': "Logger Vick's Secret Weapon",
+                             'video': 'qafkX5spLiM'},
                             {'label': 'Episode 4', 'title': 'Fall Fever', 'video': 'dNttdceU-c0'},
-                            {'label': 'Episode 5', 'title': 'The Curious Case of Carving', 'video': 'R6JxQLdWHUE'},
+                            {'label': 'Episode 5',
+                             'title': 'The Curious Case of Carving',
+                             'video': 'R6JxQLdWHUE'},
                             {'label': 'Episode 6',
                              'title': "A Logger's Best Friend (Part One)",
                              'video': '5bd2Cpnnut0'},
@@ -5146,14 +5172,18 @@ TV_SERIES = [{'id': 'boonie-bears',
                             {'label': 'Collection 2', 'title': 'Season 1 — Part 2', 'video': '1EhuHyrW2Z4'}]},
               {'label': 'Season 2',
                'episodes': [{'label': 'Collection 1', 'title': 'Season 2 — Part 1', 'video': 'svt6irwZnS0'},
-                            {'label': 'Collection 2', 'title': 'Season 2 — Part 2', 'video': 'n5gfCsuKSfU'}]}]},
+                            {'label': 'Collection 2',
+                             'title': 'Season 2 — Part 2',
+                             'video': 'n5gfCsuKSfU'}]}]},
  {'id': 'talking-tom-friends',
   'title': 'Talking Tom & Friends',
   'publisher': 'Talking Tom & Friends TV',
   'description': 'Tom and his friends experiment with inventions and try out funny new ideas.',
   'seasons': [{'label': 'Season 1',
                'episodes': [{'label': 'Episode 1', 'title': 'Untalking Tom', 'video': '8x8Fi3gfZy8'},
-                            {'label': 'Episode 2', 'title': 'Friendly Customer Service', 'video': '9oasoKrwOJg'},
+                            {'label': 'Episode 2',
+                             'title': 'Friendly Customer Service',
+                             'video': '9oasoKrwOJg'},
                             {'label': 'Episode 3', 'title': 'Future Tron', 'video': 'I_LamijQBRc'}]},
               {'label': 'Season 2',
                'episodes': [{'label': 'Episode 1', 'title': 'Forgotten Kiss', 'video': 'RCZxsbcM-VM'},
@@ -5162,13 +5192,115 @@ TV_SERIES = [{'id': 'boonie-bears',
  {'id': 'inspector-gadget',
   'title': 'Inspector Gadget',
   'publisher': 'Inspector Gadget - WildBrain',
-  'description': 'A gadget-filled detective gets help from his clever friends in this classic animated series.',
+  'description': 'A gadget-filled detective gets help from his clever friends in this classic animated '
+                 'series.',
   'seasons': [{'label': 'Season 1',
                'episodes': [{'label': 'Episode 1', 'title': 'Monster Lake', 'video': 'euWrpl2y3Mo'},
                             {'label': 'Episode 2', 'title': 'Down on the Farm', 'video': 'Q4Pp_UKD_IM'},
-                            {'label': 'Episode 3', 'title': 'Gadget at the Circus', 'video': 'GE2kooxBWR8'}]}]}]
+                            {'label': 'Episode 3',
+                             'title': 'Gadget at the Circus',
+                             'video': 'GE2kooxBWR8'}]}]},
+ {'id': 'lego-ninjago-classic',
+  'title': 'LEGO NINJAGO: Masters of Spinjitzu',
+  'publisher': 'LEGO',
+  'description': 'A team of young ninja trains together and faces new challenges in Ninjago.',
+  'seasons': [{'label': 'Season 1',
+               'episodes': [{'label': 'Episode 1', 'title': 'Rise of the Snakes', 'video': 'xuQE7VBqf9o'},
+                            {'label': 'Episode 2', 'title': 'Home', 'video': '2wvWVMAyWWQ'},
+                            {'label': 'Episode 3', 'title': 'Snakebit', 'video': '-mhUVICLY1c'},
+                            {'label': 'Episode 4', 'title': 'Never Trust a Snake', 'video': '92kpD1JEMxE'},
+                            {'label': 'Episode 5', 'title': 'Can of Worms', 'video': 'ZbVTcUPIXUQ'},
+                            {'label': 'Episode 6', 'title': 'The Snake King', 'video': 'hoSX1BQ4BJo'}]}]},
+ {'id': 'miraculous-ladybug',
+  'title': 'Miraculous: Tales of Ladybug & Cat Noir',
+  'publisher': 'Miraculous Ladybug',
+  'description': 'Two young superheroes defend Paris while balancing their everyday adventures.',
+  'seasons': [{'label': 'Season 1',
+               'episodes': [{'label': 'Episode 1', 'title': 'Stormy Weather', 'video': 'WVzBWGhIPxg'},
+                            {'label': 'Episode 2', 'title': 'The Evillustrator', 'video': 'HViW2w15WfQ'},
+                            {'label': 'Episode 3', 'title': 'Lady Wifi', 'video': 'ncLp-uZrZhM'},
+                            {'label': 'Episode 5', 'title': 'Dark Cupid', 'video': 'JGWeTxncPrc'},
+                            {'label': 'Episode 6', 'title': 'Mr. Pigeon', 'video': 'lMv7qtfyPj8'}]}]},
+ {'id': 'adventures-of-sonic',
+  'title': 'Adventures of Sonic the Hedgehog',
+  'publisher': 'Sonic The Hedgehog - WildBrain',
+  'description': 'Sonic and Tails travel through a world of fast-paced animated adventures.',
+  'seasons': [{'label': 'Season 1',
+               'episodes': [{'label': 'Episode 1',
+                             'title': 'Super Special Sonic Search and Smash Squad',
+                             'video': 'vKk85FrWVWk'},
+                            {'label': 'Episode 2', 'title': 'Subterranean Sonic', 'video': 'duddEVMb6Qg'},
+                            {'label': 'Episode 3', 'title': 'Lovesick Sonic', 'video': 'qJ1ZPjg7kDo'},
+                            {'label': 'Episode 4', 'title': 'Slowww Going', 'video': 'qph5Xp0RWHA'},
+                            {'label': 'Episode 5', 'title': 'High-Stakes Sonic', 'video': 'SUjtZ3nQoEg'}]}]},
+ {'id': 'shaun-the-sheep',
+  'title': 'Shaun the Sheep',
+  'publisher': 'Shaun the Sheep Official',
+  'description': 'Shaun and the flock turn everyday life on the farm into clever comic adventures.',
+  'seasons': [{'label': 'Season 1 — selected episodes',
+               'episodes': [{'label': 'Selection 1', 'title': 'Off the Baa', 'video': 'WeQw6utcU_g'},
+                            {'label': 'Selection 2', 'title': 'Shape Up with Shaun', 'video': 'if9ODROxkVI'},
+                            {'label': 'Selection 3', 'title': 'Still Life', 'video': '2BPIykvYrpk'},
+                            {'label': 'Selection 4', 'title': "The Farmer's Niece", 'video': 'ez1t4gk7RBI'}]},
+              {'label': 'Season 2 — selected episodes',
+               'episodes': [{'label': 'Selection 1', 'title': "Two's Company", 'video': '6D0x4QCGzi4'},
+                            {'label': 'Selection 2', 'title': 'Spring Lamb', 'video': 'EnufGimv9wg'}]}]},
+ {'id': 'masha-and-the-bear',
+  'title': 'Masha and the Bear',
+  'publisher': 'Masha and The Bear',
+  'description': 'An energetic young girl and her patient bear friend share adventures in the forest.',
+  'seasons': [{'label': 'Season 1',
+               'episodes': [{'label': 'Episode 1', 'title': 'How They Met', 'video': 'tqqhZ8Fsseg'},
+                            {'label': 'Episode 2', 'title': "Don't Wake Till Spring", 'video': 'b2kNltL8bBU'},
+                            {'label': 'Episode 3',
+                             'title': 'One, Two, Three! Light the Christmas Tree!',
+                             'video': 'kEvA23H0k9U'},
+                            {'label': 'Episode 4',
+                             'title': 'Tracks of Unknown Animals',
+                             'video': 'pFsOIGciZtU'},
+                            {'label': 'Episode 5', 'title': 'Prances with Wolves', 'video': 'NAOlICCWTDU'},
+                            {'label': 'Episode 6', 'title': 'Jam Day', 'video': '1BmcE6OFRyE'}]}]},
+ {'id': 'thomas-and-friends',
+  'title': 'Thomas & Friends',
+  'publisher': 'Thomas & Friends',
+  'description': 'Thomas and his railway friends learn about teamwork on the Island of Sodor.',
+  'seasons': [{'label': 'Season 1 — selected episodes',
+               'episodes': [{'label': 'Selection 1', 'title': 'Edward Helps Out', 'video': 'xXYzN2UbdOM'},
+                            {'label': 'Selection 2', 'title': 'Come Out, Henry!', 'video': 'o5rI-w_7m3Q'},
+                            {'label': 'Selection 3', 'title': 'A Big Day for Thomas', 'video': '9y1x3OOBIQ0'},
+                            {'label': 'Selection 4',
+                             'title': 'Thomas and the Conductor',
+                             'video': 'bzfVXyi03yc'}]}]},
+ {'id': 'oddbods',
+  'title': 'Oddbods',
+  'publisher': 'Oddbods - Official Channel',
+  'description': 'A group of colorful friends find comedy in everyday situations.',
+  'seasons': [{'label': 'Selected episodes & collections',
+               'episodes': [{'label': 'Selection 1',
+                             'title': 'Baby Bubbles Is in Trouble',
+                             'video': 'IIQBlN5bmhk'},
+                            {'label': 'Selection 2',
+                             'title': "Newt's Neighborhood Patrol",
+                             'video': '5h6SAH113rU'},
+                            {'label': 'Selection 3',
+                             'title': "Newt's Tiny but Annoying Rain Cloud",
+                             'video': 'jJI3NEKzjTA'},
+                            {'label': 'Collection 1',
+                             'title': 'Food Truck Troubles',
+                             'video': 'ExrZ-FFDl34'}]}]},
+ {'id': 'tom-and-jerry-gokko',
+  'title': 'Tom & Jerry Gokko',
+  'publisher': 'WB Kids',
+  'description': "Short cartoon adventures with Tom and Jerry in the publisher's episode collections.",
+  'seasons': [{'label': 'Episode collections',
+               'episodes': [{'label': 'Collection 1',
+                             'title': 'Full episode compilation — Part 1',
+                             'video': 'UUuxhuI4Ofw'},
+                            {'label': 'Collection 2',
+                             'title': 'Full episode compilation — Part 2',
+                             'video': 'UiqMzvqa6Y8'}]}]}]
 
-TV_SERIES_HTML = r"""<!DOCTYPE html>
+TV_SERIES_HTML = r"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -5177,107 +5309,312 @@ TV_SERIES_HTML = r"""<!DOCTYPE html>
 <title>TV Series | MUCYO MOVIES</title>
 <link rel="icon" href="/favicon.ico">
 <style>
-:root{color-scheme:dark;--bg:#0d121c;--panel:#151e2c;--border:#2b394d;--text:#f0f5fc;--muted:#a9b9cc;--blue:#86baff;--accent:#eb4b59}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-a{color:var(--blue)}button,select{font:inherit}button,a,select{-webkit-tap-highlight-color:transparent}button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:4px}button{cursor:pointer}button:disabled{cursor:default;opacity:.4}button,select{color:inherit}header{border-bottom:1px solid var(--border);background:#101824}header .inner{max-width:1420px;margin:auto;padding:17px clamp(16px,4vw,48px);display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}.logo{font-weight:900;font-size:21px;text-decoration:none;color:white;letter-spacing:.055em}.logo span{color:var(--accent)}nav{display:flex;align-items:center;gap:20px;flex-wrap:wrap}nav a{font-size:14px;text-decoration:none;color:var(--muted)}nav a[aria-current]{color:white;font-weight:700;border-bottom:2px solid var(--accent)}
-main{max-width:1420px;margin:auto;padding:32px clamp(16px,4vw,48px) 60px}h1{font-size:clamp(28px,5vw,42px);line-height:1.15;margin:0 0 9px}h2,h3,p{margin:0}h2{font-size:23px;line-height:1.25}.muted{color:var(--muted)}.section-heading{margin:29px 0 14px}.show-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}.show-card{padding:0;text-align:left;background:var(--panel);border:1px solid var(--border);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;min-width:0;transition:border-color .16s,transform .16s}.show-card:hover{border-color:var(--blue);transform:translateY(-2px)}.show-card[aria-pressed=true]{border:2px solid var(--blue);background:#1e3047}.thumb{width:100%;aspect-ratio:16/9;background:linear-gradient(135deg,#23364f,#111b2a);display:grid;place-items:center;overflow:hidden;color:var(--muted);font-size:14px;text-align:center;padding:0}.thumb img{width:100%;height:100%;object-fit:cover;display:block}.show-meta{padding:13px 14px 15px;flex:1;display:grid;gap:6px}.show-title{font-weight:750;line-height:1.3;font-size:16px}.show-count{font-size:13px;color:var(--muted)}
-.watch-panel{margin-top:28px;border:1px solid var(--border);border-radius:18px;overflow:hidden;background:var(--panel)}.watch-head{padding:24px 25px 19px;border-bottom:1px solid var(--border);display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}.watch-head p{margin-top:8px;max-width:640px}.season-control{display:grid;gap:5px;min-width:158px;font-size:13px;color:var(--muted)}select{padding:10px 14px;border:1px solid #4c607a;background:#0c1523;border-radius:8px;font-weight:600;color:var(--text)}.watch-layout{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(235px,1fr);align-items:start}.player-column{padding:20px 22px 23px;min-width:0}.screen{aspect-ratio:16/9;position:relative;display:grid;place-items:center;text-align:center;background:#060a10;border:1px solid var(--border);border-radius:12px;overflow:hidden}.screen iframe{display:block;width:100%;height:100%;position:absolute;inset:0;border:0}.player-placeholder{padding:24px;max-width:340px}.play-icon{display:block;font-size:36px;color:var(--blue);margin-bottom:10px}.now-playing{margin-top:15px}.now-playing h3{font-size:19px;margin-bottom:6px}.player-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:15px}.action{border:1px solid #3e536c;background:#20334b;color:white;font-weight:650;text-decoration:none;border-radius:8px;padding:9px 14px;font-size:14px;min-height:42px;display:inline-flex;align-items:center;justify-content:center}.action:hover:not(:disabled){background:#2c4563}.action.primary{border-color:#d74351;background:#cb3545}.action.primary:hover:not(:disabled){background:#e64454}.episode-column{border-left:1px solid var(--border);padding:20px 18px;min-width:0}.episode-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}.episode-heading h3{font-size:17px}.episode-heading span{font-size:12px;color:var(--muted)}.episodes{display:grid;gap:9px;max-height:520px;overflow:auto}.episode-button{display:flex;gap:10px;align-items:center;text-align:left;width:100%;min-width:0;padding:10px;border:1px solid var(--border);border-radius:10px;background:#101a28}.episode-button:hover{border-color:#7a9bc3}.episode-button[aria-pressed=true]{background:#253d59;border-color:var(--blue)}.episode-button .thumb{width:104px;flex:0 0 104px;border-radius:6px;font-size:11px}.episode-text{min-width:0;display:grid;gap:3px}.episode-text span:first-child{font-size:12px;color:var(--blue);font-weight:700}.episode-text span:last-child{font-size:14px;line-height:1.3;font-weight:650;overflow-wrap:anywhere}.source-note{font-size:13px;color:var(--muted);margin-top:15px}.source-note a{color:var(--blue)}[hidden]{display:none!important}
-@media(max-width:950px){.show-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.watch-layout{grid-template-columns:1fr}.episode-column{border-left:0;border-top:1px solid var(--border)}.episodes{max-height:none;grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:580px){header .inner{padding:12px 16px;gap:10px}nav{gap:14px}main{padding-top:24px}.show-grid{gap:10px}.show-meta{padding:11px}.show-title{font-size:14px}.watch-head,.player-column,.episode-column{padding:15px}.season-control{width:100%}.episodes{grid-template-columns:1fr}.player-actions .action{flex:1 1 auto}.player-placeholder{padding:12px;font-size:13px}.play-icon{font-size:24px;margin:0}.watch-panel{border-radius:12px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}.show-card:hover{transform:none}}
+:root{color-scheme:dark;--bg:#0b111b;--panel:#121d2b;--edge:#28374a;--muted:#a5b5c8;--ink:#f3f6fc;--red:#e54254;--blue:#97c8fc}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:100px}body{margin:0;background:radial-gradient(ellipse at top left,#172337 0%,#0b111b 50%);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select{font:inherit}button,select{color:inherit;cursor:pointer}button:disabled{cursor:default;opacity:.42}a{color:var(--blue)}button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:4px}[hidden]{display:none!important}h1,h2,h3,p{margin:0}h1{font-size:clamp(30px,5vw,58px);line-height:1.06;letter-spacing:-.035em}h2{font-size:clamp(22px,2.7vw,29px);line-height:1.2;letter-spacing:-.02em}h3{line-height:1.3}.muted{color:var(--muted)}.small{font-size:13px}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.site-header{position:sticky;top:0;z-index:20;background:#0b121dee;border-bottom:1px solid #263244;backdrop-filter:blur(14px)}.header-inner{max-width:1500px;margin:auto;min-height:68px;padding:12px clamp(16px,4vw,48px);display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.logo{font-size:20px;font-weight:900;color:white;text-decoration:none;letter-spacing:.065em;white-space:nowrap}.logo span{color:var(--red)}nav{display:flex;gap:20px;align-items:center;flex-wrap:wrap}nav a{color:var(--muted);font-size:14px;font-weight:600;text-decoration:none;padding:6px 0}nav a:hover,nav a[aria-current]{color:white}nav a[aria-current]{border-bottom:2px solid var(--red)}
+main{max-width:1500px;margin:auto;padding:25px clamp(16px,4vw,48px) 65px}.hero{min-height:340px;position:relative;isolation:isolate;overflow:hidden;border:1px solid #34455d;border-radius:20px;display:flex;align-items:flex-end;background:linear-gradient(120deg,#142236,#0d1727)}.hero-art{position:absolute;inset:0 0 0 29%;z-index:-2;overflow:hidden}.hero-art img{width:100%;height:100%;object-fit:cover;object-position:center}.hero-art:empty{background:linear-gradient(125deg,#314b72,#101b2c)}.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#101b2cfb 5%,#101b2ce5 28%,#101b2c50 70%,#111e3025),linear-gradient(0deg,#0c1521cf,transparent 70%);z-index:-1}.hero-content{padding:clamp(22px,4.8vw,62px);max-width:660px}.hero-kicker{font-size:13px;letter-spacing:.07em;font-weight:800;color:#d1e2f9;margin-bottom:10px}.hero-content p{color:#d1dcea;max-width:480px;margin:14px 0 22px;font-size:clamp(14px,1.4vw,17px)}.action{display:inline-flex;justify-content:center;align-items:center;gap:7px;padding:10px 15px;background:#203044;border:1px solid #415773;border-radius:9px;color:white;font-size:14px;font-weight:700;text-decoration:none;min-height:44px}.action:hover:not(:disabled){background:#2e4665}.action.primary{background:#d3384c;border-color:#f27684}.action.primary:hover:not(:disabled){background:#ec495d}.hero .action{padding:13px 20px;font-size:16px}
+.section{margin-top:30px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:15px}.section-head .muted{font-size:14px}.search-box{display:flex;align-items:center;gap:10px;flex:0 1 380px;background:#142132;border:1px solid #3b506b;border-radius:11px;padding:0 13px;min-height:46px}.search-icon{font-size:20px;color:var(--muted);line-height:1}.search-box:focus-within{border-color:var(--blue)}.search-box input{background:none;color:white;width:100%;min-width:0;border:0;padding:11px 0;outline:none}.search-box input:focus-visible{outline:none}.search-box input::placeholder{color:#a2b2c5}.catalog-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}.show-card,.resume-card{display:flex;flex-direction:column;min-width:0;padding:0;background:var(--panel);border:1px solid var(--edge);border-radius:13px;text-align:left;overflow:hidden;transition:transform .18s,border-color .18s,background .18s}.show-card:hover,.resume-card:hover{transform:translateY(-3px);border-color:var(--blue);background:#1a2a40}.show-card[aria-pressed=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}.thumb{display:grid;place-items:center;position:relative;aspect-ratio:16/9;background:linear-gradient(135deg,#24364f,#111c2c);width:100%;overflow:hidden;color:var(--muted);font-size:12px;text-align:center}.thumb img{width:100%;height:100%;object-fit:cover;display:block}.show-meta{display:grid;gap:5px;padding:13px 14px 15px;flex:1}.show-title{font-weight:750;font-size:16px;line-height:1.25;overflow-wrap:anywhere}.show-detail{font-size:13px;color:var(--muted)}.resume-grid{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(235px,25%);gap:13px;overflow-x:auto;overscroll-behavior-x:contain;padding:3px 2px 9px;scroll-snap-type:x proximity}.resume-card{scroll-snap-align:start}.resume-card .thumb:after{content:"▶";position:absolute;display:grid;place-items:center;width:39px;height:39px;background:#0a101bd9;border-radius:50%;color:white;font-size:17px}.resume-meta{display:grid;gap:4px;padding:11px 13px 14px}.resume-title{font-size:15px;font-weight:730;overflow-wrap:anywhere}.resume-sub{font-size:12px;color:var(--muted);line-height:1.3}.progress{height:4px;width:100%;background:#344154}.progress>span{height:100%;display:block;background:var(--red)}.empty{padding:18px;background:#111c29;border-radius:11px;border:1px solid var(--edge);color:var(--muted);font-size:14px}
+.watch-panel{margin-top:35px;background:var(--panel);border:1px solid #34465e;border-radius:17px;overflow:hidden;scroll-margin-top:18px}.watch-head{padding:24px 25px 20px;border-bottom:1px solid var(--edge);display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap}.watch-head p{max-width:650px;margin-top:8px;color:var(--muted)}.season-control{display:grid;gap:6px;color:var(--muted);font-size:13px;min-width:170px;max-width:100%}.season-control select{padding:10px 12px;background:#101b2b;border:1px solid #425871;border-radius:8px;color:var(--ink);font-weight:600;max-width:100%}.watch-layout{display:grid;grid-template-columns:minmax(0,1.95fr) minmax(280px,1fr)}.player-col{padding:21px 23px 24px;min-width:0}.screen{position:relative;aspect-ratio:16/9;display:grid;place-items:center;background:#05090f;border:1px solid var(--edge);border-radius:11px;overflow:hidden}.screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}.screen-cover{position:absolute;inset:0;background:#0b1420;display:grid;place-items:center}.screen-cover .thumb{position:absolute;inset:0;width:100%;height:100%}.screen-cover .thumb img{object-fit:cover;opacity:.37}.screen-cover .play-start{position:relative;box-shadow:0 4px 24px #0009;max-width:90%;white-space:normal}.now-playing{margin-top:18px}.now-playing h3{font-size:21px;overflow-wrap:anywhere}.now-playing .muted{margin-top:5px}.player-actions{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-top:17px}.source-note{font-size:13px;color:var(--muted);margin-top:17px;line-height:1.6}.source-note p+p{margin-top:5px}.episode-col{border-left:1px solid var(--edge);padding:19px 17px;min-width:0}.episode-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px}.episode-heading h3{font-size:18px}.episode-list{display:grid;gap:9px;max-height:540px;overflow-y:auto;padding:2px}.episode-button{width:100%;min-width:0;display:flex;gap:10px;align-items:center;text-align:left;background:#101a28;border:1px solid var(--edge);padding:9px;border-radius:10px}.episode-button:hover{border-color:var(--blue)}.episode-button[aria-pressed=true]{border-color:var(--blue);background:#213851}.episode-button .thumb{width:105px;flex:0 0 105px;border-radius:6px}.episode-text{min-width:0;display:grid;gap:3px}.episode-label{font-size:12px;font-weight:700;color:var(--blue)}.episode-title{font-size:14px;font-weight:650;line-height:1.3;overflow-wrap:anywhere}.episode-progress{font-size:11px;color:var(--muted)}.error{color:#ffd6a0}.episode-col .small{color:var(--muted)}
+@media(max-width:1050px){.catalog-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.watch-layout{grid-template-columns:1fr}.episode-col{border-left:0;border-top:1px solid var(--edge)}.episode-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:460px}.resume-grid{grid-auto-columns:minmax(220px,35%)}}@media(max-width:670px){html{scroll-padding-top:118px}.header-inner{padding:11px 14px;gap:8px}.logo{font-size:18px}nav{gap:14px}nav a{font-size:13px}main{padding:16px 13px 40px}.hero{min-height:310px;border-radius:13px}.hero-art{inset:0}.hero:after{background:linear-gradient(0deg,#0c1624fc,#0c1624c0 42%,#0c16242a)}.hero-content{padding:22px 18px}.hero-kicker{font-size:12px}.catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.show-meta{padding:10px 11px 12px}.show-title{font-size:14px}.show-detail{font-size:12px}.resume-grid{grid-auto-columns:minmax(210px,77%)}.section-head .search-box{flex:1 1 100%}.watch-panel{border-radius:12px}.watch-head,.player-col,.episode-col{padding:15px}.season-control{width:100%}.episode-list{grid-template-columns:1fr;max-height:380px}.player-actions .action{flex:1 1 auto}.screen-cover .play-start{font-size:13px}.now-playing h3{font-size:18px}.hero .action{font-size:14px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.show-card,.resume-card{transition:none}.show-card:hover,.resume-card:hover{transform:none}}
 </style>
 </head>
 <body>
-<header><div class="inner"><a href="/" class="logo">MUCYO <span>MOVIES</span></a><nav aria-label="Main navigation"><a href="/">Home</a><a href="/#fullMovies">Movies</a><a href="/series" aria-current="page">TV Series</a><a href="/profiles">Profile</a></nav></div></header>
+<header class="site-header"><div class="header-inner">
+<a href="/" class="logo">MUCYO <span>MOVIES</span></a>
+<nav aria-label="Main navigation"><a href="/">Home</a><a href="/#fullMovies">Movies</a><a href="/series" aria-current="page">TV Series</a><a href="/profiles">Profile</a></nav>
+</div></header>
 <main>
-<h1>TV Series</h1><p class="muted">Choose a series, season and episode. Available selections may not include every episode.</p>
-<h2 class="section-heading">Browse series</h2><div class="show-grid" id="seriesGrid"></div>
-<section class="watch-panel" aria-labelledby="showTitle" id="watchPanel">
-<div class="watch-head"><div><h2 id="showTitle"></h2><p id="showDescription" class="muted"></p></div><label class="season-control" for="seasonSelect">Season<select id="seasonSelect"></select></label></div>
-<div class="watch-layout"><div class="player-column"><div class="screen" id="screen"><div class="player-placeholder" id="playerPlaceholder"><span class="play-icon" aria-hidden="true">▶</span><p>Choose an episode to start watching.</p></div></div><div class="now-playing" aria-live="polite"><h3 id="nowTitle">No episode selected</h3><p id="nowMeta" class="muted"></p></div><div class="player-actions"><button type="button" id="previous" class="action" disabled>Previous episode</button><button type="button" id="next" class="action primary" disabled>Next episode</button><a id="officialLink" class="action" hidden target="_blank" rel="noopener noreferrer">Open official video ↗</a></div><p class="source-note">Official YouTube episodes may contain ads and can be unavailable in some regions. If an episode cannot play here, try its official video page. <span id="credit"></span></p></div>
-<aside class="episode-column" aria-labelledby="episodeHeading"><div class="episode-heading"><h3 id="episodeHeading">Episodes</h3><span id="episodeCount"></span></div><div class="episodes" id="episodeList"></div></aside></div>
+<section class="hero" aria-labelledby="heroTitle">
+  <div class="hero-art" id="heroArt" aria-hidden="true"></div>
+  <div class="hero-content"><div class="hero-kicker">Featured series</div><h1 id="heroTitle">TV Series</h1><p id="heroDescription"></p><button class="action primary" id="heroPlay" type="button">▶ Browse episodes</button></div>
 </section>
-<noscript><p>Enable JavaScript to select a series and watch official episodes.</p></noscript>
+<section class="section" aria-labelledby="resumeHeading">
+  <div class="section-head"><h2 id="resumeHeading">Continue Watching</h2><span class="muted small">Saved in this browser</span></div>
+  <div class="resume-grid" id="resumeGrid" hidden></div>
+  <p class="empty" id="resumeEmpty">Episodes you start watching will appear here when playback progress is available.</p>
+</section>
+<section class="section" aria-labelledby="catalogHeading">
+  <div class="section-head"><div><h2 id="catalogHeading">TV Series</h2><p id="catalogCount" class="muted small" aria-live="polite"></p></div><label class="search-box"><span class="search-icon" aria-hidden="true">⌕</span><span class="sr-only">Search series and episodes</span><input type="search" id="seriesSearch" placeholder="Search series or episodes…" autocomplete="off"></label></div>
+  <div class="catalog-grid" id="seriesGrid"></div>
+  <p class="empty" id="noMatches" hidden>No matching series. Try a different title.</p>
+</section>
+<section class="watch-panel" aria-labelledby="showTitle" id="watchPanel">
+  <div class="watch-head"><div><h2 id="showTitle" tabindex="-1"></h2><p id="showDescription"></p></div><label class="season-control" for="seasonSelect">Season or collection<select id="seasonSelect"></select></label></div>
+  <div class="watch-layout">
+    <div class="player-col">
+      <div class="screen" id="screen"></div>
+      <div class="now-playing" aria-live="polite"><h3 id="nowTitle">Choose an episode</h3><p id="nowMeta" class="muted small"></p></div>
+      <div class="player-actions"><button type="button" id="previous" class="action" disabled>Previous</button><button type="button" id="next" class="action primary" disabled>Next episode</button><button type="button" id="restart" class="action" disabled>Start over</button><a class="action" id="officialLink" hidden target="_blank" rel="noopener noreferrer">Open official video ↗</a></div>
+      <div class="source-note"><p id="progressStatus" role="status"></p><p id="credit"></p><p>Official videos may contain ads or be unavailable in some regions. Not all seasons are complete. Selection and collection numbers are not broadcast episode numbers.</p></div>
+    </div>
+    <aside class="episode-col" aria-labelledby="episodeHeading"><div class="episode-heading"><h3 id="episodeHeading">Episodes</h3><span id="episodeCount" class="small"></span></div><div class="episode-list" id="episodeList"></div></aside>
+  </div>
+</section>
+<noscript><p>Enable JavaScript to choose a series and watch its official episodes.</p></noscript>
 </main>
 <script type="application/json" id="seriesData">__MUCYO_TV_SERIES_JSON__</script>
 <script>
 'use strict';
+// MUCYO_TV_CINEMA_V2 — browser-local progress via official IFrame API.
 const shows = JSON.parse(document.getElementById('seriesData').textContent);
 const get = id => document.getElementById(id);
-const grid = get('seriesGrid'), seasonSelect = get('seasonSelect');
-let showIndex = 0, seasonIndex = 0, episodeIndex = -1;
-const selectedShow = () => shows[showIndex];
-const selectedSeason = () => selectedShow().seasons[seasonIndex];
-function safeVideoId(id) { return typeof id === 'string' && /^[A-Za-z0-9_-]{11}$/.test(id); }
-function node(tag, cls, content) { const el = document.createElement(tag); if (cls) el.className = cls; if (content !== undefined) el.textContent = content; return el; }
-function thumb(id) {
-    const wrap = node('span','thumb');
-    if (!safeVideoId(id)) { wrap.textContent = 'Episode'; return wrap; }
-    const image = document.createElement('img');
-    image.alt = ''; image.loading = 'lazy'; image.decoding = 'async';
-    image.referrerPolicy = 'strict-origin-when-cross-origin';
-    image.addEventListener('error', () => { wrap.replaceChildren(document.createTextNode('Preview unavailable')); }, {once:true});
-    image.src = 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg';
-    wrap.appendChild(image); return wrap;
+const grid = get('seriesGrid'), search = get('seriesSearch'), seasonSelect = get('seasonSelect');
+const STORE_KEY = 'mucyo_tv_progress_v2';
+const indexByVideo = new Map();
+let showIndex=0, seasonIndex=0, episodeIndex=-1, active=null, apiPromise=null;
+let storageOK=true, progress={}, serial=0;
+const selectedShow=()=>shows[showIndex];
+const selectedSeason=()=>selectedShow().seasons[seasonIndex];
+function validId(id){return typeof id==='string' && /^[A-Za-z0-9_-]{11}$/.test(id);}
+function el(tag, cls, content){const node=document.createElement(tag);if(cls)node.className=cls;if(content!==undefined)node.textContent=content;return node;}
+shows.forEach((show,i)=>show.seasons.forEach((season,j)=>season.episodes.forEach((ep,k)=>{
+    if(validId(ep.video))indexByVideo.set(ep.video,{i,j,k,show,season,ep});
+})));
+function thumb(video){
+    const wrap=el('span','thumb');
+    if(!validId(video)){wrap.textContent='Preview unavailable';return wrap;}
+    const image=el('img');image.alt='';image.loading='lazy';image.decoding='async';
+    image.referrerPolicy='strict-origin-when-cross-origin';
+    image.addEventListener('error',()=>wrap.replaceChildren(document.createTextNode('Preview unavailable')),{once:true});
+    image.src='https://i.ytimg.com/vi/'+video+'/hqdefault.jpg';wrap.appendChild(image);return wrap;
 }
-function renderShows() {
-    grid.replaceChildren();
-    shows.forEach((show, i) => {
-        const card = node('button','show-card'); card.type = 'button'; card.setAttribute('aria-pressed', String(i === showIndex));
+function cleanProgress(raw){
+    const out={}; if(!raw || typeof raw!=='object' || Array.isArray(raw))return out;
+    for(const [video,r] of Object.entries(raw)){
+        if(!indexByVideo.has(video)||!r||typeof r!=='object')continue;
+        const {time,duration,updated}=r;
+        if(typeof time!=='number'||!Number.isFinite(time)||time<5||time>86400||
+           typeof duration!=='number'||!Number.isFinite(duration)||duration<=time||duration>86400||
+           typeof updated!=='number'||!Number.isFinite(updated)||updated<0)continue;
+        out[video]={time:Math.floor(time),duration,updated};
+    }
+    return Object.fromEntries(Object.entries(out).sort((a,b)=>b[1].updated-a[1].updated).slice(0,80));
+}
+function loadProgress(){
+    try{progress=cleanProgress(JSON.parse(localStorage.getItem(STORE_KEY)||'{}'));}
+    catch(_){progress={};storageOK=false;}
+}
+function persist(){
+    progress=cleanProgress(progress);
+    try{localStorage.setItem(STORE_KEY,JSON.stringify(progress));storageOK=true;}
+    catch(_){storageOK=false;}
+}
+function timeText(t){
+    const seconds=Math.max(0,Math.floor(t));const hours=Math.floor(seconds/3600);
+    const min=Math.floor(seconds/60)%60, sec=String(seconds%60).padStart(2,'0');
+    return hours?hours+':'+String(min).padStart(2,'0')+':'+sec:min+':'+sec;
+}
+function status(message, isError=false){const n=get('progressStatus');n.textContent=message;n.classList.toggle('error',isError);}
+function renderResume(){
+    const rail=get('resumeGrid'),empty=get('resumeEmpty');
+    // Do not remove a focused keyboard control during a background progress save.
+    if(rail.contains(document.activeElement))return;
+    rail.replaceChildren();
+    const recent=Object.entries(progress).sort((a,b)=>b[1].updated-a[1].updated).slice(0,12);
+    rail.hidden=recent.length===0;empty.hidden=recent.length>0;
+    if(!recent.length){empty.textContent=storageOK?'Episodes you start watching will appear here when playback progress is available.':'Browser storage is unavailable. Episodes can still play, but progress may not be saved.';return;}
+    recent.forEach(([video,record])=>{
+        const ref=indexByVideo.get(video);if(!ref)return;
+        const button=el('button','resume-card');button.type='button';
+        button.setAttribute('aria-label','Resume '+ref.show.title+', '+ref.ep.title+' from '+timeText(record.time));
+        button.appendChild(thumb(video));
+        const bar=el('span','progress'),fill=el('span');fill.style.width=Math.min(100,100*record.time/record.duration)+'%';bar.appendChild(fill);bar.setAttribute('aria-hidden','true');button.appendChild(bar);
+        const meta=el('span','resume-meta');
+        meta.append(el('span','resume-title',ref.show.title),el('span','resume-sub',ref.season.label+' · '+ref.ep.label+' · '+ref.ep.title),el('span','resume-sub','Resume at '+timeText(record.time)));
+        button.appendChild(meta);
+        button.onclick=()=>{choose(ref.i,ref.j,true);playEpisode(ref.k);};
+        rail.appendChild(button);
+    });
+}
+function setHero(){
+    const featured=shows.findIndex(s=>s.id==='lego-ninjago-classic');
+    const i=featured>=0?featured:0,show=shows[i],video=show.seasons[0].episodes[0].video;
+    get('heroTitle').textContent=show.title;get('heroDescription').textContent=show.description;
+    const image=el('img');image.alt='';image.decoding='async';image.referrerPolicy='strict-origin-when-cross-origin';
+    image.addEventListener('error',()=>get('heroArt').replaceChildren(),{once:true});
+    if(validId(video))image.src='https://i.ytimg.com/vi/'+video+'/hqdefault.jpg';
+    get('heroArt').replaceChildren(image);
+    get('heroPlay').onclick=()=>choose(i,0,true);
+}
+function renderShows(){
+    const q=search.value.trim().toLowerCase();grid.replaceChildren();let count=0;
+    shows.forEach((show,i)=>{
+        const hay=[show.title,show.description, ...show.seasons.flatMap(s=>[s.label,...s.episodes.map(e=>e.title)])].join(' ').toLowerCase();
+        if(q&&!hay.includes(q))return;
+        count++;
+        const card=el('button','show-card');card.type='button';card.dataset.show=String(i);card.setAttribute('aria-pressed',String(i===showIndex));
         card.appendChild(thumb(show.seasons[0].episodes[0].video));
-        const meta = node('span','show-meta');
-        meta.append(node('span','show-title',show.title),node('span','show-count',show.seasons.length + (show.seasons.length === 1 ? ' season available' : ' seasons available')));
-        card.appendChild(meta); card.onclick = () => { if (i !== showIndex) selectShow(i); get('watchPanel').scrollIntoView({block:'start',behavior:'auto'}); }; grid.appendChild(card);
+        const meta=el('span','show-meta');const total=show.seasons.reduce((a,s)=>a+s.episodes.length,0);
+        meta.append(el('span','show-title',show.title),el('span','show-detail',show.seasons.length+' '+(show.seasons.length===1?'season/collection':'seasons/collections')+' · '+total+' videos'));
+        card.appendChild(meta);card.onclick=()=>choose(i,0,true);grid.appendChild(card);
+    });
+    get('noMatches').hidden=count!==0;get('catalogCount').textContent=q?count+' of '+shows.length+' series':shows.length+' series · '+indexByVideo.size+' video selections';
+}
+function syncCards(){[...grid.children].forEach(card=>card.setAttribute('aria-pressed',String(Number(card.dataset.show)===showIndex)));}
+function scrollToPlayer(){
+    const reduce=window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+    get('watchPanel').scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'});
+    get('showTitle').focus({preventScroll:true});
+}
+function updateButtons(){
+    const len=selectedSeason().episodes.length;
+    get('previous').disabled=episodeIndex<=0;get('next').disabled=episodeIndex<0||episodeIndex>=len-1;
+    get('restart').disabled=episodeIndex<0;
+}
+function renderEpisodes(){
+    const list=get('episodeList'),episodes=selectedSeason().episodes;list.replaceChildren();
+    get('episodeCount').textContent=episodes.length+' video'+(episodes.length===1?'':'s');
+    episodes.forEach((ep,i)=>{
+        const button=el('button','episode-button');button.type='button';button.dataset.video=ep.video;button.setAttribute('aria-pressed',String(i===episodeIndex));
+        const info=el('span','episode-text');info.append(el('span','episode-label',ep.label),el('span','episode-title',ep.title));
+        if(progress[ep.video])info.appendChild(el('span','episode-progress','Resume at '+timeText(progress[ep.video].time)));
+        button.append(thumb(ep.video),info);button.onclick=()=>playEpisode(i);list.appendChild(button);
     });
 }
-function stopEpisode() {
-    const current = get('screen').querySelector('iframe'); if (current) current.remove();
-    get('playerPlaceholder').hidden = false;
-    episodeIndex = -1; get('officialLink').hidden = true; get('officialLink').removeAttribute('href');
-    get('nowTitle').textContent = 'No episode selected'; get('nowMeta').textContent = selectedSeason().label;
-    updateButtons();
-}
-function renderEpisodes() {
-    const episodes = selectedSeason().episodes; const list = get('episodeList'); list.replaceChildren();
-    get('episodeCount').textContent = episodes.length + (episodes.length === 1 ? ' video' : ' videos');
-    episodes.forEach((ep,i) => {
-        const button = node('button','episode-button'); button.type = 'button'; button.setAttribute('aria-pressed',String(i === episodeIndex));
-        const info = node('span','episode-text'); info.append(node('span','',ep.label),node('span','',ep.title));
-        button.append(thumb(ep.video),info); button.onclick = () => playEpisode(i); list.appendChild(button);
+function syncEpisodeButtons(){
+    [...get('episodeList').children].forEach((button,i)=>{
+        button.setAttribute('aria-pressed',String(i===episodeIndex));
+        const detail=button.querySelector('.episode-text');if(!detail)return;
+        const old=detail.querySelector('.episode-progress');if(old)old.remove();
+        const record=progress[button.dataset.video];
+        if(record)detail.appendChild(el('span','episode-progress','Resume at '+timeText(record.time)));
     });
 }
-function updateButtons() {
-    get('previous').disabled = episodeIndex <= 0;
-    get('next').disabled = episodeIndex < 0 || episodeIndex >= selectedSeason().episodes.length - 1;
+function renderCover(){
+    const screen=get('screen'),ep=selectedSeason().episodes[0];
+    const cover=el('div','screen-cover');cover.appendChild(thumb(ep.video));
+    const button=el('button','action primary play-start',progress[ep.video]?'▶ Resume first selection':'▶ Play first selection');
+    button.type='button';button.onclick=()=>playEpisode(0);cover.appendChild(button);
+    screen.replaceChildren(cover);
 }
-function selectShow(i) {
-    showIndex = i; seasonIndex = 0;
-    const show = selectedShow();
-    get('showTitle').textContent = show.title; get('showDescription').textContent = show.description;
-    get('credit').textContent = 'Source: ' + show.publisher + '.';
-    seasonSelect.replaceChildren(); show.seasons.forEach((season,j) => { const option = node('option','',season.label); option.value = String(j); seasonSelect.appendChild(option); });
-    seasonSelect.value = '0';
-    stopEpisode(); renderEpisodes();
-    [...grid.children].forEach((card,j) => card.setAttribute('aria-pressed',String(j === i)));
+function record(session, ended=false, refresh=false){
+    if(!session||session!==active||!session.ready||session.failed)return;
+    if(ended){session.ended=true;delete progress[session.video];persist();renderResume();syncEpisodeButtons();return;}
+    if(session.ended||!session.played)return;
+    try{
+        const time=Number(session.player.getCurrentTime()), duration=Number(session.player.getDuration());
+        if(!Number.isFinite(time)||!Number.isFinite(duration)||time<5||duration<=time||duration>86400)return;
+        const previous=progress[session.video];
+        if(!previous||Math.abs(previous.time-time)>=2||refresh){
+            progress[session.video]={time:Math.floor(time),duration,updated:Date.now()};
+            persist();
+            // Paint first progress promptly and update the rail at a modest interval.
+            if(refresh||!previous||Math.floor(previous.time/15)!==Math.floor(time/15)){
+                renderResume();syncEpisodeButtons();
+            }
+            if(!storageOK)status('Browser storage is unavailable. Progress may not be saved.',true);
+            else if(refresh||!previous)status('Progress saved on this browser.');
+        }
+    }catch(_){/* Player may be closing or the source may not expose timing. */}
 }
-function playEpisode(i) {
-    const ep = selectedSeason().episodes[i]; if (!ep || !safeVideoId(ep.video)) return;
-    const current = get('screen').querySelector('iframe'); if (current) current.remove();
-    episodeIndex = i; get('playerPlaceholder').hidden = true;
-    const frame = document.createElement('iframe');
-    frame.title = selectedShow().title + ' — ' + ep.label + ': ' + ep.title;
-    frame.src = 'https://www.youtube-nocookie.com/embed/' + ep.video + '?autoplay=1&playsinline=1&rel=0';
-    frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
-    frame.allowFullscreen = true; frame.referrerPolicy = 'strict-origin-when-cross-origin';
-    get('screen').appendChild(frame);
-    get('nowTitle').textContent = ep.title; get('nowMeta').textContent = selectedSeason().label + ' · ' + ep.label;
-    const link = get('officialLink'); link.href = 'https://www.youtube.com/watch?v=' + ep.video; link.hidden = false;
-    [...get('episodeList').children].forEach((button,j) => button.setAttribute('aria-pressed',String(j === i)));
-    updateButtons();
-    if (window.matchMedia('(max-width:950px)').matches) get('screen').scrollIntoView({block:'start',behavior:'auto'});
+function closeActive(){
+    if(!active)return;
+    const session=active;record(session,false,true);
+    active=null;
+    if(session.player){try{session.player.destroy();}catch(_){}}
+    // The player can exist before the API is ready, so always remove the screen content.
+    get('screen').replaceChildren();
 }
-seasonSelect.addEventListener('change', () => { const i = Number(seasonSelect.value); if (!Number.isInteger(i) || !selectedShow().seasons[i]) return; seasonIndex = i; stopEpisode(); renderEpisodes(); });
-get('previous').onclick = () => { if (episodeIndex > 0) playEpisode(episodeIndex - 1); };
-get('next').onclick = () => { if (episodeIndex >= 0) playEpisode(episodeIndex + 1); };
-renderShows(); selectShow(0);
+function resetSelection(){
+    episodeIndex=-1;get('nowTitle').textContent='Choose an episode';get('nowMeta').textContent=selectedSeason().label;
+    const link=get('officialLink');link.hidden=true;link.removeAttribute('href');
+    status(storageOK?'Progress is saved when the official player reports playback.':'Browser storage is unavailable. Progress may not be saved.',!storageOK);
+    renderCover();renderEpisodes();updateButtons();
+}
+function choose(i,j=0,scroll=false){
+    if(!shows[i]||!shows[i].seasons[j])return;
+    // Clicking the selected series takes viewers to the existing player without interrupting playback.
+    if(i===showIndex&&j===seasonIndex&&active){if(scroll)scrollToPlayer();return;}
+    closeActive();showIndex=i;seasonIndex=j;
+    const show=selectedShow();
+    get('showTitle').textContent=show.title;get('showDescription').textContent=show.description;
+    get('credit').textContent='Source: '+show.publisher;
+    seasonSelect.replaceChildren();
+    show.seasons.forEach((s,k)=>{const option=el('option','',s.label);option.value=String(k);seasonSelect.appendChild(option);});
+    seasonSelect.value=String(j);syncCards();resetSelection();if(scroll)scrollToPlayer();
+}
+function loadAPI(){
+    if(window.YT&&typeof window.YT.Player==='function')return Promise.resolve(window.YT);
+    if(apiPromise)return apiPromise;
+    apiPromise=new Promise((resolve,reject)=>{
+        const script=el('script');script.src='https://www.youtube.com/iframe_api';script.async=true;
+        let finished=false,timer=null;
+        const previous=window.onYouTubeIframeAPIReady;
+        const done=(err)=>{
+            if(finished)return;finished=true;if(timer!==null)clearTimeout(timer);
+            if(err){script.remove();reject(err);}else resolve(window.YT);
+        };
+        window.onYouTubeIframeAPIReady=()=>{
+            if(typeof previous==='function'){try{previous();}catch(_){}}
+            if(window.YT&&typeof window.YT.Player==='function')done(null);
+        };
+        script.onerror=()=>done(new Error('Player timing API unavailable'));
+        timer=setTimeout(()=>done(new Error('Player timing API timed out')),12000);
+        document.head.appendChild(script);
+    }).catch(err=>{apiPromise=null;throw err;});
+    return apiPromise;
+}
+function attachTiming(session){
+    loadAPI().then(YT=>{
+        if(active!==session||!session.iframe.isConnected)return;
+        try{
+            session.player=new YT.Player(session.iframe,{events:{
+                onReady:e=>{
+                    if(active!==session)return;
+                    session.player=e.target;session.ready=true;
+                    // Autoplay may start while the API is still loading.
+                    try{if(e.target.getPlayerState()===1)session.played=true;}catch(_){}
+                    // The start parameter provides fallback resume even without the API.
+                    status(storageOK?'Progress saving is ready.':'Browser storage is unavailable. Progress may not be saved.',!storageOK);
+                },
+                onStateChange:e=>{
+                    if(active!==session)return;
+                    if(e.data===1){session.played=true;session.ended=false;session.failed=false;}
+                    if(e.data===2)record(session,false,true);
+                    if(e.data===0)record(session,true,true);
+                },
+                onAutoplayBlocked:()=>{
+                    if(active===session)status('Press Play on the video to begin watching.');
+                },
+                onError:()=>{
+                    if(active!==session)return;session.failed=true;
+                    status('The official video could not play here. Try the official video link.',true);
+                }
+            }});
+        }catch(_){status('Playback can continue, but automatic progress saving is unavailable.',true);}
+    }).catch(()=>{if(active===session)status('Playback can continue, but automatic progress saving is unavailable.',true);});
+}
+function playEpisode(i,startOver=false){
+    const ep=selectedSeason().episodes[i];if(!ep||!validId(ep.video))return;
+    if(active&&episodeIndex===i&&!startOver){return;}
+    closeActive();
+    if(startOver){delete progress[ep.video];persist();renderResume();}
+    episodeIndex=i;const saved=progress[ep.video],start=saved?Math.floor(saved.time):0;
+    const frame=el('iframe');frame.id='mucyoTvFrame'+(++serial);
+    frame.title=selectedShow().title+' — '+ep.label+': '+ep.title;
+    const params=new URLSearchParams({autoplay:'1',playsinline:'1',rel:'0',enablejsapi:'1'});
+    if(/^https?:$/.test(location.protocol))params.set('origin',location.origin);
+    if(start>0)params.set('start',String(start));
+    frame.src='https://www.youtube-nocookie.com/embed/'+ep.video+'?'+params.toString();
+    frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';
+    const session={video:ep.video,iframe:frame,player:null,ready:false,played:false,ended:false,failed:false};
+    active=session;get('screen').replaceChildren(frame);
+    get('nowTitle').textContent=ep.title;get('nowMeta').textContent=selectedSeason().label+' · '+ep.label+(start?' · Resuming at '+timeText(start):'');
+    const link=get('officialLink');link.href='https://www.youtube.com/watch?v='+ep.video;link.hidden=false;
+    status('Loading official player…');syncEpisodeButtons();updateButtons();attachTiming(session);
+    if(window.matchMedia('(max-width:1050px)').matches)get('screen').scrollIntoView({block:'start',behavior:'auto'});
+}
+loadProgress();setHero();renderShows();choose(0);renderResume();
+search.addEventListener('input',renderShows);
+seasonSelect.addEventListener('change',()=>{const i=Number(seasonSelect.value);if(Number.isInteger(i)&&selectedShow().seasons[i])choose(showIndex,i);});
+get('previous').onclick=()=>{if(episodeIndex>0)playEpisode(episodeIndex-1);};
+get('next').onclick=()=>{if(episodeIndex>=0)playEpisode(episodeIndex+1);};
+get('restart').onclick=()=>{if(episodeIndex>=0)playEpisode(episodeIndex,true);};
+setInterval(()=>{if(active)record(active);},5000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)record(active,false,true);});
+window.addEventListener('pagehide',()=>{if(active)record(active,false,true);});
+get('resumeGrid').addEventListener('focusout',()=>setTimeout(renderResume,0));
 </script>
 </body></html>"""
 
