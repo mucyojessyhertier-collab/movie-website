@@ -2446,6 +2446,7 @@ def homepage_html():
         movie["full_video"] = bool(movie["video_available"] and label != "Sample clip")
         movie["youtube_movie_id"] = youtube_full_movie_id(movie)
         movie["publisher_page"] = reliable_publisher_page(movie)
+        movie["collection"] = discovery_collection(movie["title"])
         movie["archive_movie_id"] = archive_movie_id(movie)
         movie["non_youtube_release"] = is_curated_non_youtube(movie)
         movie["video_mime"] = "video/webm" if movie["non_youtube_release"] and movie["title"] == HERO_TITLE else "video/mp4"
@@ -2480,7 +2481,7 @@ def homepage_html():
         for show in list(reversed(TV_SERIES))[:8]
     ]
     latest_payload = json.dumps(latest_series, ensure_ascii=True).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
-    return html.replace("__MUCYO_CATALOG_JSON__", payload, 1).replace("__MUCYO_RECENT_SERIES_JSON__", latest_payload, 1).replace("__MUCYO2_RECENT_SERIES__",latest_payload,1).replace("__MUCYO2_RELEASES__",mucyo2_public_releases(),1)
+    return html.replace("__MUCYO_CATALOG_JSON__", payload, 1).replace("__MUCYO_RECENT_SERIES_JSON__", latest_payload, 1).replace("__MUCYO2_RECENT_SERIES__",latest_payload,1).replace("__MUCYO2_RELEASES__",mucyo2_public_releases(),1).replace("__MUCYO_DISCOVERY_SERIES__",discovery_series_payload(),1)
 
 
 ADMIN_PASSWORD = os.environ.get("MUCYO_ADMIN_PASSWORD", "")
@@ -3850,6 +3851,75 @@ html.mucyo2-player-open .mucyo2-bottom,html:fullscreen .mucyo2-bottom{display:no
 }
 @media(max-width:350px){.site-header[data-mobile-ready=true] #mucyoNav[data-open=true]{grid-template-columns:1fr}}
 
+
+/* Discovery tools stay below the featured hero and do not start videos. */
+#discoveryHub{margin:22px auto;padding:0 28px;max-width:1600px;scroll-margin-top:105px;color:#eaf2ff}
+#discoveryHub [hidden],#playlistDetail[hidden],#discoveryPreview[hidden]{display:none!important}
+.discovery-shell{background:linear-gradient(125deg,#16263d,#101b2b);border:1px solid #35475f;border-radius:15px;padding:21px;min-width:0}
+.discovery-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:13px}
+.discovery-header h2{font-size:24px;margin:0;color:#f3f7ff}
+.discovery-actions,.discovery-fields,.discovery-toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.discovery-shell button,.discovery-shell select,.discovery-shell input,.discovery-shell a.discovery-button,#playlistDetail button,#playlistDetail select,.discovery-preview-button{
+    border:1px solid #49617e;border-radius:8px;padding:10px 13px;min-height:44px;background:#21364f;color:#eef5ff;font:inherit;font-size:14px;font-weight:600;cursor:pointer;max-width:100%;box-sizing:border-box
+}
+.discovery-shell input,.discovery-shell select,#playlistDetail select{background:#0d1928;font-weight:400;min-width:0;cursor:auto}
+.discovery-shell button:disabled,#playlistDetail button:disabled{opacity:.45;cursor:default}
+.discovery-shell .discovery-primary{background:#92beff;color:#0d2139;border-color:#92beff}
+.discovery-shell a.discovery-button{text-decoration:none;display:inline-flex;align-items:center}
+.discovery-shell button:hover:not(:disabled),.discovery-shell a.discovery-button:hover{background:#365677;color:#fff}
+.discovery-shell :focus-visible,#playlistDetail :focus-visible,.discovery-preview-button:focus-visible{outline:2px solid #a4cdff;outline-offset:3px}
+.discovery-shell details{border-top:1px solid #35475f;padding:0;margin:0}
+.discovery-shell summary{font-weight:650;font-size:16px;cursor:pointer;padding:16px 0;min-height:46px;color:#e4efff}
+.discovery-shell details>div{padding:0 0 16px;min-width:0}
+.discovery-meta{color:#aabed7;font-size:13px;line-height:1.5;margin:8px 0}
+.discovery-collection{display:flex;gap:10px;overflow-x:auto;padding:7px 2px 12px;scroll-snap-type:x proximity}
+.discovery-collection .discovery-card{flex:0 0 145px;display:flex;flex-direction:column;gap:7px;text-align:left;min-width:0;background:#101d2e;border:1px solid #344765;color:#e4efff;border-radius:10px;overflow:hidden;padding:9px;text-decoration:none;scroll-snap-align:start}
+.discovery-card img{width:100%;height:170px;object-fit:cover;border-radius:6px;background:#22364d}
+.discovery-card strong{font-size:14px;overflow-wrap:anywhere}.discovery-card small{color:#b1c4dd;font-size:12px}
+.discovery-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.discovery-stat{border:1px solid #3a4a62;border-radius:9px;background:#0f1c2e;padding:14px;min-width:0}
+.discovery-stat strong{font-size:25px;display:block;color:#bedaff}.discovery-stat span{font-size:12px;color:#a9bfd8}
+.discovery-list{display:grid;gap:8px;margin:14px 0;padding:0;list-style:none;max-height:340px;overflow:auto}
+.discovery-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#101c2d;border:1px solid #2d4159;border-radius:8px;padding:8px 12px;overflow-wrap:anywhere}
+.discovery-list li a{color:#b9d9ff;text-decoration:none}
+.discovery-list li span{min-width:0}.discovery-list li button{flex:none}
+.discovery-fields label{display:flex;flex-direction:column;gap:5px;color:#b9cce4;font-size:13px;min-width:0}
+.discovery-fields label input,.discovery-fields label select{width:100%}.discovery-fields label{flex:1;min-width:160px}
+#playlistDetail{margin-top:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#playlistDetail label{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:#b4c7dd;font-size:13px}
+#playlistDetail p{flex-basis:100%;margin:0;color:#a9c9ee;font-size:13px}
+.discovery-preview-button{width:100%;margin:6px 0;background:#1c2e48}
+#discoveryPreview{max-width:1000px;position:relative;display:flex;align-items:flex-end;gap:16px;border:1px solid #3e5876;padding:18px;background:linear-gradient(145deg,#233b58,#0b1727);border-radius:12px;margin:12px 0;min-width:0}
+#discoveryPreview img{width:110px;aspect-ratio:2/3;object-fit:cover;border-radius:7px;flex:none}
+#discoveryPreview h3{margin:0;color:#fff;font-size:19px}#discoveryPreview p{font-size:13px;color:#bacbe0;line-height:1.5;margin:8px 0}
+#discoveryPreview>div{flex:1;min-width:0}
+#discoveryPreview:focus{outline:2px solid #a4cdff}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+    .movie .poster,.discovery-card img{transition:transform .25s ease,filter .25s ease}
+    .movie:hover .poster,.discovery-card:hover img{transform:scale(1.025);filter:brightness(1.08)}
+}
+@media(max-width:650px){
+    #discoveryHub{padding:0 12px;margin:14px auto;scroll-margin-top:85px}
+    .discovery-shell{padding:13px}
+    .discovery-header h2{font-size:20px}
+    .discovery-actions button,.discovery-actions a{flex:1;justify-content:center;text-align:center}
+    .discovery-fields label{flex:1 0 100%;min-width:0}
+    .discovery-fields button{flex:1}
+    .discovery-stat{padding:10px 7px}.discovery-stat strong{font-size:21px}
+    #discoveryPreview{padding:12px;gap:9px;align-items:flex-start}
+    #discoveryPreview img{width:82px}
+    .discovery-collection .discovery-card{flex-basis:128px}
+    .discovery-card img{height:145px}
+    .advanced-movie-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+    .advanced-movie-filters label{min-width:0}.advanced-movie-filters select{width:100%;min-width:0}
+    #movieFilterCount{grid-column:1/-1}
+}
+@media(max-width:700px){
+    .mucyo2-bottom{grid-template-columns:repeat(6,minmax(0,1fr))}
+    .mucyo2-bottom a{font-size:9px;min-height:48px}
+}
+@media(prefers-reduced-motion:reduce){#discoveryHub *, .movie .poster{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
 </style>
 </head>
 
@@ -3868,6 +3938,7 @@ html.mucyo2-player-open .mucyo2-bottom,html:fullscreen .mucyo2-bottom{display:no
 <a href="/" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/></svg><span>Home</span></a>
 <a href="/#browse" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>Search</span></a>
 <a href="/series" aria-label="TV Series"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="m8 2 4 4 4-4"/></svg><span>TV Series</span></a>
+<a href="/#discoveryHub" aria-label="Discover"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15 9-2 4-4 2 2-4z"/></svg><span>Discover</span></a>
 <a href="/favourites" aria-label="Favourites"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.6c0 4.5-8.8 10.1-8.8 10.1S3.2 13.1 3.2 8.6C3.2 3.4 9 2.5 12 7c3-4.5 8.8-3.6 8.8 1.6z"/></svg><span>Favourites</span></a>
 <a href="/#mucyoUpdates" aria-label="Updates"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></svg><span>Updates</span></a>
 </nav>
@@ -3880,6 +3951,7 @@ html.mucyo2-player-open .mucyo2-bottom,html:fullscreen .mucyo2-bottom{display:no
         <a href="#fullMovies">Full movies</a>
         <a href="/series">TV Series</a>
         <a href="#browse">Movies</a>
+        <a href="#discoveryHub">Discover</a>
         <a href="#recentlyAdded">Recently Added</a>
         <a href="/history">History</a>
         <a href="/favourites">Favourites</a>
@@ -3933,6 +4005,73 @@ html.mucyo2-player-open .mucyo2-bottom,html:fullscreen .mucyo2-bottom{display:no
 <details id="mucyo2Notifications"><summary><div><h2 id="mucyoUpdateHeading">Notifications</h2><span id="mucyo2Unread" aria-live="polite"></span></div><span aria-hidden="true">⌄</span></summary>
 <div class="mucyo2-note-tools"><button id="mucyo2MarkRead" type="button">Mark all read</button><a href="/releases">Releases</a></div>
 <div id="mucyo2NotificationList"></div></details></section>
+
+<section id="discoveryHub" aria-labelledby="discoveryHeading">
+<div class="discovery-shell">
+  <div class="discovery-header">
+    <h2 id="discoveryHeading">Discover &amp; My Library</h2>
+    <div class="discovery-actions">
+      <button id="discoverySurprise" class="discovery-primary" type="button">Surprise me</button>
+      <a class="discovery-button" href="#browse">Explore filters</a>
+    </div>
+  </div>
+  <div id="discoveryPreview" tabindex="-1" hidden>
+    <img id="discoveryPreviewPoster" alt="">
+    <div><h3 id="discoveryPreviewTitle"></h3><p id="discoveryPreviewMeta"></p><p id="discoveryPreviewSummary"></p>
+      <div class="discovery-actions"><button type="button" id="discoveryPreviewOpen">View movie</button><button type="button" id="discoveryPreviewClose">Close preview</button></div>
+    </div>
+  </div>
+  <p id="discoveryPreviewStatus" class="discovery-meta" role="status"></p>
+  <details id="discoveryCollections"><summary>Collections</summary>
+    <div><label class="discovery-meta" for="discoveryCollection">Browse a franchise</label>
+      <div class="discovery-toolbar"><select id="discoveryCollection"></select><button type="button" id="discoveryFilterCollection">Show movies in catalog</button></div>
+      <p class="discovery-meta" id="discoveryCollectionCount"></p><div class="discovery-collection" id="discoveryCollectionCards"></div>
+    </div>
+  </details>
+  <details id="discoveryPlaylists"><summary>My playlists</summary>
+    <div>
+      <p id="discoveryAccountGuest" class="discovery-meta"><a href="/profiles">Sign in</a> to create private playlists saved to your account.</p>
+      <div id="discoveryAccountControls" hidden>
+        <form id="discoveryCreate" class="discovery-fields">
+          <label>New playlist name<input id="discoveryName" type="text" maxlength="60" required placeholder="Family movie night"></label>
+          <button type="submit" id="discoveryCreateButton">Create</button>
+        </form>
+        <p class="discovery-meta">Up to 12 playlists, with 60 films or series in each.</p>
+        <div id="discoveryPlaylistEditor" hidden>
+          <div class="discovery-fields">
+            <label>Playlist<select id="discoveryPlaylistSelect"></select></label>
+            <label>Rename<input id="discoveryRenameName" maxlength="60" placeholder="New name"></label>
+            <button type="button" id="discoveryRename">Rename</button><button type="button" id="discoveryDelete">Delete playlist</button>
+          </div>
+          <div class="discovery-fields">
+            <label>Add a movie or series<select id="discoveryItemSelect"></select></label>
+            <button id="discoveryAdd" type="button">Add to playlist</button>
+          </div>
+          <ul class="discovery-list" id="discoveryPlaylistItems"></ul><p class="discovery-meta" id="discoveryPlaylistEmpty"></p>
+        </div>
+      </div>
+      <p class="discovery-meta" role="status" id="discoveryPlaylistStatus"></p>
+    </div>
+  </details>
+  <details id="discoveryStats"><summary>My viewing statistics</summary>
+    <div><p class="discovery-meta" id="discoveryStatsMessage">Sign in to see your private viewing statistics.</p>
+      <div class="discovery-stats" id="discoveryStatsGrid" hidden>
+        <div class="discovery-stat"><strong id="discoveryMovieCount">0</strong><span>Distinct movies opened</span></div>
+        <div class="discovery-stat"><strong id="discoveryEpisodeCount">0</strong><span>Distinct episodes started</span></div>
+        <div class="discovery-stat"><strong id="discoveryShowCount">0</strong><span>Series represented</span></div>
+      </div><a class="discovery-button" href="/history">Manage viewing history</a>
+    </div>
+  </details>
+  <details id="posterCheck"><summary>Poster checker</summary>
+    <div><p class="discovery-meta">Check saved poster URLs from this browser. This uses image data, does not change posters, and cannot establish whether a picture matches its movie.</p>
+      <div class="discovery-toolbar"><button type="button" id="discoveryPosterScan">Check posters</button><button type="button" id="discoveryPosterStop" disabled>Stop</button></div>
+      <p id="discoveryPosterStatus" class="discovery-meta" role="status">Ready to check saved poster images.</p>
+      <ul id="discoveryPosterResults" class="discovery-list"></ul>
+    </div>
+  </details>
+</div>
+</section>
+
 <section id="recentlyAdded" aria-labelledby="recentlyAddedHeading">
     <div class="recent-heading"><h2 id="recentlyAddedHeading">Recently Added</h2></div>
     <div class="recent-subheading"><h3>Movies</h3><a href="#browse">Browse all movies</a></div>
@@ -4027,7 +4166,9 @@ html.mucyo2-player-open .mucyo2-bottom,html:fullscreen .mucyo2-bottom{display:no
     <div class="advanced-movie-filters" aria-label="Advanced movie filters">
       <label>Release year<select id="movieYearFilter"><option value="">All years</option><option value="unknown">Year not set</option></select></label>
       <label>Duration<select id="movieDurationFilter"><option value="">Any duration</option><option value="short">Under 30 minutes</option><option value="medium">30–89 minutes</option><option value="long">90 minutes or more</option><option value="unknown">Duration not set</option></select></label>
-      <label>Availability<select id="movieAvailableFilter"><option value="">All movies</option><option value="full">Full movie available</option><option value="trailer">Trailer only</option><option value="details">Details only</option></select></label>
+      <label>Availability<select id="movieAvailableFilter"><option value="">All movies</option><option value="full">Full movie source configured</option><option value="trailer">Trailer only</option><option value="details">Details only</option></select></label>
+      <label>Collection<select id="movieCollectionFilter"><option value="">All collections</option></select></label>
+      <label>Sort within genre<select id="movieSortFilter"><option value="">Catalog order</option><option value="az">Title A–Z</option><option value="za">Title Z–A</option><option value="year">Newest release year</option><option value="latest">Recently added</option></select></label>
       <button type="button" id="movieResetFilters">Reset filters</button>
       <span id="movieFilterCount" role="status"></span>
     </div>
@@ -4078,6 +4219,13 @@ html.mucyo2-player-open .mucyo2-bottom,html:fullscreen .mucyo2-bottom{display:no
                        </div><button type="button" id="movieClearRating" hidden>Clear rating</button></div>
                     </div>
                     <p id="moviePreferenceStatus" role="status"></p>
+
+<div id="playlistDetail" hidden>
+    <label>Add to playlist <select id="playlistDetailSelect"></select></label>
+    <button type="button" id="playlistDetailAdd">Add</button>
+    <p id="playlistDetailStatus" role="status"></p>
+</div>
+
                 </section>
 
             </div>
@@ -4201,30 +4349,42 @@ function mucyo2RenderTop(){
         card.append(image,rank,title,meta);card.onclick=()=>openMovieDetails(movie.title,movie.video,movie.genre);rail.append(card);
     });
 }
+
 function mucyo2Updates(){
-    const movies=catalog.slice().reverse().slice(0,4),series=mucyo2RecentSeries.slice(0,3),releases=mucyo2Releases.slice(0,3);
     const list=document.getElementById("mucyo2NotificationList"),badge=document.getElementById("mucyo2Unread"),read=document.getElementById("mucyo2MarkRead");
-    const signature=JSON.stringify(["2.0",movies.map(m=>m.id),series.map(s=>s.id),releases.map(r=>r.title+" "+r.date)]);
-    const amount=1+movies.length+series.length+releases.length;
-    let seen=false;try{seen=localStorage.getItem("mucyo2_updates_read")===signature;}catch(_){}
-    function badgeSync(){badge.textContent=seen?"0":String(amount);read.disabled=seen;}
-    function group(label,items){
+    const movies=catalog.slice().reverse().map(m=>({key:"m:"+m.id,text:m.title,href:"/?movie="+encodeURIComponent(m.title)}));
+    const series=discoverySeries.slice().reverse().map(s=>({key:"s:"+s.id,text:s.title,href:"/series?show="+encodeURIComponent(s.id)}));
+    const episodes=discoverySeries.slice().reverse().flatMap(s=>s.episodes.slice().reverse().map(e=>({key:"e:"+s.id+":"+e.key,text:s.title+" · "+e.season+" · "+e.title,href:"/series?show="+encodeURIComponent(s.id)+"&episode="+encodeURIComponent(e.key)})));
+    const releases=mucyo2Releases.slice(0,3).map(r=>({text:r.title+" · "+r.date,href:"/releases"}));
+    const all=[...movies,...series,...episodes],current=all.map(x=>x.key),key="mucyo_catalog_notifications_v1";
+    let seen=new Set(),storageOK=true;
+    try{
+        const raw=localStorage.getItem(key);
+        if(raw===null){seen=new Set(current);localStorage.setItem(key,JSON.stringify(current));}
+        else {const saved=JSON.parse(raw);if(!Array.isArray(saved))throw Error();seen=new Set(saved.filter(x=>typeof x==="string"));}
+    }catch(_){storageOK=false;seen=new Set(current);}
+    function group(label,items,limit=25){
         if(!items.length)return;
         const section=document.createElement("div");section.className="mucyo2-notice-section";
-        const h=document.createElement("h3");h.textContent=mucyo2T(label);section.append(h);
-        for(const item of items){
-            const node=document.createElement(item.href?"a":"p");node.textContent=item.text;
-            if(item.href)node.href=item.href;
-            section.append(node);
-        }list.append(section);
+        const h=document.createElement("h3");h.textContent=label+" ("+items.length+")";section.append(h);
+        for(const item of items.slice(0,limit)){const a=document.createElement("a");a.href=item.href;a.textContent=item.text;section.append(a);}
+        if(items.length>limit){const p=document.createElement("p");p.textContent="And "+(items.length-limit)+" more. Browse the catalog for all titles.";section.append(p);}
+        list.append(section);
     }
-    group("Site announcement",[{text:mucyo2T("MUCYO MOVIES 2.0 is here")}]);
-    group("New movies",movies.map(m=>({text:m.title,href:"/?movie="+encodeURIComponent(m.title)})));
-    group("New TV series",series.map(s=>({text:s.title,href:"/series?show="+encodeURIComponent(s.id)})));
-    group("Upcoming cinema releases",releases.map(r=>({text:r.title+" · "+r.date,href:"/releases"})));
-    badgeSync();read.onclick=()=>{seen=true;try{localStorage.setItem("mucyo2_updates_read",signature);}catch(_){}badgeSync();};
+    function render(){
+        list.replaceChildren();
+        const fresh=all.filter(x=>!seen.has(x.key)),n=fresh.length;
+        badge.textContent=String(n);read.disabled=!n;
+        if(!storageOK||!n){const p=document.createElement("p");p.textContent=storageOK?"You're up to date. New movies, series and episodes appear here after your next visit.":"Browser storage is unavailable. New-item tracking cannot be saved.";list.append(p);}
+        group("New movies",movies.filter(x=>!seen.has(x.key)));
+        group("New series",series.filter(x=>!seen.has(x.key)));
+        group("New episodes",episodes.filter(x=>!seen.has(x.key)));
+        group("Recently added movies",movies.slice(0,5));
+        group("Upcoming cinema releases",releases);
+    }
+    read.onclick=()=>{try{localStorage.setItem(key,JSON.stringify(current));seen=new Set(current);storageOK=true;}catch(_){storageOK=false;}render();};
     function jump(){if(location.hash==="#mucyoUpdates")document.getElementById("mucyo2Notifications").open=true;}
-    jump();window.addEventListener("hashchange",jump);
+    render();jump();window.addEventListener("hashchange",jump);
 }
 
 // Only initialize the official IFrame API in response to a movie/trailer play.
@@ -4768,6 +4928,8 @@ function movieMinutes(movie){
 }
 function movieMatchesFilters(movie){
     const year=document.getElementById('movieYearFilter').value, duration=document.getElementById('movieDurationFilter').value, availability=document.getElementById('movieAvailableFilter').value;
+    const collection=document.getElementById('movieCollectionFilter').value;
+    if(collection&&movie.collection!==collection)return false;
     const y=movieYear(movie),minutes=movieMinutes(movie);
     if(year&&(year==='unknown'?!!y:y!==year))return false;
     if(duration==='unknown'&&minutes!==null)return false;
@@ -4784,10 +4946,12 @@ function setupMovieFilters(){
     for(const y of [...new Set(catalog.map(movieYear).filter(Boolean))].sort((a,b)=>Number(b)-Number(a))){
         const option=document.createElement('option');option.value=y;option.textContent=y;year.appendChild(option);
     }
-    for(const id of ['movieYearFilter','movieDurationFilter','movieAvailableFilter'])document.getElementById(id).addEventListener('change',searchMovies);
+    for(const id of ['movieYearFilter','movieDurationFilter','movieAvailableFilter','movieCollectionFilter'])document.getElementById(id).addEventListener('change',searchMovies);
+    document.getElementById('movieSortFilter').addEventListener('change',()=>{discoverySortMovies();searchMovies();});
     document.getElementById('movieResetFilters').onclick=()=>{
         document.getElementById('search').value='';
-        for(const id of ['movieYearFilter','movieDurationFilter','movieAvailableFilter'])document.getElementById(id).value='';
+        for(const id of ['movieYearFilter','movieDurationFilter','movieAvailableFilter','movieCollectionFilter','movieSortFilter'])document.getElementById(id).value='';
+        discoverySortMovies();
         filterCategory('all');
     };
 }
@@ -4808,7 +4972,7 @@ function searchMovies() {
         row.rail.querySelectorAll(".movie").forEach(card => {
             const movie=catalogByTitle.get(card.querySelector("h3").textContent);
             const matches = !!movie && (selectedGenre === "all" || selectedGenre === genre)
-                && (!value || mucyo2Score(movie.title,value)>0 || mucyo2Normalize([movie.title,movie.summary,movie.date].filter(Boolean).join(" ")).includes(mucyo2Normalize(value)))
+                && discoverySearchMatches(movie,value)
                 && movieMatchesFilters(movie);
             card.hidden = !matches;
             if (matches) count++;
@@ -4825,6 +4989,233 @@ function searchMovies() {
     document.getElementById("clearSearch").hidden = search.value === "";
 }
 const catalog = __MUCYO_CATALOG_JSON__;
+const discoverySeries = __MUCYO_DISCOVERY_SERIES__;
+
+// Discovery and private playlists. Only catalog changes are stored in the
+// notifications snapshot. Private history and playlists remain account-only.
+function discoveryNode(tag,text,cls){
+    const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;
+}
+function discoveryOption(value,text){const n=discoveryNode("option",text);n.value=value;return n;}
+function discoveryOpen(movie){openMovieDetails(movie.title,movie.video,movie.genre);}
+function discoveryMeta(movie){return [movie.date,movie.genre,movie.full_video?"Full movie source":movie.trailer?"Trailer":"Details"].filter(Boolean).join(" · ");}
+function discoveryImage(image,movie){
+    image.loading="lazy";image.decoding="async";image.alt="";
+    image.onerror=()=>{image.onerror=null;image.src=titleArtwork(movie);};
+    if(movie.batch_artwork_id)loadBatchPoster(image,movie);
+    else if(movie.poster)image.src=movie.poster;
+    else image.src=titleArtwork(movie);
+}
+let discoveryPreviewSelection=null,discoveryLastSurprise=null;
+function discoveryPreview(movie){
+    const panel=document.getElementById("discoveryPreview");
+    discoveryPreviewSelection=movie;
+    discoveryImage(document.getElementById("discoveryPreviewPoster"),movie);
+    document.getElementById("discoveryPreviewTitle").textContent=movie.title;
+    document.getElementById("discoveryPreviewMeta").textContent=discoveryMeta(movie);
+    document.getElementById("discoveryPreviewSummary").textContent=movie.summary||"No synopsis available.";
+    document.getElementById("discoveryPreviewStatus").textContent="";
+    panel.hidden=false;
+    panel.focus({preventScroll:true});panel.scrollIntoView({block:"nearest",behavior:reduceMotion.matches?"instant":"smooth"});
+}
+function discoverySurprise(){
+    const options=catalog.filter(m=>m.full_video&&m.video_available&&(selectedGenre==="all"||m.genre===selectedGenre)&&movieMatchesFilters(m)&&discoverySearchMatches(m,document.getElementById("search").value.trim().toLowerCase()));
+    if(!options.length){discoveryPreviewSelection=null;document.getElementById("discoveryPreview").hidden=true;document.getElementById("discoveryPreviewStatus").textContent="No complete movie sources match the current filters. Adjust the filters and try again.";return;}
+    const pool=options.length>1?options.filter(m=>m.id!==discoveryLastSurprise):options;
+    const chosen=pool[Math.floor(Math.random()*pool.length)];
+    discoveryLastSurprise=chosen.id;discoveryPreview(chosen);
+}
+function discoverySearchMatches(movie,value){
+    if(!value)return true;
+    return mucyo2Score(movie.title,value)>0 ||
+        mucyo2Normalize([movie.title,movie.summary,movie.date,movie.genre,movie.collection].filter(Boolean).join(" ")).includes(mucyo2Normalize(value));
+}
+function discoverySortMovies(){
+    const mode=document.getElementById("movieSortFilter").value;
+    const compare=(a,b)=>{
+        if(mode==="az")return a.title.localeCompare(b.title)||a.id-b.id;
+        if(mode==="za")return b.title.localeCompare(a.title)||a.id-b.id;
+        if(mode==="year")return Number(movieYear(b)||0)-Number(movieYear(a)||0)||a.title.localeCompare(b.title);
+        if(mode==="latest")return b.id-a.id;
+        return a.id-b.id;
+    };
+    for(const row of movieRails.values()){
+        const cards=[...row.rail.querySelectorAll(".movie")];
+        cards.sort((a,b)=>compare(catalogByTitle.get(a.querySelector("h3").textContent),catalogByTitle.get(b.querySelector("h3").textContent)));
+        row.rail.append(...cards);
+    }
+}
+function discoveryCollectionOptions(){
+    const select=document.getElementById("discoveryCollection"),filter=document.getElementById("movieCollectionFilter");
+    const groups=[...new Set([...catalog.map(m=>m.collection),...discoverySeries.map(s=>s.collection)].filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+    for(const group of groups)select.append(discoveryOption(group,group));
+    for(const group of groups.filter(g=>catalog.some(m=>m.collection===g)))filter.append(discoveryOption(group,group));
+    select.disabled=!groups.length;
+}
+function discoveryRenderCollections(){
+    const group=document.getElementById("discoveryCollection").value;
+    const rail=document.getElementById("discoveryCollectionCards");
+    rail.replaceChildren();
+    const films=catalog.filter(m=>m.collection===group&&group);
+    const shows=discoverySeries.filter(s=>s.collection===group&&group);
+    document.getElementById("discoveryCollectionCount").textContent=films.length+" movies · "+shows.length+" series";
+    document.getElementById("discoveryFilterCollection").disabled=!films.length;
+    for(const movie of films){
+        const card=discoveryNode("button",undefined,"discovery-card");card.type="button";
+        const img=discoveryNode("img");discoveryImage(img,movie);
+        card.append(img,discoveryNode("strong",movie.title),discoveryNode("small",discoveryMeta(movie)));
+        card.onclick=()=>discoveryOpen(movie);rail.append(card);
+    }
+    for(const show of shows){
+        const card=discoveryNode("a",undefined,"discovery-card");card.href="/series?show="+encodeURIComponent(show.id);
+        const image=discoveryNode("img");image.alt="";image.loading="lazy";image.decoding="async";
+        if(show.episodes.length){image.onerror=()=>image.remove();image.src="https://i.ytimg.com/vi/"+show.episodes[0].key+"/hqdefault.jpg";}
+        card.append(image,discoveryNode("strong",show.title),discoveryNode("small",show.episodes.length+" episodes"));rail.append(card);
+    }
+}
+let discoveryPlaylistBusy=false,discoverySelectedPlaylist="";
+const discoveryEl=id=>document.getElementById(id);
+function discoveryRenderAccount(){
+    const state=viewerAccount,auth=!!state?.authenticated;
+    discoveryEl("discoveryAccountGuest").hidden=auth;
+    discoveryEl("discoveryAccountControls").hidden=!auth;
+    const list=auth?(state.playlists||[]):[];
+    const select=discoveryEl("discoveryPlaylistSelect"),detail=discoveryEl("playlistDetailSelect");
+    const old=discoverySelectedPlaylist,oldDetail=detail.value;
+    select.replaceChildren();detail.replaceChildren();
+    for(const p of list){select.append(discoveryOption(p.id,p.name));detail.append(discoveryOption(p.id,p.name));}
+    discoverySelectedPlaylist=list.some(p=>p.id===old)?old:(list[0]?.id||"");
+    select.value=discoverySelectedPlaylist;
+    detail.value=list.some(p=>p.id===oldDetail)?oldDetail:discoverySelectedPlaylist;
+    discoveryEl("discoveryPlaylistEditor").hidden=!list.length;
+    discoveryEl("discoveryCreateButton").disabled=discoveryPlaylistBusy||list.length>=12;
+    discoveryEl("playlistDetail").hidden=!auth||!list.length;
+    discoveryEl("playlistDetailAdd").disabled=discoveryPlaylistBusy||!list.length;
+    discoveryEl("discoveryPlaylistStatus").textContent="";
+    discoveryRenderPlaylistItems();
+    discoveryRenderStats();
+}
+function discoveryRenderPlaylistItems(){
+    const state=viewerAccount,p=(state?.playlists||[]).find(p=>p.id===discoverySelectedPlaylist);
+    const list=discoveryEl("discoveryPlaylistItems");list.replaceChildren();
+    discoveryEl("discoveryPlaylistEmpty").textContent=p?(p.items.length?p.items.length+" / 60 items":"No titles yet. Add a movie or series above."):"";
+    for(const id of ["discoveryRename","discoveryDelete","discoveryAdd"])discoveryEl(id).disabled=discoveryPlaylistBusy||!p;
+    for(const item of p?.items||[]){
+        const li=discoveryNode("li"),copy=discoveryNode("span"),link=discoveryNode("a",item.title);
+        link.href=item.href;
+        copy.append(link,discoveryNode("small"," · "+(item.kind==="movie"?"Movie":"Series"),"discovery-meta"));
+        const remove=discoveryNode("button","Remove");remove.type="button";remove.disabled=discoveryPlaylistBusy;remove.setAttribute("aria-label","Remove "+item.title+" from playlist");
+        remove.onclick=()=>discoveryMutation({action:"playlist_remove",id:p.id,kind:item.kind,key:item.key});
+        li.append(copy,remove);list.append(li);
+    }
+}
+function discoveryRenderStats(){
+    const enabled=!!viewerAccount?.authenticated&&!!viewerAccount.history_enabled,grid=discoveryEl("discoveryStatsGrid");
+    grid.hidden=!enabled;
+    if(!enabled){
+        for(const id of ["discoveryMovieCount","discoveryEpisodeCount","discoveryShowCount"])discoveryEl(id).textContent="0";
+        discoveryEl("discoveryStatsMessage").textContent=viewerAccount?.authenticated?"Viewing history is off. You can enable it on the history page if you want these statistics.":"Sign in to view your private statistics.";
+        return;
+    }
+    const history=viewerAccount.history||[],movies=history.filter(x=>x.kind==="movie"),episodes=history.filter(x=>x.kind==="episode");
+    discoveryEl("discoveryMovieCount").textContent=String(new Set(movies.map(m=>m.key)).size);
+    discoveryEl("discoveryEpisodeCount").textContent=String(new Set(episodes.map(e=>e.key)).size);
+    discoveryEl("discoveryShowCount").textContent=String(new Set(episodes.map(e=>e.title)).size);
+    discoveryEl("discoveryStatsMessage").textContent="Based on up to 100 distinct recent saved history entries. Opens and starts are not completed views or watch time.";
+}
+async function discoveryMutation(data,detail=false){
+    if(discoveryPlaylistBusy)return;
+    discoveryPlaylistBusy=true;
+    const label=discoveryEl(detail?"playlistDetailStatus":"discoveryPlaylistStatus");
+    discoveryEl("discoveryCreateButton").disabled=true;discoveryEl("playlistDetailAdd").disabled=true;
+    discoveryRenderPlaylistItems();label.textContent="Saving…";
+    let message="";
+    try{
+        const result=await viewerChange(data);
+        if(data.action==="playlist_create"){
+            const p=(result.playlists||[]).slice().reverse().find(p=>p.name===data.name.trim().replace(/\\s+/g," "));
+            if(p)discoverySelectedPlaylist=p.id;
+            discoveryEl("discoveryName").value="";
+        }
+        if(data.action==="playlist_rename")discoveryEl("discoveryRenameName").value="";
+        message="Saved to your account.";
+    }catch(e){message=e.message||"Couldn't save. Try again.";}
+    finally{discoveryPlaylistBusy=false;discoveryRenderAccount();label.textContent=message;}
+}
+function discoveryFillItems(){
+    const target=discoveryEl("discoveryItemSelect"),films=discoveryNode("optgroup"),shows=discoveryNode("optgroup");
+    films.label="Movies";shows.label="TV Series";
+    for(const m of catalog.slice().sort((a,b)=>a.title.localeCompare(b.title)))films.append(discoveryOption("movie:"+m.id,m.title));
+    for(const s of discoverySeries.slice().sort((a,b)=>a.title.localeCompare(b.title)))shows.append(discoveryOption("series:"+s.id,s.title));
+    target.append(films,shows);
+}
+let discoveryScanRun=0;
+function discoveryCheckImage(source,run){
+    return new Promise(resolve=>{
+        let url;try{url=new URL(source,location.href);if(url.protocol!=="https:"&&!(url.origin===location.origin&&url.protocol==="http:"))throw Error();}catch(_){resolve("invalid");return;}
+        if(run!==discoveryScanRun||navigator.onLine===false){resolve("unverified");return;}
+        const image=new Image();let done=false,timer;
+        const finish=status=>{if(done)return;done=true;clearTimeout(timer);image.onload=image.onerror=null;resolve(status);};
+        image.referrerPolicy="no-referrer";
+        image.onload=()=>finish(image.naturalWidth>0?"loaded":"failed");
+        image.onerror=()=>finish(navigator.onLine===false?"unverified":"failed");
+        timer=setTimeout(()=>finish("unverified"),8000);
+        image.src=url.href;
+    });
+}
+async function discoveryScanPosters(){
+    const run=++discoveryScanRun,target=discoveryEl("discoveryPosterResults"),status=discoveryEl("discoveryPosterStatus");
+    target.replaceChildren();
+    discoveryEl("discoveryPosterScan").disabled=true;discoveryEl("discoveryPosterStop").disabled=false;
+    const movies=catalog.slice(),counts={loaded:0,failed:0,unverified:0,missing:0,invalid:0};let complete=0;
+    const sourceCache=new Map();
+    function update(){status.textContent=complete+" / "+movies.length+" checked · "+counts.loaded+" loaded · "+counts.failed+" load errors · "+counts.missing+" no saved URL · "+(counts.invalid+counts.unverified)+" unverified";}
+    update();
+    for(let i=0;i<movies.length&&run===discoveryScanRun;i+=4){
+        const chunk=movies.slice(i,i+4);
+        const results=await Promise.all(chunk.map(m=>{
+            if(!m.poster)return Promise.resolve("missing");
+            if(!sourceCache.has(m.poster))sourceCache.set(m.poster,discoveryCheckImage(m.poster,run));
+            return sourceCache.get(m.poster);
+        }));
+        if(run!==discoveryScanRun)return;
+        results.forEach((result,j)=>{
+            counts[result]++;complete++;
+            if(result==="loaded")return;
+            const m=chunk[j],li=discoveryNode("li"),link=discoveryNode("a",m.title);
+            link.href="/?movie="+encodeURIComponent(m.title);
+            const label={failed:"Image failed in this browser",missing:"No saved poster URL",unverified:"Connection or timeout; unverified",invalid:"Unsupported URL"}[result];
+            li.append(link,discoveryNode("span",label,"discovery-meta"));target.append(li);
+        });update();
+        if(navigator.onLine===false){status.textContent+=" · Offline; check stopped.";break;}
+    }
+    if(run===discoveryScanRun){discoveryEl("discoveryPosterScan").disabled=false;discoveryEl("discoveryPosterStop").disabled=true;}
+}
+function discoveryInit(){
+    discoveryFillItems();discoveryCollectionOptions();
+    discoveryEl("discoveryCollections").addEventListener("toggle",()=>{if(discoveryEl("discoveryCollections").open)discoveryRenderCollections();});
+    discoveryEl("discoveryCollection").onchange=discoveryRenderCollections;
+    discoveryEl("discoveryFilterCollection").onclick=()=>{
+        discoveryEl("movieResetFilters").click();
+        discoveryEl("movieCollectionFilter").value=discoveryEl("discoveryCollection").value;
+        searchMovies();discoveryEl("browse").scrollIntoView({block:"start"});
+    };
+    discoveryEl("discoverySurprise").onclick=discoverySurprise;
+    discoveryEl("discoveryPreviewOpen").onclick=()=>{if(discoveryPreviewSelection)discoveryOpen(discoveryPreviewSelection);};
+    discoveryEl("discoveryPreviewClose").onclick=()=>{discoveryEl("discoveryPreview").hidden=true;discoveryEl("discoverySurprise").focus();};
+    discoveryEl("discoveryCreate").onsubmit=e=>{e.preventDefault();const name=discoveryEl("discoveryName").value;if(name.trim())discoveryMutation({action:"playlist_create",name});};
+    discoveryEl("discoveryPlaylistSelect").onchange=e=>{discoverySelectedPlaylist=e.target.value;discoveryEl("discoveryRenameName").value="";discoveryRenderPlaylistItems();};
+    discoveryEl("discoveryRename").onclick=()=>{const name=discoveryEl("discoveryRenameName").value;if(name.trim())discoveryMutation({action:"playlist_rename",id:discoverySelectedPlaylist,name});};
+    discoveryEl("discoveryDelete").onclick=()=>{if(discoverySelectedPlaylist&&confirm("Delete this playlist? The movies and series will remain in the catalog."))discoveryMutation({action:"playlist_delete",id:discoverySelectedPlaylist});};
+    discoveryEl("discoveryAdd").onclick=()=>{const [kind,key]=discoveryEl("discoveryItemSelect").value.split(":");if(kind&&key)discoveryMutation({action:"playlist_add",id:discoverySelectedPlaylist,kind,key});};
+    discoveryEl("playlistDetailAdd").onclick=()=>{const m=catalogByTitle.get(selectedDetailTitle),id=discoveryEl("playlistDetailSelect").value;if(m&&id)discoveryMutation({action:"playlist_add",id,kind:"movie",key:String(m.id)},true);};
+    discoveryEl("discoveryPosterScan").onclick=discoveryScanPosters;
+    discoveryEl("discoveryPosterStop").onclick=()=>{++discoveryScanRun;discoveryEl("discoveryPosterStatus").textContent+=" · Stopped.";discoveryEl("discoveryPosterScan").disabled=false;discoveryEl("discoveryPosterStop").disabled=true;};
+    function jump(){const hash=location.hash;if(["#discoveryCollections","#discoveryPlaylists","#discoveryStats","#posterCheck"].includes(hash)){const item=discoveryEl(hash.slice(1));item.open=true;item.scrollIntoView({block:"start"});}}
+    window.addEventListener("hashchange",jump);jump();
+    discoveryRenderAccount();
+}
+
 const extraMovies = catalog.map(movie => [movie.title, movie.genre, movie.video]);
 const catalogByTitle = new Map(catalog.map(movie => [movie.title, movie]));
 function escapeHtml(value) {
@@ -5052,6 +5443,10 @@ watchButton.addEventListener("click", (event) => {
     openMovieDetails(movie[0], movie[2], movie[1]);
 });
 card.appendChild(watchButton);
+const previewButton=document.createElement("button");
+previewButton.type="button";previewButton.className="discovery-preview-button";previewButton.textContent="Quick preview";
+previewButton.addEventListener("click",event=>{event.stopPropagation();discoveryPreview(posterMovie);});
+card.appendChild(previewButton);
 
 const watchlistForm = document.createElement("form");
 watchlistForm.method = "POST";
@@ -5693,7 +6088,7 @@ async function viewerChange(data){
 }
 function viewerRecord(kind,key){
     if(viewerAccount?.authenticated&&viewerAccount.history_enabled)
-        viewerChange({action:'record',kind,key:String(key)}).catch(()=>{});
+        viewerChange({action:'record',kind,key:String(key)}).then(()=>{discoveryRenderStats();renderViewerRecommendations();}).catch(()=>{});
 }
 
 function renderViewerRecommendations(){
@@ -5711,8 +6106,10 @@ function renderViewerRecommendations(){
         const meta=document.createElement('small');meta.textContent=[movie.date,movie.short_film?'Short film':'Full movie'].filter(Boolean).join(' · ');
         const action=document.createElement('span');action.className='full-movie-action';action.textContent='VIEW DETAILS';
         card.append(art,name,meta,action);
+        const collectionReason=state?.movie_recommendation_collections?.[String(movie.id)];
         const reason=state?.movie_recommendation_reasons?.[String(movie.id)];
-        if(reason){const info=document.createElement("span");info.className="mucyo2-reason";info.textContent=(mucyo2Language==="fr"?"Genre préféré : ":mucyo2Language==="rw"?"Ubwoko ukunda: ":"Preferred genre: ")+mucyo2T(reason[0].toUpperCase()+reason.slice(1));card.append(info);}
+        if(collectionReason){const info=document.createElement("span");info.className="mucyo2-reason";info.textContent="Related collection: "+collectionReason;card.append(info);}
+        else if(reason){const info=document.createElement("span");info.className="mucyo2-reason";info.textContent=(mucyo2Language==="fr"?"Genre préféré : ":mucyo2Language==="rw"?"Ubwoko ukunda: ":"Preferred genre: ")+mucyo2T(reason[0].toUpperCase()+reason.slice(1));card.append(info);}
         card.onclick=()=>openMovieDetails(movie.title,movie.video,movie.genre);
         movies.appendChild(card);loadCollectionPoster(art,img,placeholder,movie,false);
     }
@@ -5768,7 +6165,7 @@ document.getElementById('movieFavouriteButton').onclick=()=>{
 for(const star of document.querySelectorAll('[data-movie-rating]'))star.onclick=()=>{const movie=catalogByTitle.get(selectedDetailTitle);if(movie)changeMoviePreference({action:'set_movie_rating',key:String(movie.id),rating:Number(star.dataset.movieRating)});};
 document.getElementById('movieClearRating').onclick=()=>{const movie=catalogByTitle.get(selectedDetailTitle);if(movie)changeMoviePreference({action:'set_movie_rating',key:String(movie.id),rating:null});};
 
-function renderHomeAccount(){renderViewerRecommendations();renderMoviePreference();}
+function renderHomeAccount(){renderViewerRecommendations();renderMoviePreference();discoveryRenderAccount();}
 viewerLoad().then(renderHomeAccount);
 window.addEventListener('pageshow',event=>{if(event.persisted){viewerLoad().then(renderHomeAccount);}});
 window.addEventListener('pagehide',()=>{viewerAccount=null;renderHomeAccount();});
@@ -5877,6 +6274,7 @@ function openMovieDetails(title, videoUrl, genre) {
     document.getElementById("player").hidden = true;
     selectedDetailTitle = title;
     document.getElementById('moviePreferenceStatus').textContent='';renderMoviePreference();
+    document.getElementById('playlistDetailStatus').textContent='';
     // Suspend the background preview so it does not keep loading behind the dialog.
     clearTimeout(featuredChangeTimer);
     heroFrame.removeAttribute("src");
@@ -5944,7 +6342,8 @@ function openMovieDetails(title, videoUrl, genre) {
     detailSimilarRail.innerHTML = "";
     const matchingMovies = catalog.filter(movie => movie.title !== title && movie.genre === info.genre);
     const otherMovies = catalog.filter(movie => movie.title !== title && movie.genre !== info.genre);
-    const recommendations = [...matchingMovies, ...otherMovies].slice(0, 6);
+    const related=info.collection?catalog.filter(m=>m.title!==title&&m.collection===info.collection):[];
+    const recommendations = [...new Map([...related,...matchingMovies,...otherMovies].map(m=>[m.id,m])).values()].slice(0, 6);
     document.getElementById("detailsRecommendations").hidden = recommendations.length === 0;
     for (const movie of recommendations) {
         const card = document.createElement("button");
@@ -6201,6 +6600,7 @@ if (linkedTitle && catalogByTitle.has(linkedTitle)) {
 
 
 mucyo2HomeInit();
+discoveryInit();
 </script>
 
 </body>
@@ -7659,6 +8059,7 @@ def create_viewer_tables(db):
 
     create_media_metrics(db)
     create_movie_preferences(db)
+    create_discovery_tables(db)
 
 def viewer_seed_movies(db):
     if db.execute("INSERT INTO admin_catalog_meta (key) VALUES (?) ON CONFLICT DO NOTHING RETURNING key",
@@ -7735,15 +8136,20 @@ def viewer_state(db, username, token):
     movie_preferences=get_movie_preferences(db,username,movies)
     pref_by_key={p["key"]:p for p in movie_preferences}
     genre_weights = {}
+    collection_weights = {}
     for key,m in movies.items():
         preference=pref_by_key.get(key,{})
         weight = 2*int(m["title"] in movie_saved) + int(key in seen_movies)+4*int(preference.get("favourite",False))+3*int((preference.get("rating") or 0)>=4)
         if preference.get("rating") in (1,2):weight=0
         if weight:
             genre_weights[m["genre"]] = genre_weights.get(m["genre"],0)+weight
-    ranked = sorted(((genre_weights.get(m["genre"],0),int(key)) for key,m in movies.items()
-                     if key not in seen_movies and key not in pref_by_key and m["title"] not in movie_saved and viewer_full_movie(m)
-                     and genre_weights.get(m["genre"],0)>0),reverse=True)
+            collection=discovery_collection(m["title"])
+            if collection:collection_weights[collection]=collection_weights.get(collection,0)+weight
+    def discovery_score(m):
+        return genre_weights.get(m["genre"],0)+5*collection_weights.get(discovery_collection(m["title"]),0)
+    ranked=sorted(((discovery_score(m),int(key)) for key,m in movies.items()
+                   if key not in seen_movies and key not in pref_by_key and m["title"] not in movie_saved
+                   and viewer_full_movie(m) and discovery_score(m)>0),reverse=True)
     movie_recs=[]
     genre_counts={}
     for _,item in ranked:
@@ -7755,6 +8161,7 @@ def viewer_state(db, username, token):
         movie_recs.extend(i for _,i in ranked if i not in movie_recs)
         movie_recs=movie_recs[:6]
     movie_rec_reasons={str(i):movies[str(i)]["genre"] for i in movie_recs}
+    collection_reasons={str(i):discovery_collection(movies[str(i)]["title"]) for i in movie_recs if collection_weights.get(discovery_collection(movies[str(i)]["title"]),0)>0}
     signals=set(saved)|seen_shows
     publishers={shows[i]["publisher"] for i in signals if i in shows}
     preferred_themes={shows[i].get("theme") for i in signals if i in shows}
@@ -7771,7 +8178,8 @@ def viewer_state(db, username, token):
             series_recs.append({"id":s["id"],"title":s["title"],"video":s["seasons"][0]["episodes"][0]["video"],
                                 "count":sum(len(x["episodes"]) for x in s["seasons"])})
     return {"authenticated":True,"csrf":viewer_csrf(token),"tv_saved":saved,"history_enabled":enabled,
-            "history":history,"movie_recommendations":movie_recs,"movie_recommendation_reasons":movie_rec_reasons,"series_recommendations":series_recs[:6],"movie_preferences":movie_preferences}
+            "history":history,"movie_recommendations":movie_recs,"movie_recommendation_reasons":movie_rec_reasons,"series_recommendations":series_recs[:6],"movie_preferences":movie_preferences,
+            "movie_recommendation_collections":collection_reasons,"playlists":discovery_playlists(db,username,movies,shows)}
 
 def viewer_get(handler):
     username,token=viewer_identity(handler)
@@ -7819,6 +8227,8 @@ def viewer_post(handler):
                         db.execute("INSERT INTO tv_watchlist (username,series_id,added_at) VALUES (?,?,?) ON CONFLICT DO NOTHING",(username,i,now))
             elif action in ("set_movie_favourite","set_movie_rating"):
                 change_movie_preference(db,username,action,data)
+            elif action in ("playlist_create","playlist_rename","playlist_delete","playlist_add","playlist_remove"):
+                change_discovery_playlist(db,username,action,data,shows)
             elif action=="history_enabled":
                 enabled=data.get("enabled")
                 if type(enabled) is not bool:raise ValueError()
@@ -8453,6 +8863,124 @@ def reliable_review_list():
         return '<h3 style="font-size:15px;margin:14px 0 4px">Most reported playback issues (7 days)</h3><ol style="padding-left:22px">'+items+'</ol><p class="muted">Reports can reflect a temporary connection or regional restriction. Review before replacing a source.</p>'
     except Exception:
         return '<p class="muted">Reported issues could not be loaded.</p>'
+
+# MUCYO_DISCOVERY_LIBRARY_V1
+# These groupings are curated title/franchise matches, not release claims.
+DISCOVERY_COLLECTIONS = (
+    ("Boonie Bears", r"^boonie bears\b"),
+    ("Pororo", r"^(pororo|porong porong)\b"),
+    ("Slugterra", r"^slugterra\b"),
+    ("Thomas & Friends", r"^thomas & friends\b"),
+    ("Sonic", r"^(sonic|adventures of sonic)\b"),
+    ("Moomins", r"^moomin"),
+    ("Strawberry Shortcake", r"^strawberry shortcake\b"),
+    ("Franklin", r"^(franklin|back to school with franklin)\b"),
+    ("Pup Star", r"^pup star\b"),
+    ("MVP", r"^mvp\b"),
+    ("Caminandes", r"^caminandes\b"),
+    ("Inside Out", r"^inside out\b"),
+    ("Paddington", r"^paddington\b"),
+    ("Spider-Verse", r"^spider-man:.*spider-verse\b"),
+    ("The Boss Baby", r"^the boss baby\b"),
+    ("Trolls", r"^trolls\b"),
+    ("PAW Patrol", r"^paw patrol\b"),
+    ("Cloudy with a Chance of Meatballs", r"^cloudy with a chance of meatballs\b"),
+    ("The Addams Family", r"^the addams family\b"),
+    ("Despicable Me & Minions", r"^(despicable me|minions)\b"),
+    ("Wreck-It Ralph", r"^(wreck-it ralph|ralph breaks the internet)\b"),
+    ("LEGO", r"^(the lego|lego ninjago)\b"),
+    ("A Doggone", r"^a doggone\b"),
+)
+
+def discovery_collection(title):
+    title = str(title or "").lower().strip()
+    return next((name for name, pattern in DISCOVERY_COLLECTIONS if re.search(pattern,title)), "")
+
+def discovery_series_payload():
+    rows=[]
+    for show in TV_SERIES:
+        episodes=[{"key":ep["video"],"title":ep["title"],"season":season["label"]}
+                  for season in show["seasons"] for ep in season["episodes"]]
+        rows.append({"id":show["id"],"title":show["title"],
+                     "collection":discovery_collection(show["title"]),"episodes":episodes})
+    return json.dumps(rows,ensure_ascii=True).replace("<","\\u003c").replace(">","\\u003e").replace("&","\\u0026")
+
+def create_discovery_tables(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS viewer_playlists (
+        username TEXT NOT NULL REFERENCES users(username) ON DELETE CASCADE,
+        playlist_id TEXT NOT NULL, name TEXT NOT NULL, items_json TEXT NOT NULL DEFAULT '[]',
+        created_at TEXT NOT NULL,
+        PRIMARY KEY(username,playlist_id))""")
+
+def discovery_items(raw):
+    try:
+        result=json.loads(raw)
+        if not isinstance(result,list):return []
+        return [item for item in result[:60] if isinstance(item,dict)
+                and item.get("kind") in ("movie","series") and isinstance(item.get("key"),str)]
+    except (ValueError,TypeError):
+        return []
+
+def discovery_playlists(db,username,movies,shows):
+    rows=[]
+    for pid,name,raw in db.execute("""SELECT playlist_id,name,items_json FROM viewer_playlists
+        WHERE username=? ORDER BY created_at,playlist_id LIMIT 12""",(username,)).fetchall():
+        items=[]
+        for item in discovery_items(raw):
+            kind,key=item["kind"],item["key"]
+            source=movies.get(key) if kind=="movie" else shows.get(key)
+            if not source:continue
+            title=source["title"]
+            href="/?movie="+quote(title,safe="") if kind=="movie" else "/series?show="+quote(key,safe="")
+            items.append({"kind":kind,"key":key,"title":title,"href":href})
+        rows.append({"id":pid,"name":name,"items":items})
+    return rows
+
+def change_discovery_playlist(db,username,action,data,shows):
+    # Existing viewer API already validates the session and CSRF token.
+    # Serialize mutations per user on PostgreSQL; SQLite writes are transactional.
+    lock=" FOR UPDATE" if USE_POSTGRES else ""
+    if not db.execute("SELECT 1 FROM users WHERE username=?"+lock,(username,)).fetchone():
+        raise ValueError("Unknown account")
+    if action in ("playlist_create","playlist_rename"):
+        name=data.get("name")
+        if not isinstance(name,str):raise ValueError("Name required")
+        name=" ".join(name.split())
+        if not 1<=len(name)<=60 or any(ord(c)<32 or ord(c)==127 for c in name):
+            raise ValueError("Invalid name")
+    if action=="playlist_create":
+        count=db.execute("SELECT COUNT(*) FROM viewer_playlists WHERE username=?",(username,)).fetchone()[0]
+        if count>=12:raise ValueError("Playlist limit")
+        db.execute("INSERT INTO viewer_playlists (username,playlist_id,name,items_json,created_at) VALUES (?,?,?,?,?)",
+            (username,secrets.token_hex(12),name,"[]",datetime.now(timezone.utc).isoformat(timespec="microseconds")))
+        return
+    pid=data.get("id")
+    if not isinstance(pid,str) or not re.fullmatch(r"[a-f0-9]{24}",pid):raise ValueError("Unknown playlist")
+    row=db.execute("SELECT items_json FROM viewer_playlists WHERE username=? AND playlist_id=?"+lock,(username,pid)).fetchone()
+    if row is None:raise ValueError("Unknown playlist")
+    if action=="playlist_delete":
+        db.execute("DELETE FROM viewer_playlists WHERE username=? AND playlist_id=?",(username,pid))
+        return
+    if action=="playlist_rename":
+        db.execute("UPDATE viewer_playlists SET name=? WHERE username=? AND playlist_id=?",(name,username,pid))
+        return
+    kind,key=data.get("kind"),data.get("key")
+    if kind not in ("movie","series") or not isinstance(key,str) or not 1<=len(key)<=64:
+        raise ValueError("Invalid item")
+    movies=viewer_movie_map(db)
+    valid=lambda item: item["key"] in (movies if item["kind"]=="movie" else shows)
+    items=[item for item in discovery_items(row[0]) if valid(item)]
+    if action=="playlist_add":
+        if key not in (movies if kind=="movie" else shows):raise ValueError("Unknown item")
+        if not any(item["kind"]==kind and item["key"]==key for item in items):
+            if len(items)>=60:raise ValueError("Playlist item limit")
+            items.append({"kind":kind,"key":key})
+    elif action=="playlist_remove":
+        items=[item for item in items if not (item["kind"]==kind and item["key"]==key)]
+    else:raise ValueError("Invalid action")
+    db.execute("UPDATE viewer_playlists SET items_json=? WHERE username=? AND playlist_id=?",
+        (json.dumps(items,ensure_ascii=True,separators=(",",":")),username,pid))
+
 
 class Website(BaseHTTPRequestHandler):
     def admin_send(self, title, content, status=200, cookie=None, media_page=False, health_page=False):
