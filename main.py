@@ -4069,7 +4069,65 @@ body{background:#0a101b;color:#eef3f9}
 .mucyo-tv-mode .details-information{max-width:960px}
 }
 
-</style>
+
+/* Device-local accessibility: scoped to TV mode, not a filter over video pixels. */
+.tv-personal-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:16px 0}
+.tv-personal-avatar{width:72px;height:72px;object-fit:contain;border-radius:16px;background:#20324a}
+.tv-personal-panel{background:#152234;border:1px solid #354d68;border-radius:16px;padding:22px;margin:22px 0}
+.tv-personal-panel h2{margin:0 0 12px;font-size:25px}
+.tv-personal-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.tv-personal-item{display:flex;min-width:0;flex-direction:column;justify-content:center;gap:5px;padding:16px;min-height:96px;border:1px solid #405876;border-radius:11px;background:#192b41;color:#f2f7ff;text-decoration:none}
+.tv-personal-item strong{font-size:18px;overflow-wrap:anywhere}
+.tv-personal-item small{font-size:15px;color:#c0d2e8}
+.tv-personal-item progress{width:100%;max-width:380px;accent-color:#86c4ff}
+.tv-personal-panel button,.tv-personal-panel .secondary,.tv-personal-panel .primary{min-height:50px;font-size:17px}
+.tv-personal-panel label{display:grid;gap:8px;color:#e0ebf9;font-weight:650;margin:12px 0}
+.tv-personal-panel input:not([type=checkbox]),.tv-personal-panel select{padding:12px 14px;min-height:50px;width:100%;max-width:520px;color:#fff;background:#17283d;border:1px solid #56718f;border-radius:9px;font:inherit}
+.tv-personal-panel .tv-option{display:flex;align-items:center;gap:13px;min-height:48px}
+.tv-personal-panel input[type=checkbox]{width:23px;height:23px;accent-color:#9ccfff;flex:none}
+.tv-personal-panel form{margin:0}
+.tv-personal-note{color:#b9cae0;max-width:85ch}
+.tv-pref-large body{font-size:19px}
+.tv-pref-large body :is(nav a,button,.secondary,.primary,.hub-card-info strong,.episode-title,.show-title,.tv-personal-item strong,.details-metadata,.details-information p,.tv-personal-panel label){font-size:21px!important;line-height:1.35}
+.tv-pref-large body :is(.hub-card-info small,.episode-label,.episode-description,.tv-personal-item small,.tv-remote-help,.muted,.small){font-size:18px!important;line-height:1.4}
+.tv-pref-contrast body{background:#06090e!important;color:#fff!important}
+.tv-pref-contrast body :is(.tv-personal-panel,.hub-card,.tv-spotlight,.tv-personal-item,.notice,.show-card,.episode-button,.player-controls,.details-topbar){background:#101720!important;border-color:#b4c6dc!important;color:#fff!important}
+.tv-pref-contrast body :is(button,.secondary,.primary){border:2px solid #d9e9ff!important;color:#fff!important;background:#1b304a!important}
+.tv-pref-contrast body :is(small,.muted,.lead,.tv-personal-note,.tv-remote-help,.hub-card-info small){color:#f1f7ff!important}
+.tv-pref-contrast body :focus{outline:5px solid #ffe77a!important;outline-offset:4px!important}
+.tv-pref-motion *, .tv-pref-motion *::before,.tv-pref-motion *::after{animation-duration:0.001ms!important;transition-duration:0.001ms!important;scroll-behavior:auto!important}
+.tv-pref-large video::cue{font-size:130%}
+.tv-pref-contrast video::cue{color:#fff;background-color:#000}
+@media(max-width:650px){.tv-personal-list{grid-template-columns:1fr}.tv-personal-panel{padding:15px}.tv-personal-avatar{width:56px;height:56px}}
+
+</style><script>
+(function(){
+    var q=location.search||'',path=location.pathname||'/',ua=String(navigator.userAgent||'').slice(0,2048);
+    var detected=/(?:smart[ _-]?tv|hbbtv|google[ _-]?tv|android[ _-]?tv|[ ;(]aft[a-z0-9]+(?:[^a-z0-9]|$)|bravia|viera|netcast|vidaa|vewd|appletv|roku|web[o0]s[ _-]?tv)/i.test(ua)||(/(?:tizen|web[o0]s)/i.test(ua)&&!/(?:mobile|iphone|ipad|ipod|watch|tablet)/i.test(ua));
+    var enabled=!/(?:[?&])tv=0(?:&|$)/.test(q)&&(path==='/tv'||path.indexOf('/tv/')===0||/(?:[?&])tv=1(?:&|$)/.test(q)||detected);
+    var key='mucyo_tv_settings_v1';
+    function clean(x){
+        x=x&&typeof x==='object'?x:{};
+        return {large:x.large===true,contrast:x.contrast===true,motion:x.motion===true,lite:x.lite===true,
+            caption:['off','en','fr','rw'].indexOf(x.caption)>=0?x.caption:'off'};
+    }
+    var prefs=clean(null);
+    try{prefs=clean(JSON.parse(localStorage.getItem(key)||'{}'));}catch(_){}
+    window.mucyoTVPrefsEnabled=enabled;
+    function apply(value){
+        prefs=clean(value);window.mucyoTVPrefs=prefs;
+        var root=document.documentElement;
+        root.classList.toggle('tv-pref-large',enabled&&prefs.large);
+        root.classList.toggle('tv-pref-contrast',enabled&&prefs.contrast);
+        root.classList.toggle('tv-pref-motion',enabled&&prefs.motion);
+    }
+    window.mucyoTVSavePrefs=function(value){
+        apply(value);
+        try{localStorage.setItem(key,JSON.stringify(prefs));return true;}catch(_){return false;}
+    };
+    apply(prefs);
+})();
+</script>
 </head>
 
 <body>
@@ -5286,6 +5344,13 @@ function clubCaptionMode(movie,kind){
         select.append(new Option(entry.label,entry.lang));
     }
     label.hidden=select.options.length<=1;
+    if(window.mucyoTVPrefsEnabled&&window.mucyoTVPrefs.caption!=="off"){
+        const preferred=window.mucyoTVPrefs.caption;
+        if(Array.from(select.options).some(option=>option.value===preferred)){
+            select.value=preferred;
+            for(const tag of player.querySelectorAll("track[data-club-caption]"))if(tag.track)tag.track.mode=tag.dataset.clubCaption===preferred?"showing":"disabled";
+        }
+    }
     note.textContent=label.hidden?"No subtitle files have been supplied for this video.":"Choose a subtitle language before entering fullscreen.";
 }
 
@@ -5663,6 +5728,7 @@ let mucyoLowData = Boolean(new URLSearchParams(location.search).get("tv")==="1" 
 try {
     const stored = localStorage.getItem("mucyo_low_data_v1");
     if (stored !== null) mucyoLowData = stored === "1";
+    if(window.mucyoTVPrefsEnabled&&window.mucyoTVPrefs.lite)mucyoLowData=true;
 } catch (_) {}
 const lowDataButton = document.getElementById("mucyoLowData");
 lowDataButton.textContent = "Low data: " + (mucyoLowData ? "on" : "off");
@@ -5782,7 +5848,7 @@ function loadBatchPoster(img,movie,onReady) {
     next();
 }
 const movieRails = new Map();
-const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const reduceMotion = window.mucyoTVPrefsEnabled&&window.mucyoTVPrefs.motion?{matches:true}:window.matchMedia("(prefers-reduced-motion: reduce)");
 function updateRailControls(row) {
     row.previous.disabled = row.rail.scrollLeft < 2;
     row.next.disabled = row.rail.scrollLeft + row.rail.clientWidth >= row.rail.scrollWidth - 2;
@@ -7797,7 +7863,65 @@ html.mucyo2-player-open .mucyo2-bottom,html:fullscreen .mucyo2-bottom{display:no
 .mucyo-tv-mode .details-information{max-width:960px}
 }
 
-</style>
+
+/* Device-local accessibility: scoped to TV mode, not a filter over video pixels. */
+.tv-personal-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:16px 0}
+.tv-personal-avatar{width:72px;height:72px;object-fit:contain;border-radius:16px;background:#20324a}
+.tv-personal-panel{background:#152234;border:1px solid #354d68;border-radius:16px;padding:22px;margin:22px 0}
+.tv-personal-panel h2{margin:0 0 12px;font-size:25px}
+.tv-personal-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.tv-personal-item{display:flex;min-width:0;flex-direction:column;justify-content:center;gap:5px;padding:16px;min-height:96px;border:1px solid #405876;border-radius:11px;background:#192b41;color:#f2f7ff;text-decoration:none}
+.tv-personal-item strong{font-size:18px;overflow-wrap:anywhere}
+.tv-personal-item small{font-size:15px;color:#c0d2e8}
+.tv-personal-item progress{width:100%;max-width:380px;accent-color:#86c4ff}
+.tv-personal-panel button,.tv-personal-panel .secondary,.tv-personal-panel .primary{min-height:50px;font-size:17px}
+.tv-personal-panel label{display:grid;gap:8px;color:#e0ebf9;font-weight:650;margin:12px 0}
+.tv-personal-panel input:not([type=checkbox]),.tv-personal-panel select{padding:12px 14px;min-height:50px;width:100%;max-width:520px;color:#fff;background:#17283d;border:1px solid #56718f;border-radius:9px;font:inherit}
+.tv-personal-panel .tv-option{display:flex;align-items:center;gap:13px;min-height:48px}
+.tv-personal-panel input[type=checkbox]{width:23px;height:23px;accent-color:#9ccfff;flex:none}
+.tv-personal-panel form{margin:0}
+.tv-personal-note{color:#b9cae0;max-width:85ch}
+.tv-pref-large body{font-size:19px}
+.tv-pref-large body :is(nav a,button,.secondary,.primary,.hub-card-info strong,.episode-title,.show-title,.tv-personal-item strong,.details-metadata,.details-information p,.tv-personal-panel label){font-size:21px!important;line-height:1.35}
+.tv-pref-large body :is(.hub-card-info small,.episode-label,.episode-description,.tv-personal-item small,.tv-remote-help,.muted,.small){font-size:18px!important;line-height:1.4}
+.tv-pref-contrast body{background:#06090e!important;color:#fff!important}
+.tv-pref-contrast body :is(.tv-personal-panel,.hub-card,.tv-spotlight,.tv-personal-item,.notice,.show-card,.episode-button,.player-controls,.details-topbar){background:#101720!important;border-color:#b4c6dc!important;color:#fff!important}
+.tv-pref-contrast body :is(button,.secondary,.primary){border:2px solid #d9e9ff!important;color:#fff!important;background:#1b304a!important}
+.tv-pref-contrast body :is(small,.muted,.lead,.tv-personal-note,.tv-remote-help,.hub-card-info small){color:#f1f7ff!important}
+.tv-pref-contrast body :focus{outline:5px solid #ffe77a!important;outline-offset:4px!important}
+.tv-pref-motion *, .tv-pref-motion *::before,.tv-pref-motion *::after{animation-duration:0.001ms!important;transition-duration:0.001ms!important;scroll-behavior:auto!important}
+.tv-pref-large video::cue{font-size:130%}
+.tv-pref-contrast video::cue{color:#fff;background-color:#000}
+@media(max-width:650px){.tv-personal-list{grid-template-columns:1fr}.tv-personal-panel{padding:15px}.tv-personal-avatar{width:56px;height:56px}}
+
+</style><script>
+(function(){
+    var q=location.search||'',path=location.pathname||'/',ua=String(navigator.userAgent||'').slice(0,2048);
+    var detected=/(?:smart[ _-]?tv|hbbtv|google[ _-]?tv|android[ _-]?tv|[ ;(]aft[a-z0-9]+(?:[^a-z0-9]|$)|bravia|viera|netcast|vidaa|vewd|appletv|roku|web[o0]s[ _-]?tv)/i.test(ua)||(/(?:tizen|web[o0]s)/i.test(ua)&&!/(?:mobile|iphone|ipad|ipod|watch|tablet)/i.test(ua));
+    var enabled=!/(?:[?&])tv=0(?:&|$)/.test(q)&&(path==='/tv'||path.indexOf('/tv/')===0||/(?:[?&])tv=1(?:&|$)/.test(q)||detected);
+    var key='mucyo_tv_settings_v1';
+    function clean(x){
+        x=x&&typeof x==='object'?x:{};
+        return {large:x.large===true,contrast:x.contrast===true,motion:x.motion===true,lite:x.lite===true,
+            caption:['off','en','fr','rw'].indexOf(x.caption)>=0?x.caption:'off'};
+    }
+    var prefs=clean(null);
+    try{prefs=clean(JSON.parse(localStorage.getItem(key)||'{}'));}catch(_){}
+    window.mucyoTVPrefsEnabled=enabled;
+    function apply(value){
+        prefs=clean(value);window.mucyoTVPrefs=prefs;
+        var root=document.documentElement;
+        root.classList.toggle('tv-pref-large',enabled&&prefs.large);
+        root.classList.toggle('tv-pref-contrast',enabled&&prefs.contrast);
+        root.classList.toggle('tv-pref-motion',enabled&&prefs.motion);
+    }
+    window.mucyoTVSavePrefs=function(value){
+        apply(value);
+        try{localStorage.setItem(key,JSON.stringify(prefs));return true;}catch(_){return false;}
+    };
+    apply(prefs);
+})();
+</script>
 </head>
 <body><nav class="mucyo2-bottom" aria-label="Quick navigation">
 <a href="/" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/></svg><span>Home</span></a>
@@ -7853,7 +7977,7 @@ html.mucyo2-player-open .mucyo2-bottom,html:fullscreen .mucyo2-bottom{display:no
     <div class="player-col">
       <div class="screen" id="screen"></div>
       <div class="now-playing" aria-live="polite"><h3 id="nowTitle">Choose an episode</h3><p id="nowMeta" class="muted small"></p><p id="nowEpisodeDescription" class="muted small" hidden></p></div>
-      <div class="player-actions"><a class="action tv-cinema-only" href="/tv">← TV catalog</a><button type="button" id="tvCinemaPlayPause" class="action tv-cinema-only" disabled>Play / pause</button><button type="button" id="previous" class="action" disabled>Previous</button><button type="button" id="next" class="action primary" disabled>Next episode</button><button type="button" id="restart" class="action" disabled>Start over</button><button type="button" class="action" id="mucyo2TvFullscreen">Cinema fullscreen</button><a class="action" id="officialLink" hidden target="_blank" rel="noopener noreferrer">Open official video ↗</a></div>
+      <div class="player-actions"><a class="action tv-cinema-only" href="/tv">← TV catalog</a><a class="action tv-cinema-only" href="/tv/library">My TV library</a><button type="button" id="tvCinemaPlayPause" class="action tv-cinema-only" disabled>Play / pause</button><button type="button" id="previous" class="action" disabled>Previous</button><button type="button" id="next" class="action primary" disabled>Next episode</button><button type="button" id="restart" class="action" disabled>Start over</button><button type="button" class="action" id="mucyo2TvFullscreen">Cinema fullscreen</button><a class="action" id="officialLink" hidden target="_blank" rel="noopener noreferrer">Open official video ↗</a></div>
 
 <details class="mucyo2-shortcuts"><summary>Keyboard shortcuts</summary><span>N: next episode · P: previous episode · F: fullscreen (when focus is outside the video)</span></details><section id="tvReliableBar" class="reliable-bar" hidden aria-label="Playback status"><div class="reliable-copy" role="status" aria-live="polite"><p class="reliable-state" id="tvReliableState">Connecting</p><p class="reliable-message" id="tvReliableMessage"></p></div><div class="reliable-actions"><button id="tvReliableRetry" type="button">Retry video</button></div></section>
 <div class="tv-auto-controls"><label class="tv-auto-toggle"><input type="checkbox" id="autoNext">Auto-play next available episode</label><label class="tv-auto-toggle"><input type="checkbox" id="tvAcrossSeasons">Continue into next season or collection</label></div>
@@ -8393,7 +8517,7 @@ function renderShows(){
 }
 function syncCards(){[...grid.children].forEach(card=>card.setAttribute('aria-pressed',String(Number(card.dataset.show)===showIndex)));}
 function scrollToPlayer(){
-    const reduce=window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const reduce=window.matchMedia('(prefers-reduced-motion:reduce)').matches||!!(window.mucyoTVPrefsEnabled&&window.mucyoTVPrefs.motion);
     get('watchPanel').scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'});
     get('showTitle').focus({preventScroll:true});
 }
@@ -8423,10 +8547,13 @@ function syncEpisodeButtons(){
     });
 }
 function renderCover(){
-    const screen=get('screen'),ep=selectedSeason().episodes[0];
+    const screen=get('screen'),episodes=selectedSeason().episodes;
+    const linked=new URLSearchParams(location.search).get('episode');
+    const idx=episodes.findIndex(item=>item.video===linked);
+    const target=idx>=0?idx:0,ep=episodes[target];
     const cover=el('div','screen-cover');cover.appendChild(thumb(ep.video));
-    const button=el('button','action primary play-start',progress[ep.video]?'▶ Resume first selection':'▶ Play first selection');
-    button.type='button';button.onclick=()=>playEpisode(0);cover.appendChild(button);
+    const button=el('button','action primary play-start',(progress[ep.video]?'▶ Resume ':'▶ Play ')+(idx>=0?ep.title:'first selection'));
+    button.type='button';button.onclick=()=>playEpisode(target);cover.appendChild(button);
     screen.replaceChildren(cover);
 }
 function record(session, ended=false, refresh=false){
@@ -8769,7 +8896,7 @@ function tvCinemaSeriesInit(){
         }catch(_){}
     });
     if(new URLSearchParams(location.search).get('show')){
-        const first=get('episodeList').querySelector('button');
+        const first=get('screen').querySelector('.play-start')||get('episodeList').querySelector('button');
         if(first){try{first.focus({preventScroll:true});get('watchPanel').scrollIntoView({block:'start'});}catch(_){}}
     }
 }
@@ -9286,7 +9413,7 @@ def mucyo_public_page(title,body,script="",mode=""):
     return (APP_PAGE_HEAD.replace("__TITLE__",html_escape(title)).replace("__MODE__",html_escape(mode))
             +body+"<script>"+APP_CLIENT_JS+"\n"+script+"</script></main></body></html>")
 
-def mucyo_send_page(handler,page,head=False):
+def mucyo_send_page(handler,page,head=False,status=200):
     content=page.encode("utf-8")
     tv_hub=urlparse(handler.path).path=="/tv"
     compressed=False
@@ -9304,7 +9431,7 @@ def mucyo_send_page(handler,page,head=False):
                 content=premiere_compress_public(content)
                 compressed=True
             break
-    handler.send_response(200)
+    handler.send_response(status)
     handler.send_header("Content-Type","text/html; charset=utf-8")
     handler.send_header("Content-Length",str(len(content)))
     if tv_hub:handler.send_header("Vary","Accept-Encoding")
@@ -9386,7 +9513,7 @@ def tv_hub_page():
         fallback="https://i.ytimg.com/vi/"+ep["video"]+"/hqdefault.jpg"
         count=sum(len(season["episodes"]) for season in show["seasons"])
         cards.append(card(show["title"],"series",str(count)+" video selections",fallback,"/series?show="+quote(show["id"],safe="")+"&tv=1"))
-    body=f"""<div class="page-top"><div><h1>TV cinema</h1></div><div class="seg"><a class="secondary" href="/?tv=0">Standard website</a><button type="button" class="primary" id="mucyoInstallApp" hidden>Install app</button></div></div>
+    body=f"""<div class="page-top"><div><h1>TV cinema</h1></div><div class="seg"><a class="secondary" href="/tv/library">My TV library</a><a class="secondary" href="/tv/settings">TV settings</a><a class="secondary" href="/?tv=0">Standard website</a><button type="button" class="primary" id="mucyoInstallApp" hidden>Install app</button></div></div>
     <section class="tv-spotlight" aria-label="Selected title"><div><h2 id="hubSpotTitle">Explore movies and series</h2><p id="hubSpotMeta">Choose a title below.</p><a class="primary" id="hubSpotOpen" hidden>Open movie</a></div><div class="tv-spotlight-art"><img id="hubSpotImage" alt="" decoding="async" referrerpolicy="no-referrer" hidden></div></section>
     <div class="tools"><label>Search <input id="hubSearch" type="search" placeholder="Search movies and series"></label><div class="seg" aria-label="Filter by type"><button class="secondary" data-hub-filter="all" aria-pressed="true">All</button><button class="secondary" data-hub-filter="movie" aria-pressed="false">Movies</button><button class="secondary" data-hub-filter="series" aria-pressed="false">TV series</button></div><button type="button" id="hubLite" class="secondary" aria-pressed="false">Text-only mode</button><span id="hubCount" role="status"></span></div>
     <p id="hubEmpty" class="empty" hidden>No matching titles.</p><div class="hub-grid" id="hubGrid">{"".join(cards)}</div>
@@ -9403,6 +9530,7 @@ APP_CLIENT_JS = '\n(function(){\n    const install=document.getElementById(\'muc
 APP_CLIENT_JS=APP_CLIENT_JS.replace("const tv=document.body.dataset.mode==='tv'||new URLSearchParams(location.search).get('tv')==='1';","const autoTVUA=String(navigator.userAgent||'').slice(0,2048);\n    const autoTV=/(?:smart[ _-]?tv|hbbtv|google[ _-]?tv|android[ _-]?tv|[ ;(]aft[a-z0-9]+(?:[^a-z0-9]|$)|bravia|viera|netcast|vidaa|vewd|appletv|roku|web[o0]s[ _-]?tv)/i.test(autoTVUA)||(/(?:tizen|web[o0]s)/i.test(autoTVUA)&&!/(?:mobile|iphone|ipad|ipod|watch|tablet)/i.test(autoTVUA));\n    const tvChoice=new URLSearchParams(location.search).get('tv');\n    const tv=tvChoice!=='0'&&(document.body.dataset.mode==='tv'||tvChoice==='1'||autoTV);")
 APP_PAGE_HEAD=APP_PAGE_HEAD.replace('</style>','\n/* Automatic TV mode: strong remote focus even on browsers lacking :focus-visible. */\n.mucyo-tv-mode a:focus,.mucyo-tv-mode button:focus,.mucyo-tv-mode input:focus,.mucyo-tv-mode select:focus,.mucyo-tv-mode textarea:focus{outline:4px solid #a9d6ff!important;outline-offset:4px!important}\n@media(min-width:900px){\n.mucyo-tv-mode .hub-card-info strong{font-size:21px;line-height:1.35}\n.mucyo-tv-mode .hub-card-info small{font-size:16px}\n.mucyo-tv-mode .hub-grid{gap:26px}\n.mucyo-tv-mode .tools button,.mucyo-tv-mode .tools input,.mucyo-tv-mode nav a,.mucyo-tv-mode .page-top .secondary{min-height:54px;font-size:18px}\n.mucyo-tv-mode .tools label,.mucyo-tv-mode .tools span{font-size:16px}\n}\n\n</style>')
 APP_CLIENT_JS=APP_CLIENT_JS.replace('    function focusable(){\n        return [...document.querySelectorAll(\'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex="0"]\')]\n            .filter(el=>el.tabIndex>=0&&!el.disabled&&!el.closest(\'[hidden],[inert],[aria-hidden="true"]\')&&el.getClientRects().length&&getComputedStyle(el).visibility===\'visible\');\n    }\n    function middle(el){const r=el.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};}\n    document.addEventListener(\'keydown\',event=>{\n        const key=event.key;if(![\'ArrowLeft\',\'ArrowRight\',\'ArrowUp\',\'ArrowDown\'].includes(key)||event.altKey||event.ctrlKey||event.metaKey||event.defaultPrevented)return;\n        const origin=document.activeElement;\n        if(origin?.matches(\'select,textarea,video,iframe,input[type=range],[contenteditable="true"],[role="slider"]\'))return;\n        if(origin?.matches(\'input\')&&(key===\'ArrowLeft\'||key===\'ArrowRight\'))return;\n        const candidates=focusable();if(!candidates.length)return;\n        if(!candidates.includes(origin)){event.preventDefault();candidates[0].focus({preventScroll:true});candidates[0].scrollIntoView({block:\'nearest\',inline:\'nearest\'});return;}\n        const point=middle(origin),horizontal=key===\'ArrowLeft\'||key===\'ArrowRight\',direction=(key===\'ArrowLeft\'||key===\'ArrowUp\')?-1:1;\n        let best=null,score=Infinity;\n        for(const el of candidates){if(el===origin)continue;const p=middle(el),a=horizontal?p.x-point.x:p.y-point.y,b=horizontal?p.y-point.y:p.x-point.x;if(a*direction<5)continue;const weight=Math.abs(a)+Math.abs(b)*2.5;if(weight<score){best=el;score=weight;}}\n        if(best){event.preventDefault();best.focus({preventScroll:true});best.scrollIntoView({block:\'nearest\',inline:\'nearest\'});}\n    });','\n    function tvScope(){\n        var fs=document.fullscreenElement||document.webkitFullscreenElement;\n        if(fs)return fs;\n        var modal=document.getElementById(\'movieDetails\');\n        return modal&&modal.style.display===\'block\'?modal:document;\n    }\n    function tvFocusable(){\n        var scope=tvScope();\n        return Array.prototype.slice.call(scope.querySelectorAll(\'a[href],button,input,select,textarea,summary,iframe[src],[tabindex]\')).filter(function(el){\n            if(el.tabIndex<0||el.disabled||el.closest(\'[hidden],[inert],[aria-hidden="true"]\'))return false;\n            var r=el.getBoundingClientRect();\n            return r.width>0&&r.height>0&&getComputedStyle(el).visibility===\'visible\';\n        });\n    }\n    function tvFocus(el){\n        if(!el)return;\n        try{el.focus({preventScroll:true});el.scrollIntoView({block:\'nearest\',inline:\'nearest\',behavior:\'auto\'});}\n        catch(_){el.focus();}\n    }\n    function tvRectTarget(origin, candidates, key){\n        var h=key===\'ArrowLeft\'||key===\'ArrowRight\',dir=(key===\'ArrowLeft\'||key===\'ArrowUp\')?-1:1;\n        var ax=(origin.left+origin.right)/2,ay=(origin.top+origin.bottom)/2;\n        var best=-1,bestScore=Infinity;\n        candidates.forEach(function(r,i){\n            var dx=(r.left+r.right)/2-ax,dy=(r.top+r.bottom)/2-ay;\n            var ahead=(h?dx:dy)*dir,cross=Math.abs(h?dy:dx);\n            if(ahead<=4)return;\n            var overlap=h?Math.min(origin.bottom,r.bottom)-Math.max(origin.top,r.top):Math.min(origin.right,r.right)-Math.max(origin.left,r.left);\n            var gap=Math.max(0,-overlap);\n            // Prefer aligned rows/columns, then distance, not DOM order.\n            var score=ahead+cross*2.5+gap*3;\n            if(score<bestScore){best=i;bestScore=score;}\n        });\n        return best;\n    }\n    document.addEventListener(\'keydown\',function(event){\n        if(event.altKey||event.ctrlKey||event.metaKey||event.defaultPrevented||event.isComposing)return;\n        var key=event.key||\'\',code=event.keyCode||event.which;\n        var legacy=!key||key===\'Unidentified\';\n        if(legacy){\n            key=({37:\'ArrowLeft\',38:\'ArrowUp\',39:\'ArrowRight\',40:\'ArrowDown\',13:\'Enter\',10009:\'GoBack\',461:\'GoBack\'})[code]||key;\n        }\n        var origin=document.activeElement;\n        var text=origin&&origin.matches(\'textarea,input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=range]),[contenteditable=true]\');\n        var native=origin&&origin.matches(\'select,textarea,video,iframe,input[type=range],[contenteditable=true],[role=slider]\');\n        if((key===\'OK\'||key===\'Select\'||(legacy&&key===\'Enter\'))&&!text&&!native&&origin&&origin.matches(\'a[href],button,summary,input[type=checkbox],input[type=radio]\')&&!origin.disabled){\n            event.preventDefault();origin.click();return;\n        }\n        var back=key===\'BrowserBack\'||key===\'GoBack\'||key===\'Back\'||code===10009||code===461;\n        if(back&&!text&&!native&&!(document.fullscreenElement||document.webkitFullscreenElement)){\n            if(document.getElementById(\'nextBanner\')&&!document.getElementById(\'nextBanner\').hidden){\n                event.preventDefault();document.getElementById(\'cancelNext\').click();return;\n            }\n            var modal=document.getElementById(\'movieDetails\');\n            if(modal&&modal.style.display===\'block\'){\n                event.preventDefault();\n                if(document.getElementById(\'player\')&&!document.getElementById(\'player\').hidden&&typeof closeDetailsPlayer===\'function\')closeDetailsPlayer();\n                else if(typeof closeMovieDetails===\'function\')closeMovieDetails();return;\n            }\n            if(location.pathname===\'/series\'){event.preventDefault();location.assign(\'/tv\');return;}\n        }\n        if([\'ArrowLeft\',\'ArrowRight\',\'ArrowUp\',\'ArrowDown\'].indexOf(key)<0||native||\n            (text&&(key===\'ArrowLeft\'||key===\'ArrowRight\')))return;\n        var nodes=tvFocusable();if(!nodes.length)return;\n        if(nodes.indexOf(origin)<0){event.preventDefault();tvFocus(nodes[0]);return;}\n        var candidates=nodes.filter(function(el){return el!==origin;});\n        var index=tvRectTarget(origin.getBoundingClientRect(),candidates.map(function(el){return el.getBoundingClientRect();}),key);\n        if(index>=0){event.preventDefault();tvFocus(candidates[index]);}\n    },true);')
+APP_PAGE_HEAD=APP_PAGE_HEAD.replace('</style>',"\n/* Device-local accessibility: scoped to TV mode, not a filter over video pixels. */\n.tv-personal-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:16px 0}\n.tv-personal-avatar{width:72px;height:72px;object-fit:contain;border-radius:16px;background:#20324a}\n.tv-personal-panel{background:#152234;border:1px solid #354d68;border-radius:16px;padding:22px;margin:22px 0}\n.tv-personal-panel h2{margin:0 0 12px;font-size:25px}\n.tv-personal-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}\n.tv-personal-item{display:flex;min-width:0;flex-direction:column;justify-content:center;gap:5px;padding:16px;min-height:96px;border:1px solid #405876;border-radius:11px;background:#192b41;color:#f2f7ff;text-decoration:none}\n.tv-personal-item strong{font-size:18px;overflow-wrap:anywhere}\n.tv-personal-item small{font-size:15px;color:#c0d2e8}\n.tv-personal-item progress{width:100%;max-width:380px;accent-color:#86c4ff}\n.tv-personal-panel button,.tv-personal-panel .secondary,.tv-personal-panel .primary{min-height:50px;font-size:17px}\n.tv-personal-panel label{display:grid;gap:8px;color:#e0ebf9;font-weight:650;margin:12px 0}\n.tv-personal-panel input:not([type=checkbox]),.tv-personal-panel select{padding:12px 14px;min-height:50px;width:100%;max-width:520px;color:#fff;background:#17283d;border:1px solid #56718f;border-radius:9px;font:inherit}\n.tv-personal-panel .tv-option{display:flex;align-items:center;gap:13px;min-height:48px}\n.tv-personal-panel input[type=checkbox]{width:23px;height:23px;accent-color:#9ccfff;flex:none}\n.tv-personal-panel form{margin:0}\n.tv-personal-note{color:#b9cae0;max-width:85ch}\n.tv-pref-large body{font-size:19px}\n.tv-pref-large body :is(nav a,button,.secondary,.primary,.hub-card-info strong,.episode-title,.show-title,.tv-personal-item strong,.details-metadata,.details-information p,.tv-personal-panel label){font-size:21px!important;line-height:1.35}\n.tv-pref-large body :is(.hub-card-info small,.episode-label,.episode-description,.tv-personal-item small,.tv-remote-help,.muted,.small){font-size:18px!important;line-height:1.4}\n.tv-pref-contrast body{background:#06090e!important;color:#fff!important}\n.tv-pref-contrast body :is(.tv-personal-panel,.hub-card,.tv-spotlight,.tv-personal-item,.notice,.show-card,.episode-button,.player-controls,.details-topbar){background:#101720!important;border-color:#b4c6dc!important;color:#fff!important}\n.tv-pref-contrast body :is(button,.secondary,.primary){border:2px solid #d9e9ff!important;color:#fff!important;background:#1b304a!important}\n.tv-pref-contrast body :is(small,.muted,.lead,.tv-personal-note,.tv-remote-help,.hub-card-info small){color:#f1f7ff!important}\n.tv-pref-contrast body :focus{outline:5px solid #ffe77a!important;outline-offset:4px!important}\n.tv-pref-motion *, .tv-pref-motion *::before,.tv-pref-motion *::after{animation-duration:0.001ms!important;transition-duration:0.001ms!important;scroll-behavior:auto!important}\n.tv-pref-large video::cue{font-size:130%}\n.tv-pref-contrast video::cue{color:#fff;background-color:#000}\n@media(max-width:650px){.tv-personal-list{grid-template-columns:1fr}.tv-personal-panel{padding:15px}.tv-personal-avatar{width:56px;height:56px}}\n\n</style><script>\n(function(){\n    var q=location.search||'',path=location.pathname||'/',ua=String(navigator.userAgent||'').slice(0,2048);\n    var detected=/(?:smart[ _-]?tv|hbbtv|google[ _-]?tv|android[ _-]?tv|[ ;(]aft[a-z0-9]+(?:[^a-z0-9]|$)|bravia|viera|netcast|vidaa|vewd|appletv|roku|web[o0]s[ _-]?tv)/i.test(ua)||(/(?:tizen|web[o0]s)/i.test(ua)&&!/(?:mobile|iphone|ipad|ipod|watch|tablet)/i.test(ua));\n    var enabled=!/(?:[?&])tv=0(?:&|$)/.test(q)&&(path==='/tv'||path.indexOf('/tv/')===0||/(?:[?&])tv=1(?:&|$)/.test(q)||detected);\n    var key='mucyo_tv_settings_v1';\n    function clean(x){\n        x=x&&typeof x==='object'?x:{};\n        return {large:x.large===true,contrast:x.contrast===true,motion:x.motion===true,lite:x.lite===true,\n            caption:['off','en','fr','rw'].indexOf(x.caption)>=0?x.caption:'off'};\n    }\n    var prefs=clean(null);\n    try{prefs=clean(JSON.parse(localStorage.getItem(key)||'{}'));}catch(_){}\n    window.mucyoTVPrefsEnabled=enabled;\n    function apply(value){\n        prefs=clean(value);window.mucyoTVPrefs=prefs;\n        var root=document.documentElement;\n        root.classList.toggle('tv-pref-large',enabled&&prefs.large);\n        root.classList.toggle('tv-pref-contrast',enabled&&prefs.contrast);\n        root.classList.toggle('tv-pref-motion',enabled&&prefs.motion);\n    }\n    window.mucyoTVSavePrefs=function(value){\n        apply(value);\n        try{localStorage.setItem(key,JSON.stringify(prefs));return true;}catch(_){return false;}\n    };\n    apply(prefs);\n})();\n</script>")
 APP_SERVICE_WORKER = '\n// Network-only service worker. Never cache movies, cookies, private pages,\n// account information, API responses, or third-party media.\nself.addEventListener(\'install\',event=>event.waitUntil(self.skipWaiting()));\nself.addEventListener(\'activate\',event=>{event.waitUntil(self.clients.claim());});\nself.addEventListener(\'fetch\',event=>{\n    const request=event.request,url=new URL(request.url);\n    if(request.method!==\'GET\'||request.mode!==\'navigate\'||url.origin!==self.location.origin||![\'/\',\'/tv\',\'/series\',\'/releases\'].includes(url.pathname))return;\n    event.respondWith(fetch(request).catch(()=>new Response(\'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Connection required</title><body style="background:#101b2a;color:#fff;padding:40px;font:18px system-ui"><h1>Connection required</h1><p>MUCYO MOVIES needs an internet connection to load the catalog and original video players.</p><a href="/" style="color:#9ccaff">Try again</a></body></html>\',{status:503,headers:{\'Content-Type\':\'text/html; charset=utf-8\',\'Cache-Control\':\'no-store\'}})));\n});\n'
 APP_MANIFEST = '{"id":"/","name":"MUCYO MOVIES","short_name":"MUCYO","description":"Family movie and TV discovery and playback using original authorized players.","start_url":"/","scope":"/","display":"standalone","background_color":"#0b121d","theme_color":"#0b121d","icons":[{"src":"/app-icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"/app-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}],"shortcuts":[{"name":"TV mode","url":"/tv"},{"name":"My favourites","url":"/favourites"},{"name":"Release calendar","url":"/releases"}]}'
 APP_ICON_192 = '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'
@@ -9410,6 +9538,7 @@ APP_ICON_512 = 'iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAIAAAB7GkOtAAALWElEQVR42u3dPU4j
 # MUCYO_TV_CINEMA_PLUS_V1
 TV_HUB_JS = "\n(function(){\n    var cards=Array.prototype.slice.call(document.querySelectorAll('.hub-card'));\n    var search=document.getElementById('hubSearch'), count=document.getElementById('hubCount');\n    var buttons=Array.prototype.slice.call(document.querySelectorAll('[data-hub-filter]'));\n    var prev=document.getElementById('hubPrev'),next=document.getElementById('hubNext'),pager=document.getElementById('hubPaging');\n    var pageLabel=document.getElementById('hubPage'),toggle=document.getElementById('hubLite');\n    var title=document.getElementById('hubSpotTitle'),meta=document.getElementById('hubSpotMeta');\n    var spotLink=document.getElementById('hubSpotOpen'),spotImg=document.getElementById('hubSpotImage');\n    var size=18,kind='all',page=0,light=false,chosen=null,matches=[];\n    var stateKey='mucyo_tv_cinema_ui_v1';\n    function readState(){\n        try{\n            var state=JSON.parse(sessionStorage.getItem(stateKey)||'{}');\n            if(['all','movie','series'].indexOf(state.kind)>=0)kind=state.kind;\n            if(typeof state.query==='string')search.value=state.query.slice(0,100);\n            if(Number.isInteger(state.page)&&state.page>=0)page=state.page;\n            light=state.light===true;\n            if(typeof state.href==='string')return state.href;\n        }catch(_){}\n        return '';\n    }\n    function saveState(){\n        try{sessionStorage.setItem(stateKey,JSON.stringify({kind:kind,query:search.value.slice(0,100),page:page,light:light,href:chosen?chosen.getAttribute('href'):''}));}catch(_){}\n    }\n    function focus(node){\n        if(!node)return;\n        try{node.focus({preventScroll:true});node.scrollIntoView({block:'nearest',inline:'nearest'});}\n        catch(_){node.focus();}\n    }\n    function loadArt(card){\n        if(light||!card||card.hidden)return;\n        var img=card.querySelector('img[data-tv-src]');\n        if(img&&!img.getAttribute('src')){\n            img.addEventListener('error',function(){img.hidden=true;},{once:true});\n            img.src=img.getAttribute('data-tv-src');\n        }\n    }\n    function spotlight(card){\n        chosen=card||null;\n        spotLink.hidden=!card;spotImg.hidden=true;\n        if(!card){\n            title.textContent='No matching titles';meta.textContent='Try another search or filter.';\n            spotLink.removeAttribute('href');spotImg.removeAttribute('src');saveState();return;\n        }\n        title.textContent=card.querySelector('strong').textContent;\n        meta.textContent=card.querySelector('small').textContent;\n        spotLink.href=card.getAttribute('href');\n        spotLink.textContent=card.getAttribute('data-kind')==='series'?'Browse episodes':'Open movie';\n        var img=card.querySelector('img[data-tv-src]'),url=img&&img.getAttribute('data-tv-src');\n        if(url&&!light){\n            if(spotImg.getAttribute('src')!==url)spotImg.src=url;\n            spotImg.hidden=spotImg.getAttribute('data-failed')===url;\n        }else spotImg.removeAttribute('src');\n        saveState();\n    }\n    spotImg.addEventListener('error',function(){spotImg.setAttribute('data-failed',spotImg.getAttribute('src')||'');spotImg.hidden=true;});\n    function render(wanted){\n        var q=search.value.trim().toLowerCase();\n        matches=cards.filter(function(card){\n            return (kind==='all'||card.getAttribute('data-kind')===kind)&&card.textContent.toLowerCase().indexOf(q)>=0;\n        });\n        var pages=Math.max(1,Math.ceil(matches.length/size));\n        page=Math.max(0,Math.min(page,pages-1));\n        var visible=matches.slice(page*size,(page+1)*size);\n        cards.forEach(function(card){\n            card.hidden=visible.indexOf(card)<0;\n            if(!card.hidden)loadArt(card);\n        });\n        buttons.forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-hub-filter')===kind));});\n        count.textContent=matches.length+' titles';\n        pager.hidden=pages<=1;\n        prev.disabled=page===0;next.disabled=page>=pages-1;\n        pageLabel.textContent='Page '+(page+1)+' of '+pages;\n        document.getElementById('hubEmpty').hidden=matches.length!==0;\n        toggle.setAttribute('aria-pressed',String(light));toggle.textContent=light?'Show posters':'Text-only mode';\n        document.body.classList.toggle('tv-title-mode',light);\n        var picked=visible.find(function(c){return c.getAttribute('href')===wanted;})||visible[0];\n        spotlight(picked);return picked;\n    }\n    search.addEventListener('input',function(){page=0;render();});\n    buttons.forEach(function(b){b.onclick=function(){kind=b.getAttribute('data-hub-filter');page=0;render();};});\n    prev.onclick=function(){if(page>0){page--;focus(render());}};\n    next.onclick=function(){if((page+1)*size<matches.length){page++;focus(render());}};\n    toggle.onclick=function(){light=!light;render(chosen&&chosen.getAttribute('href'));};\n    cards.forEach(function(card){\n        card.addEventListener('focus',function(){spotlight(card);});\n        card.addEventListener('click',function(){spotlight(card);});\n    });\n    var restored=readState();var selected=render(restored);\n    // Restore the previous title after returning to the TV catalog.\n    if(document.activeElement===document.body&&!location.hash){\n        if(restored&&selected&&selected.getAttribute('href')===restored)focus(selected);\n        else if(!spotLink.hidden)focus(spotLink);\n        else focus(search);\n    }\n})();\n"
 APP_PAGE_HEAD=APP_PAGE_HEAD.replace('</style>','\nbody[data-mode=tv]{background:#090e17;color:#f5f7fc}\nbody[data-mode=tv] header{background:#0d1522;padding:16px 4%;border-color:#27364c}\nbody[data-mode=tv] main{max-width:1800px;padding:24px 4% 56px}\n.tv-spotlight{position:relative;min-height:320px;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(180px,.55fr);align-items:center;gap:30px;padding:36px 5%;border:1px solid #324961;border-radius:20px;background:radial-gradient(ellipse at 83% 45%,#283f5c 0%,#172638 38%,#101927 72%);overflow:hidden}\n.tv-spotlight h2{font-size:clamp(32px,4.2vw,66px);line-height:1.08;letter-spacing:-.035em;margin:15px 0;overflow-wrap:anywhere}\n.tv-spotlight p{color:#bbcae0;font-size:18px;margin:0 0 23px}\n.tv-spotlight-art{height:270px;display:grid;place-items:center;min-width:0}\n.tv-spotlight-art img{max-width:100%;width:100%;height:100%;object-fit:contain;border-radius:12px;filter:drop-shadow(0 12px 22px #050a13)}\n.tv-spotlight .primary{font-size:18px;padding:14px 24px;min-height:54px}\nbody[data-mode=tv] .page-top{margin-bottom:16px}\nbody[data-mode=tv] .page-top h1{font-size:30px;margin:0}\nbody[data-mode=tv] .hub-grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:22px}\nbody[data-mode=tv] .hub-card{background:#141f2e;box-shadow:0 5px 14px #0003;border-radius:12px;transition:none}\nbody[data-mode=tv] .hub-card .hub-art{aspect-ratio:16/10}\nbody[data-mode=tv] .hub-card:focus{background:#274361;border-color:#b4dcff}\nbody[data-mode=tv] .hub-card-info{padding:13px 15px}\n.tv-paging{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:20px 0;flex-wrap:wrap}\n.tv-paging .seg{gap:12px}\n.tv-paging button{min-height:50px}\n.tv-paging p{margin:0;color:#b9c9df}\n.tv-title-mode .hub-art,.tv-title-mode .tv-spotlight-art{display:none}\n.tv-title-mode .tv-spotlight{min-height:180px;grid-template-columns:1fr}\n.tv-title-mode .hub-card-info{padding:22px}\n.tv-remote-help{color:#b7c9e0;font-size:15px}\nbody[data-mode=tv] nav a:focus,body[data-mode=tv] button:focus,body[data-mode=tv] a:focus,body[data-mode=tv] input:focus{outline:4px solid #b2deff!important;outline-offset:4px!important}\n@media(min-width:1300px){body[data-mode=tv] .hub-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}\n@media(max-width:800px){.tv-spotlight{min-height:230px;gap:15px;padding:24px}.tv-spotlight-art{height:175px}.tv-spotlight h2{font-size:30px}body[data-mode=tv] .hub-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}\n@media(max-width:480px){.tv-spotlight{grid-template-columns:1fr}.tv-spotlight-art{display:none}.tv-spotlight h2{font-size:28px}}\n\n</style>')
+TV_HUB_JS=TV_HUB_JS.replace("    toggle.onclick=function(){light=!light;render(chosen&&chosen.getAttribute('href'));};","    toggle.onclick=function(){light=!light;if(window.mucyoTVSavePrefs){var value=Object.assign({},window.mucyoTVPrefs,{lite:light});window.mucyoTVSavePrefs(value);}render(chosen&&chosen.getAttribute('href'));};").replace('            light=state.light===true;','            light=window.mucyoTVPrefsEnabled?!!window.mucyoTVPrefs.lite:state.light===true;')
 FAVOURITE_HTML = '<div class="page-top"><div><h1>My favourites</h1><p class="lead">Your saved movies and personal ratings, synced to your account.</p></div><a href="/#browse" class="secondary">Browse movies</a></div>\n<p id="prefMessage" role="status" class="notice">Loading your account…</p>\n<section id="prefGuest" class="pref-section" hidden><h2>Sign in</h2><p>Favourites and ratings are private and available across your signed-in devices.</p><a href="/profiles" class="primary">Sign in / create profile</a></section>\n<section id="prefFaves" class="pref-section" hidden><h2>Favourite movies</h2><div id="prefFaveList"></div></section>\n<section id="prefRatings" class="pref-section" hidden><h2>Your other rated movies</h2><div id="prefRatingList"></div></section>'
 FAVOURITE_JS = "\nlet prefState=null,prefBusy=false;\nconst prefGet=id=>document.getElementById(id);\nasync function loadPreferences(){\n    try{const r=await fetch('/api/viewer-state',{credentials:'same-origin',cache:'no-store'});if(!r.ok)throw Error();prefState=await r.json();prefGet('prefMessage').textContent=prefState.authenticated?'Your ratings are private. Select a rating or remove a favourite at any time.':'Sign in to see your account favourites.';}\n    catch(_){prefState=null;prefGet('prefMessage').textContent='Could not load your account. Reload and try again.';}\n    renderPreferences();\n}\nasync function savePreference(data){\n    if(prefBusy||!prefState?.authenticated)return;\n    prefBusy=true;renderPreferences();prefGet('prefMessage').textContent='Saving…';\n    try{const r=await fetch('/api/viewer-state',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-Mucyo-CSRF':prefState.csrf},body:JSON.stringify(data)});const result=await r.json();if(!r.ok){if(r.status===401)prefState=null;throw Error(result.error||'Could not save.');}prefState=result;prefGet('prefMessage').textContent='Saved to your account.';}\n    catch(e){prefGet('prefMessage').textContent=e.message;}\n    finally{prefBusy=false;renderPreferences();}\n}\nfunction renderPreferences(){\n    const signed=!!prefState?.authenticated;\n    prefGet('prefGuest').hidden=signed||!prefState;prefGet('prefFaves').hidden=!signed;prefGet('prefRatings').hidden=!signed;\n    const faves=prefGet('prefFaveList'),ratings=prefGet('prefRatingList');faves.replaceChildren();ratings.replaceChildren();\n    if(!signed)return;\n    const items=prefState.movie_preferences||[];\n    function add(item,list){\n        const row=document.createElement('article');row.className='preference-row';\n        const info=document.createElement('div'),title=document.createElement('a'),meta=document.createElement('small');title.href=item.href;title.textContent=item.title;meta.textContent=item.genre+(item.rating?' · Your rating '+item.rating+'/5':' · Not rated');info.append(title,document.createElement('div'),meta);\n        const actions=document.createElement('div');actions.className='preference-actions';\n        const select=document.createElement('select');select.setAttribute('aria-label','Rate '+item.title);select.disabled=prefBusy;\n        for(const n of [0,1,2,3,4,5]){const option=document.createElement('option');option.value=String(n);option.textContent=n?n+' / 5':'No rating';select.appendChild(option);}\n        select.value=String(item.rating||0);select.onchange=()=>savePreference({action:'set_movie_rating',key:item.key,rating:Number(select.value)||null});\n        const fave=document.createElement('button');fave.type='button';fave.className='secondary';fave.textContent=item.favourite?'Remove favourite':'Add favourite';fave.disabled=prefBusy;fave.onclick=()=>savePreference({action:'set_movie_favourite',key:item.key,favourite:!item.favourite});\n        actions.append(select,fave);row.append(info,actions);list.appendChild(row);\n    }\n    for(const item of items){if(item.favourite)add(item,faves);else if(item.rating)add(item,ratings);}\n    for(const [list,text] of [[faves,'No favourites yet. Open a movie and choose Add favourite.'],[ratings,'No other ratings yet.']]){\n        if(!list.children.length){const p=document.createElement('p');p.className='empty';p.textContent=text;list.appendChild(p);}\n    }\n}\nloadPreferences();window.addEventListener('pageshow',event=>{if(event.persisted)loadPreferences();});window.addEventListener('pagehide',()=>{prefState=null;renderPreferences();});\n"
 
@@ -10331,6 +10460,77 @@ def mucyo_auto_tv_redirect(handler):
     handler.send_header("Content-Length", "0")
     handler.end_headers()
     return True
+
+TV_PERSONAL_LIBRARY_HTML='\n<div class="page-top"><div><h1>My TV library</h1><p class="lead">Your profile, saved titles and viewing progress.</p></div><div class="seg"><a class="secondary" href="/tv">TV catalog</a><a class="secondary" href="/tv/settings">TV settings</a></div></div>\n<section class="tv-personal-panel" aria-labelledby="tvProfileTitle">\n    <div class="tv-personal-row"><img id="tvProfileAvatar" class="tv-personal-avatar" alt="" width="72" height="72" hidden><div><h2 id="tvProfileTitle">Your profile</h2><p id="tvProfileStatus" role="status">Checking sign-in…</p></div></div>\n    <div id="tvGuestActions" class="seg" hidden><a class="primary" href="/tv/signin">Sign in with your profile</a><a class="secondary" href="/profiles?mode=register">Create an account</a></div>\n    <div id="tvAccountActions" class="seg" hidden><a class="primary" href="/tv/signin">Switch profile</a><a class="secondary" href="/profiles">Manage account</a><form method="post" action="/logout?tv=1"><button type="submit">Sign out</button></form></div>\n</section>\n<section class="tv-personal-panel" aria-labelledby="tvContinueTitle">\n    <h2 id="tvContinueTitle">Continue watching</h2>\n    <p class="tv-personal-note">Exact playback positions are saved in this browser, not in profiles. Anyone using this browser can reveal its saved positions; they are not synced across devices.</p>\n    <button type="button" id="tvDeviceReveal" aria-expanded="false" aria-controls="tvDeviceProgress">Show this TV\'s saved progress</button>\n    <div id="tvDeviceProgress" hidden><p id="tvDeviceStatus" role="status"></p><div id="tvDeviceList" class="tv-personal-list"></div></div>\n</section>\n<div id="tvPrivateLibrary" hidden>\n    <section class="tv-personal-panel"><div class="tv-personal-row"><h2>Movie watchlist</h2><a class="secondary" href="/watchlist">Manage watchlist</a></div><div id="tvLibraryMovies" class="tv-personal-list"></div></section>\n    <section class="tv-personal-panel"><div class="tv-personal-row"><h2>Favourite movies</h2><a class="secondary" href="/favourites">Manage favourites</a></div><div id="tvLibraryFavourites" class="tv-personal-list"></div></section>\n    <section class="tv-personal-panel"><div class="tv-personal-row"><h2>TV watchlist</h2><a class="secondary" href="/series?tv=1#tvWatchlist">Manage TV watchlist</a></div><div id="tvLibrarySeries" class="tv-personal-list"></div></section>\n    <section class="tv-personal-panel"><div class="tv-personal-row"><h2>Recently opened on this account</h2><a class="secondary" href="/history">History settings</a></div><p class="tv-personal-note">Available when account history is enabled. These are previously opened titles, not exact playback positions.</p><div id="tvLibraryHistory" class="tv-personal-list"></div></section>\n</div>\n'
+TV_PERSONAL_LIBRARY_JS='\n(function(){\n    var get=function(id){return document.getElementById(id);};\n    var profile=get(\'tvProfileTitle\'),status=get(\'tvProfileStatus\'),avatar=get(\'tvProfileAvatar\');\n    var sections=[\'tvLibraryMovies\',\'tvLibraryFavourites\',\'tvLibrarySeries\',\'tvLibraryHistory\'];\n    var epoch=0,catalog={movies:[],episodes:[]};\n    try{catalog=JSON.parse(get(\'tvResumeCatalog\').textContent);}catch(_){}\n    function elem(tag,text,cls){\n        var n=document.createElement(tag);if(text!=null)n.textContent=String(text);if(cls)n.className=cls;return n;\n    }\n    function movieLink(title){return \'/?movie=\'+encodeURIComponent(title)+\'&tv=1\';}\n    function seriesLink(id,ep){return \'/series?show=\'+encodeURIComponent(id)+(ep?\'&episode=\'+encodeURIComponent(ep):\'\')+\'&tv=1\';}\n    function validVideo(value){return typeof value===\'string\'&&/^[A-Za-z0-9_-]{11}$/.test(value);}\n    function put(parent,item){\n        // The API emits only known catalog identifiers and titles. Construct\n        // same-origin links, never trust arbitrary href or HTML from storage.\n        var href=item.kind===\'series\'&&typeof item.show===\'string\'?seriesLink(item.show,validVideo(item.video)?item.video:null):\n            item.kind===\'movie\'&&typeof item.title===\'string\'?movieLink(item.title):\'\';\n        if(!href)return false;\n        var a=elem(\'a\',null,\'tv-personal-item\');a.href=href;\n        a.appendChild(elem(\'strong\',item.title||\'Title\'));\n        if(item.meta)a.appendChild(elem(\'small\',item.meta));\n        if(item.duration>0&&item.time>=0&&item.time<item.duration){\n            var bar=elem(\'progress\');bar.max=item.duration;bar.value=item.time;bar.setAttribute(\'aria-label\',\'Saved playback position\');a.appendChild(bar);\n        }\n        parent.appendChild(a);return true;\n    }\n    function fill(id,items,message){\n        var root=get(id);root.textContent=\'\';var count=0;\n        (Array.isArray(items)?items:[]).forEach(function(item){if(item&&put(root,item))count++;});\n        if(!count)root.appendChild(elem(\'p\',message,\'tv-personal-note\'));\n    }\n    function clearAccount(){\n        profile.textContent=\'Your profile\';avatar.hidden=true;avatar.removeAttribute(\'src\');\n        get(\'tvPrivateLibrary\').hidden=true;get(\'tvGuestActions\').hidden=true;get(\'tvAccountActions\').hidden=true;\n        sections.forEach(function(id){get(id).textContent=\'\';});\n    }\n    async function refresh(){\n        var stamp=++epoch;clearAccount();status.textContent=\'Checking sign-in…\';\n        try{\n            var response=await fetch(\'/api/tv-library\',{credentials:\'same-origin\',cache:\'no-store\'});\n            if(!response.ok)throw new Error();\n            var state=await response.json();\n            if(stamp!==epoch)return;\n            if(!state.authenticated){status.textContent=\'Sign in to see your private watchlists and favourite movies.\';get(\'tvGuestActions\').hidden=false;return;}\n            profile.textContent=String(state.name||\'Your profile\');\n            if(typeof state.avatar===\'string\'&&/^[a-z0-9_-]{1,40}$/.test(state.avatar)){avatar.src=\'/avatars/\'+state.avatar+\'.png?v=1\';avatar.hidden=false;}\n            status.textContent=\'Signed in. Switch profile requires its username and password.\';\n            get(\'tvAccountActions\').hidden=false;\n            fill(\'tvLibraryMovies\',state.watchlist,\'Your movie watchlist is empty.\');\n            fill(\'tvLibraryFavourites\',state.favourites,\'No favourite movies yet.\');\n            fill(\'tvLibrarySeries\',state.series,\'No saved TV series yet.\');\n            fill(\'tvLibraryHistory\',state.history,state.history_enabled?\'No history yet.\':\'Account history is off.\');\n            get(\'tvPrivateLibrary\').hidden=false;\n        }catch(_){if(stamp===epoch){status.textContent=\'Account unavailable. Refresh to try again.\';get(\'tvGuestActions\').hidden=false;}}\n    }\n    function readStore(key){\n        try{var raw=JSON.parse(localStorage.getItem(key)||\'{}\');return raw&&typeof raw===\'object\'&&!Array.isArray(raw)?raw:{};}catch(_){return {};}\n    }\n    function validProgress(t,d,u){return Number.isFinite(t)&&Number.isFinite(d)&&Number.isFinite(u)&&t>=1&&d>t&&d<=86400&&u>=0;}\n    function timeText(seconds){var n=Math.floor(seconds);return Math.floor(n/60)+\':\'+String(n%60).padStart(2,\'0\');}\n    function renderDevice(){\n        var movies=readStore(\'mucyoContinueWatchingV1\'),episodes=readStore(\'mucyo_tv_progress_v2\'),rows=[];\n        (catalog.movies||[]).forEach(function(m){\n            var r=movies[String(m.id)];\n            if(r&&r.video===m.video&&validProgress(r.seconds,r.duration,r.updated))\n                rows.push({kind:\'movie\',title:m.title,time:r.seconds,duration:r.duration,updated:r.updated,meta:\'Resume at \'+timeText(r.seconds)});\n        });\n        (catalog.episodes||[]).forEach(function(e){\n            var r=episodes[e.video];\n            if(r&&validVideo(e.video)&&r.time>=5&&validProgress(r.time,r.duration,r.updated))\n                rows.push({kind:\'series\',show:e.show,video:e.video,title:e.title,time:r.time,duration:r.duration,updated:r.updated,meta:e.detail+\' · Resume at \'+timeText(r.time)});\n        });\n        rows.sort(function(a,b){return b.updated-a.updated;});\n        fill(\'tvDeviceList\',rows.slice(0,20),\'No supported saved playback positions on this TV yet.\');\n        get(\'tvDeviceStatus\').textContent=rows.length?rows.length+\' saved position\'+(rows.length===1?\'\':\'s\')+\' on this browser. Open a title, then press Resume or Play.\':\'\';\n    }\n    function hideDevice(){\n        get(\'tvDeviceProgress\').hidden=true;get(\'tvDeviceList\').textContent=\'\';get(\'tvDeviceStatus\').textContent=\'\';\n        get(\'tvDeviceReveal\').setAttribute(\'aria-expanded\',\'false\');get(\'tvDeviceReveal\').textContent="Show this TV\'s saved progress";\n    }\n    get(\'tvDeviceReveal\').onclick=function(){\n        if(!get(\'tvDeviceProgress\').hidden){hideDevice();return;}\n        renderDevice();get(\'tvDeviceProgress\').hidden=false;\n        get(\'tvDeviceReveal\').setAttribute(\'aria-expanded\',\'true\');get(\'tvDeviceReveal\').textContent=\'Hide device progress\';\n    };\n    window.addEventListener(\'pagehide\',function(){epoch++;clearAccount();hideDevice();});\n    window.addEventListener(\'pageshow\',function(event){if(event.persisted)refresh();});\n    window.addEventListener(\'focus\',function(){if(!document.hidden)refresh();});\n    refresh();\n})();\n'
+TV_PERSONAL_SETTINGS_HTML='\n<div class="page-top"><div><h1>TV settings</h1><p class="lead">Adjust this TV\'s playback and display preferences.</p></div><div class="seg"><a class="secondary" href="/tv">TV catalog</a><a class="secondary" href="/tv/library">My TV library</a></div></div>\n<form id="tvSettingsForm">\n<section class="tv-personal-panel"><h2>Display &amp; accessibility</h2>\n<label class="tv-option"><input id="tvSettingLarge" type="checkbox">Larger text and controls</label>\n<label class="tv-option"><input id="tvSettingContrast" type="checkbox">High contrast interface</label>\n<label class="tv-option"><input id="tvSettingMotion" type="checkbox">Reduce animation and scrolling effects</label>\n<label class="tv-option"><input id="tvSettingLite" type="checkbox">Text-only TV catalog (fewer poster requests)</label>\n</section>\n<section class="tv-personal-panel"><h2>Playback</h2>\n<label class="tv-option"><input id="tvSettingNext" type="checkbox">Auto-play the next episode</label>\n<label class="tv-option"><input id="tvSettingAcross" type="checkbox">Continue to the next listed season or collection</label>\n<label for="tvSettingCaption">Preferred subtitles for direct videos<select id="tvSettingCaption"><option value="off">Off</option><option value="en">English</option><option value="fr">French</option><option value="rw">Kinyarwanda</option></select></label>\n<p class="tv-personal-note">A preferred language is used only when a matching subtitle file exists. YouTube and other embedded players use their own caption settings and may not provide captions.</p>\n</section>\n<div class="seg"><button class="primary" type="submit">Save settings</button><button type="button" id="tvSettingsReset">Restore defaults</button></div><p id="tvSettingsStatus" role="status" class="tv-personal-note"></p>\n</form>\n'
+TV_PERSONAL_SETTINGS_JS="\n(function(){\n    var g=function(id){return document.getElementById(id);};\n    var p=window.mucyoTVPrefs||{};\n    function read(key){try{return localStorage.getItem(key)==='1';}catch(_){return false;}}\n    function show(v,next,across){\n        g('tvSettingLarge').checked=!!v.large;g('tvSettingContrast').checked=!!v.contrast;\n        g('tvSettingMotion').checked=!!v.motion;g('tvSettingLite').checked=!!v.lite;\n        g('tvSettingCaption').value=v.caption||'off';\n        g('tvSettingNext').checked=next;g('tvSettingAcross').checked=across;\n    }\n    function values(){return {large:g('tvSettingLarge').checked,contrast:g('tvSettingContrast').checked,\n        motion:g('tvSettingMotion').checked,lite:g('tvSettingLite').checked,caption:g('tvSettingCaption').value};}\n    function save(){\n        var ok=window.mucyoTVSavePrefs(values());\n        try{localStorage.setItem('mucyo_tv_auto_next_v1',g('tvSettingNext').checked?'1':'0');\n            localStorage.setItem('mucyo_tv_across_seasons_v1',g('tvSettingAcross').checked?'1':'0');\n        }catch(_){ok=false;}\n        g('tvSettingsStatus').textContent=ok?'Settings saved on this TV.':'Browser storage is unavailable. Some changes may last only on this page.';\n    }\n    show(p,read('mucyo_tv_auto_next_v1'),read('mucyo_tv_across_seasons_v1'));\n    g('tvSettingsForm').addEventListener('submit',function(e){e.preventDefault();save();});\n    g('tvSettingsReset').onclick=function(){show({caption:'off'},false,false);save();};\n})();\n"
+TV_PERSONAL_SIGNIN_HTML='\n<div class="page-top"><div><h1>Select a TV profile</h1><p class="lead">Sign in to your own account to access your watchlists.</p></div><a class="secondary" href="/tv/library">Back to TV library</a></div>\n<section class="tv-personal-panel" style="max-width:620px"><h2>Sign in</h2>__NOTICE__\n<form method="post" action="/login"><input type="hidden" name="return_tv" value="1"><label>Username<input name="username" type="text" maxlength="80" autocomplete="username" required></label><label>Password<input name="password" type="password" maxlength="1024" autocomplete="current-password" required></label><button class="primary" type="submit">Sign in</button></form>\n<p class="tv-personal-note">Switching profiles requires the other account\'s password. Your current account stays signed in until a new sign-in succeeds.</p><a class="secondary" href="/profiles?mode=register">Create an account</a></section>\n'
+
+# MUCYO_TV_PERSONAL_CENTER_V1
+def tv_personal_library_page():
+    # Public catalog identifiers only. No account data or browser history is embedded.
+    movies=[]
+    for movie in get_catalog():
+        if (video_is_available(movie) and not youtube_full_movie_id(movie)
+                and not archive_movie_id(movie)):
+            movies.append({"id":movie["id"],"title":movie["title"],"video":movie["video"]})
+    episodes=[]
+    for show in TV_SERIES:
+        for group in show["seasons"]:
+            for ep in group["episodes"]:
+                episodes.append({"show":show["id"],"video":ep["video"],"title":show["title"],
+                    "detail":group["label"]+" · "+ep["title"]})
+    data=json.dumps({"movies":movies,"episodes":episodes},ensure_ascii=True,separators=(",",":"))
+    data=data.replace("<",chr(92)+"u003c").replace(">",chr(92)+"u003e").replace("&",chr(92)+"u0026")
+    body=TV_PERSONAL_LIBRARY_HTML+'<script type="application/json" id="tvResumeCatalog">'+data+'</script>'
+    return mucyo_public_page("My TV library",body,TV_PERSONAL_LIBRARY_JS,"tv")
+
+def tv_personal_settings_page():
+    return mucyo_public_page("TV settings",TV_PERSONAL_SETTINGS_HTML,TV_PERSONAL_SETTINGS_JS,"tv")
+
+def tv_personal_signin_page(message=""):
+    notice='<p role="alert" class="notice">'+html_escape(message)+'</p>' if message else ""
+    return mucyo_public_page("Select a TV profile",TV_PERSONAL_SIGNIN_HTML.replace("__NOTICE__",notice),"","tv")
+
+def tv_personal_state(handler):
+    username,token=viewer_identity(handler)
+    if not username:
+        viewer_reply(handler,{"authenticated":False});return
+    try:
+        shows,episodes=viewer_indices()
+        with get_database() as db:
+            profile=db.execute("SELECT profile_name,avatar FROM users WHERE username=?",(username,)).fetchone()
+            if not profile:
+                viewer_reply(handler,{"authenticated":False});return
+            movies=viewer_movie_map(db)
+            by_title={m["title"]:m for m in movies.values()}
+            def movie_item(movie,meta):
+                return {"kind":"movie","title":movie["title"],"meta":meta}
+            watchlist=[]
+            for (title,) in db.execute("SELECT movie_title FROM watchlist WHERE username=? ORDER BY id DESC",(username,)).fetchall():
+                if title in by_title:watchlist.append(movie_item(by_title[title],"Saved movie"))
+            favourites=[]
+            for p in get_movie_preferences(db,username,movies):
+                if p["favourite"]:
+                    favourites.append({"kind":"movie","title":p["title"],"meta":"Favourite"+(" · "+str(p["rating"])+"/5" if p["rating"] else "")})
+            series=[]
+            for (sid,) in db.execute("SELECT series_id FROM tv_watchlist WHERE username=? ORDER BY added_at DESC,series_id",(username,)).fetchall():
+                if sid in shows:series.append({"kind":"series","show":sid,"title":shows[sid]["title"],"meta":"Saved series"})
+            pref=db.execute("SELECT history_enabled FROM viewer_preferences WHERE username=?",(username,)).fetchone()
+            enabled=bool(pref and pref[0])
+            history=[]
+            if enabled:
+                for kind,key in db.execute("SELECT kind,item_key FROM viewer_history WHERE username=? ORDER BY updated_at DESC LIMIT 30",(username,)).fetchall():
+                    if kind=="movie" and key in movies:history.append(movie_item(movies[key],"Previously opened"))
+                    elif kind=="episode" and key in episodes:
+                        show,group,ep=episodes[key]
+                        history.append({"kind":"series","show":show["id"],"video":key,"title":show["title"],"meta":group["label"]+" · "+ep["title"]})
+        # Return no credential material, usernames, CSRF tokens or other profiles.
+        viewer_reply(handler,{"authenticated":True,"name":profile[0],"avatar":normalize_avatar(profile[1]) or "cinema",
+            "watchlist":watchlist,"favourites":favourites,"series":series,"history_enabled":enabled,"history":history})
+    except Exception:
+        viewer_reply(handler,{"error":"Account data is temporarily unavailable."},503)
 
 class Website(BaseHTTPRequestHandler):
     def admin_send(self, title, content, status=200, cookie=None, media_page=False, health_page=False):
@@ -11313,7 +11513,7 @@ p{margin:0;color:#adbed3}
         self.end_headers()
         self.wfile.write(encoded)
 
-    def logout_page(self):
+    def logout_page(self,tv=False):
         cookie = SimpleCookie()
         try:
             cookie.load(self.headers.get("Cookie", ""))
@@ -11325,7 +11525,7 @@ p{margin:0;color:#adbed3}
         self.send_response(303)
         self.send_header("Set-Cookie", "session=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict" + ("; Secure" if os.environ.get("RENDER") or os.environ.get("MUCYO_ADMIN_HTTPS") == "1" else ""))
         self.send_header("Cache-Control", "no-store")
-        self.send_header("Location", "/")
+        self.send_header("Location", "/tv/library" if tv else "/")
         self.end_headers()
 
 
@@ -11379,11 +11579,11 @@ p{margin:0;color:#adbed3}
         from urllib.parse import parse_qs
 
         # Account and watchlist writes must come from the site's own forms.
-        if self.path in ("/watchlist/add", "/watchlist/remove", "/account/update-profile", "/account/change-password", "/logout", "/login", "/register") and self.headers.get("Sec-Fetch-Site", "") not in ("", "same-origin", "none"):
+        if self.path in ("/watchlist/add", "/watchlist/remove", "/account/update-profile", "/account/change-password", "/logout", "/logout?tv=1", "/login", "/register") and self.headers.get("Sec-Fetch-Site", "") not in ("", "same-origin", "none"):
             self.send_error(403, "Cross-site account request rejected.")
             return
-        if self.path == "/logout":
-            self.logout_page()
+        if self.path in ("/logout","/logout?tv=1"):
+            self.logout_page(tv=self.path=="/logout?tv=1")
             return
 
         length = int(self.headers.get("Content-Length", 0))
@@ -11504,6 +11704,7 @@ p{margin:0;color:#adbed3}
             return
 
         if self.path == "/login":
+            return_tv = form.get("return_tv", [""])[0] == "1"
             username = form.get("username", [""])[0].strip()
             password = form.get("password", [""])[0]
 
@@ -11522,6 +11723,11 @@ p{margin:0;color:#adbed3}
                 ).hex()
 
                 if secrets.compare_digest(expected_hash, user[1]):
+                    if return_tv:
+                        _, old_token=viewer_identity(self)
+                        if old_token:
+                            sessions.pop(old_token,None)
+                            watchlist_removals.pop(old_token,None)
                     token = secrets.token_urlsafe(32)
                     sessions[token] = username
 
@@ -11530,11 +11736,14 @@ p{margin:0;color:#adbed3}
                         "Set-Cookie",
                         f"session={token}; HttpOnly; SameSite=Strict; Path=/" + ("; Secure" if os.environ.get("RENDER") or os.environ.get("MUCYO_ADMIN_HTTPS") == "1" else "")
                     )
-                    self.send_header("Location", "/")
+                    self.send_header("Location", "/tv/library" if return_tv else "/")
                     self.end_headers()
                     return
 
-            self.login_page(mode="signin", message="Incorrect username or password. Please try again.", error=True, username=username, status=401)
+            if return_tv:
+                mucyo_send_page(self,tv_personal_signin_page("Incorrect username or password. Please try again."),status=401)
+            else:
+                self.login_page(mode="signin", message="Incorrect username or password. Please try again.", error=True, username=username, status=401)
             return
 
         # Account settings require an active login session.
@@ -11649,6 +11858,12 @@ p{margin:0;color:#adbed3}
         app_path=urlparse(self.path).path
         if mucyo_auto_tv_redirect(self):
             return
+        if app_path in ("/tv/library","/tv/settings","/tv/signin"):
+            try:
+                page=tv_personal_library_page() if app_path=="/tv/library" else tv_personal_settings_page() if app_path=="/tv/settings" else tv_personal_signin_page()
+                mucyo_send_page(self,page,head=True)
+            except Exception:self.send_error(503,"Page temporarily unavailable")
+            return
         if app_path == "/tv":
             try:mucyo_send_page(self,tv_hub_page(),head=True)
             except Exception:self.send_error(503,"Page temporarily unavailable")
@@ -11677,6 +11892,15 @@ p{margin:0;color:#adbed3}
     def do_GET(self):
         app_path=urlparse(self.path).path
         if mucyo_auto_tv_redirect(self):
+            return
+        if app_path in ("/tv/library","/tv/settings","/tv/signin"):
+            try:
+                page=tv_personal_library_page() if app_path=="/tv/library" else tv_personal_settings_page() if app_path=="/tv/settings" else tv_personal_signin_page()
+                mucyo_send_page(self,page,head=False)
+            except Exception:self.send_error(503,"Page temporarily unavailable")
+            return
+        if app_path == "/api/tv-library":
+            tv_personal_state(self)
             return
         if app_path in ("/lite","/quiz"):
             try:cinematic_catalog_response(self,studio_lite_page() if app_path=="/lite" else studio_quiz_page())
