@@ -1952,6 +1952,7 @@ def initialize_catalog(seed=True):
             reliable_seed_movies(db)
             premiere_seed_movies(db)
             club_seed_movies(db)
+            studio_seed_movies(db)
 
 
 def launch_cutoff(days):
@@ -2385,6 +2386,17 @@ for _club_row in CLUB_NEW_FILMS:
     BATCH_THUMBNAILS.setdefault(_title,"https://i.ytimg.com/vi/"+_video+"/hqdefault.jpg")
     BATCH_VIDEO_IDS.setdefault(_title,_video)
 SHORT_FILM_TITLES = SHORT_FILM_TITLES | {r[0] for r in CLUB_NEW_FILMS}
+
+STUDIO_NEW_FILMS=[('Franklin and the Turtle Lake Treasure', 'adventure', 'Franklin and his friends set out on a treasure hunt and discover the importance of family.', '2006', '', 'P6CY90KBOsk', 'Treehouse Direct', 'feature', 'https://www.classification.gov.au/titles/franklin-and-turtle-lake-treasure'), ('The Mountain of SGaana', 'animation', 'A young woman ventures into a spirit world in a story inspired by Haida traditions.', '2017', '10 min', 'fqqneusv2XY', 'National Film Board of Canada', 'short', 'https://www.youtube.com/watch?v=fqqneusv2XY'), ("Hedgehog's Home", 'animation', 'A little hedgehog shows his forest neighbours why his home means so much to him.', '2017', '10 min', 'wXCeZEwmZEk', 'National Film Board of Canada', 'short', 'https://www.nfb.ca/distribution/film/hedgehogs_home'), ('The Bear and the Mouse', 'adventure', 'A small mouse returns a kindness to a much larger animal in a fable about friendship.', '1966', '', 'XzO8GTkqT3s', 'National Film Board of Canada', 'short', 'https://www.youtube.com/watch?v=XzO8GTkqT3s'), ('The Owl and the Lemming', 'animation', 'A stop-motion puppet film retells a traditional Inuit animal tale.', '1971', '6 min', 'b0hs5hm252w', 'National Film Board of Canada', 'short', 'https://www.youtube.com/watch?v=b0hs5hm252w')]
+
+for _studio_row in STUDIO_NEW_FILMS:
+    _title,_,_,_,_,_video,_publisher,_kind,_review=_studio_row
+    YOUTUBE_FULL_MOVIES.setdefault(_title,_video)
+    COMPLETE_RELEASE_CREDITS.setdefault(_title,"Official publisher release from "+_publisher+". Original YouTube player only; availability varies by country.")
+    BATCH_THUMBNAILS.setdefault(_title,"https://i.ytimg.com/vi/"+_video+"/hqdefault.jpg")
+    BATCH_VIDEO_IDS.setdefault(_title,_video)
+SHORT_FILM_TITLES=SHORT_FILM_TITLES|{r[0] for r in STUDIO_NEW_FILMS if r[7]=="short"}
+FEATURE_FILM_TITLES=FEATURE_FILM_TITLES|{r[0] for r in STUDIO_NEW_FILMS if r[7]=="feature"}
 
 def youtube_full_movie_id(movie):
     video_id = YOUTUBE_FULL_MOVIES.get(movie.get("title"))
@@ -4011,6 +4023,26 @@ body{background:#0a101b;color:#eef3f9}
 #clubDiscoveryLinks{display:flex;gap:12px;flex-wrap:wrap;margin:0 auto 20px;width:88%;max-width:1500px}
 #clubDiscoveryLinks a{color:#e9f2fd;background:#1a3049;border:1px solid #506e8d;border-radius:8px;padding:10px 15px;text-decoration:none;font:600 14px system-ui}
 #clubDiscoveryLinks a:hover{background:#2d4966}
+
+#studioPlayerTools{background:#17263b;border:1px solid #3d5571;border-radius:11px;margin:12px 0 15px;padding:12px 15px;color:#dceafa}
+#studioPlayerTools summary{cursor:pointer;font-weight:650;min-height:36px;display:list-item}
+#studioPlayerTools[hidden]{display:none!important}
+.studio-player-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start;margin:10px 0}
+.studio-player-grid label{display:block;font-size:13px;line-height:1.5;color:#c2d6ec;font-weight:600}
+.studio-player-field{display:flex;gap:6px;align-items:center}
+.studio-player-grid input,.studio-player-grid button,.studio-player-grid select{background:#233d57;color:#eaf4ff;border:1px solid #506c85;font:inherit;font-size:14px;border-radius:8px;min-height:44px;padding:8px 10px;max-width:100%}
+.studio-player-grid input,.studio-player-grid select{width:100%;min-width:0}.studio-player-grid button{cursor:pointer}.studio-player-grid button:disabled{opacity:.45}
+#studioLoop[aria-pressed="true"]{background:#24534a}.studio-player-grid small,#studioTimerNote,.studio-player-stats,#studioPlayerMessage{font-size:12px;color:#bdd0e7;line-height:1.5;margin:6px 0}
+#clubDiscoveryLinks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#clubDiscoveryLinks a{display:flex;align-items:center;justify-content:center;min-width:0;min-height:52px;text-align:center}
+#studioLiteLink{border-color:#649f87!important;background:#22463e!important}
+@media(max-width:700px){#clubDiscoveryLinks{grid-template-columns:repeat(2,minmax(0,1fr));width:92%;gap:8px}#clubDiscoveryLinks a{min-height:54px;padding:10px 8px;font-size:13px}
+  #studioPlayerTools{padding:10px}.studio-player-grid{grid-template-columns:1fr;gap:8px}
+  #movieDetails .details-player-actions button{min-height:44px}
+  .mucyo2-bottom{padding-top:6px!important;padding-bottom:calc(6px + env(safe-area-inset-bottom))!important}
+  .mucyo2-bottom a{min-height:50px!important}
+}
+
 </style>
 </head>
 
@@ -4050,6 +4082,7 @@ body{background:#0a101b;color:#eef3f9}
         <a href="/tv">TV mode</a>
         <button type="button" id="mucyoInstallApp" hidden>Install app</button>
         <a href="#trendingMovies">Trending</a>
+        <a href="/lite">Lite catalog</a>
         <button type="button" id="mucyoLowData" aria-pressed="false" title="Reloads the page using your chosen data setting">Low data</button>
         <label class="mucyo2-lang"><span>Language</span><select id="mucyo2Language" aria-label="Language"><option value="en">English</option><option value="fr">Français</option><option value="rw">Kinyarwanda</option></select></label>
         <a href="/#mucyoUpdates">Updates</a>
@@ -4099,7 +4132,7 @@ body{background:#0a101b;color:#eef3f9}
   <a href="/series"><strong>TV series</strong><small id="premiereSeriesCount">Browse episodes</small></a>
   <a href="#discoveryPlaylists"><strong>My playlists</strong><small>Your private library</small></a>
 </nav>
-<nav id="clubDiscoveryLinks" aria-label="Explore and request"><a href="/clubs">Cinema clubs</a><a href="/requests">Request a movie or TV series</a></nav>
+<nav id="clubDiscoveryLinks" aria-label="Explore and request"><a href="/clubs">Cinema clubs</a><a href="/requests">Request a title</a><a href="/quiz">Movie quiz</a><a id="studioLiteLink" href="/lite">Lite catalog</a></nav>
 <section id="mucyoUpdates" class="mucyo2-updates" aria-labelledby="mucyoUpdateHeading">
 <details id="mucyo2Notifications"><summary><div><h2 id="mucyoUpdateHeading">Notifications</h2><span id="mucyo2Unread" aria-live="polite"></span></div><span aria-hidden="true">⌄</span></summary>
 <div class="mucyo2-note-tools"><button id="mucyo2MarkRead" type="button">Mark all read</button><a href="/releases">Releases</a></div>
@@ -4365,6 +4398,17 @@ body{background:#0a101b;color:#eef3f9}
  <label id="premiereFitLabel" hidden>Picture <select id="premiereFit"><option value="fit">Fit screen</option><option value="fill">Fill screen (crop)</option></select></label>
  <label id="clubSubtitleLabel" hidden>Subtitles <select id="clubSubtitleSelect"><option value="off">Off</option></select></label><span id="clubSubtitleNote" role="status"></span><span id="premierePlayerInfo">Original provider player</span><p id="premierePlayerStatus" role="status"></p>
 </div>
+
+<details id="studioPlayerTools" hidden><summary>Advanced direct-video controls</summary>
+  <div class="studio-player-grid">
+    <form id="studioJumpForm"><label for="studioJump">Jump to time</label><div class="studio-player-field"><input id="studioJump" inputmode="text" maxlength="12" placeholder="12:30" aria-describedby="studioJumpHelp"><button type="submit" id="studioJumpButton" disabled>Go</button></div><small id="studioJumpHelp">Seconds, mm:ss or hh:mm:ss.</small></form>
+    <label for="studioSleep">Pause timer<select id="studioSleep"><option value="0">Off</option><option value="15">Pause in 15 minutes</option><option value="30">Pause in 30 minutes</option><option value="60">Pause in 60 minutes</option></select></label>
+    <div><button id="studioLoop" type="button" aria-pressed="false">Repeat video: off</button><p id="studioTimerNote" aria-live="polite"></p></div>
+  </div>
+  <p id="studioPlayerStats" class="studio-player-stats">Video information loads when playback starts.</p>
+  <p id="studioPlayerMessage" role="status"></p>
+</details>
+
         <div id="trailerContainer" style="display:none">
             <iframe id="trailerFrame" title="Movie trailer" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
         </div>
@@ -5218,6 +5262,83 @@ function clubCaptionMode(movie,kind){
     label.hidden=select.options.length<=1;
     note.textContent=label.hidden?"No subtitle files have been supplied for this video.":"Choose a subtitle language before entering fullscreen.";
 }
+
+// Studio controls only operate the site's native video element.
+let studioTimer=null,studioDeadline=0,studioStatsAt=0;
+function studioTimerStop(){
+    if(studioTimer!==null)clearTimeout(studioTimer);
+    studioTimer=null;studioDeadline=0;
+    document.getElementById("studioSleep").value="0";
+}
+function studioPauseNow(){
+    if(!studioDeadline||Date.now()<studioDeadline)return;
+    studioTimerStop();
+    if(currentDirectMovie){player.pause();document.getElementById("studioTimerNote").textContent="Timer finished. Video paused.";}
+}
+function studioPlayerReset(){
+    studioTimerStop();player.loop=false;
+    const b=document.getElementById("studioLoop");b.textContent="Repeat video: off";b.setAttribute("aria-pressed","false");
+    document.getElementById("studioPlayerTools").hidden=true;
+    document.getElementById("studioPlayerTools").open=false;
+    document.getElementById("studioJump").value="";
+    document.getElementById("studioJumpButton").disabled=true;
+    document.getElementById("studioTimerNote").textContent="";
+    document.getElementById("studioPlayerMessage").textContent="";
+    document.getElementById("studioPlayerStats").textContent="Video information loads when playback starts.";
+}
+function studioPlayerMode(kind){
+    document.getElementById("studioPlayerTools").hidden=kind!=="video";
+}
+function studioParseTime(value){
+    const raw=String(value).trim();
+    if(!raw||raw.length>12)return null;
+    const parts=raw.split(":");
+    if(parts.length>3||parts.some(p=>!p.length||!Array.from(p).every(c=>c>="0"&&c<="9")))return null;
+    const numbers=parts.map(Number);
+    if(parts.length>1&&numbers.slice(1).some(n=>n>=60))return null;
+    const seconds=numbers.reduce((n,v)=>n*60+v,0);
+    return Number.isSafeInteger(seconds)&&seconds>=0?seconds:null;
+}
+function studioRefreshStats(force=false){
+    studioPauseNow();
+    if(!currentDirectMovie)return;
+    const ready=player.readyState>=1&&Number.isFinite(player.duration)&&player.duration>0;
+    document.getElementById("studioJumpButton").disabled=!ready;
+    const now=Date.now();if(!force&&now-studioStatsAt<1500)return;studioStatsAt=now;
+    if(!ready)return;
+    let ahead=0;
+    for(let i=0;i<player.buffered.length;i++)if(player.buffered.start(i)<=player.currentTime&&player.buffered.end(i)>=player.currentTime){ahead=Math.max(0,player.buffered.end(i)-player.currentTime);break;}
+    let info=player.videoWidth&&player.videoHeight?player.videoWidth+" × "+player.videoHeight+" · ":"";
+    info+=Math.round(ahead)+" sec buffered ahead · "+player.playbackRate+"× speed";
+    document.getElementById("studioPlayerStats").textContent=info;
+    if(studioDeadline)document.getElementById("studioTimerNote").textContent="Pausing in about "+Math.max(1,Math.ceil((studioDeadline-now)/60000))+" min.";
+}
+function studioPlayerInit(){
+    const msg=document.getElementById("studioPlayerMessage");
+    document.getElementById("studioJumpForm").addEventListener("submit",e=>{
+        e.preventDefault();if(!currentDirectMovie)return;
+        const sec=studioParseTime(document.getElementById("studioJump").value);
+        if(sec===null||!Number.isFinite(player.duration)||sec>=player.duration){msg.textContent="Enter a valid time before the end of the video.";return;}
+        seekVideo(sec);msg.textContent="Jumped to "+playerClock(sec)+".";
+    });
+    document.getElementById("studioLoop").addEventListener("click",e=>{
+        if(!currentDirectMovie)return;
+        player.loop=!player.loop;e.currentTarget.setAttribute("aria-pressed",String(player.loop));
+        e.currentTarget.textContent="Repeat video: "+(player.loop?"on":"off");
+    });
+    document.getElementById("studioSleep").addEventListener("change",e=>{
+        const minutes=Number(e.target.value);studioTimerStop();
+        const note=document.getElementById("studioTimerNote");
+        if(!currentDirectMovie||![15,30,60].includes(minutes)){note.textContent="Timer off.";return;}
+        e.target.value=String(minutes);studioDeadline=Date.now()+minutes*60000;
+        studioTimer=setTimeout(studioPauseNow,minutes*60000+50);note.textContent="Pausing in "+minutes+" min.";
+    });
+    for(const name of ["loadedmetadata","durationchange","ratechange","progress","seeked"])
+        player.addEventListener(name,()=>studioRefreshStats(true));
+    player.addEventListener("timeupdate",()=>studioRefreshStats());
+    document.addEventListener("visibilitychange",()=>studioPauseNow());
+}
+
 function clubInit(){
     const select=document.getElementById("clubSubtitleSelect");
     select.addEventListener("change",()=>{
@@ -6120,6 +6241,7 @@ function stopTrailers() {
 function stopDirectPlayback() {
     premiereExitPip();
     clubResetCaptions();
+    studioPlayerReset();
     saveActiveVideoProgress(true);
     activeVideoMovie = null;
     currentDirectMovie = null;
@@ -6140,6 +6262,7 @@ function showDetailsPlayer(movie, kind) {
     document.getElementById("player").hidden = false;
     premierePlayerMode(kind);
     clubCaptionMode(movie,kind);
+    studioPlayerMode(kind);
     movieReliability.attach(()=>{if(kind==="trailer")startTrailerPlayback(movie);else startDirectPlayback(movie,false);},kind==="trailer"?"":movie.publisher_page||"");
     if(kind==="archive")movieReliability.unknown();
     document.getElementById("playerHeading").textContent = kind === "trailer" ? "Trailer" : "Now playing";
@@ -6888,6 +7011,7 @@ mucyo2HomeInit();
 discoveryInit();
 premiereInit();
 clubInit();
+studioPlayerInit();
 </script>
 
 </body>
@@ -7385,6 +7509,29 @@ for _sid,_g in CLUB_EXTRA_SEASONS:
     if _s and not any(g["label"]==_g["label"] for g in _s["seasons"]):
         _group=_club_group(_g)
         if _group["episodes"]:_s["seasons"].append(_group)
+
+STUDIO_NEW_SERIES=[{'id': 'babar-badou', 'title': 'Babar and the Adventures of Badou', 'publisher': 'Babar and the Adventures of Badou - Official / Treehouse Direct', 'description': 'Badou and his friends discover the world of Celesteville and solve problems together.', 'theme': 'family', 'seasons': [{'label': 'Selected episodes', 'episodes': [{'label': 'Episode 1', 'title': 'Spytrap / Sneazles', 'video': '-oMd9V9aEbc'}, {'label': 'Episode 29', 'title': 'Sky Croc / Crocodile Kerfuffle', 'video': 'yhY0RubfkVk'}]}]}]
+STUDIO_EXTRA_EPISODES=[('boonie-forest-frenzy', 'Selected episodes', [{'label': 'Episode 6', 'title': "Vick's New Partner", 'video': 'uSsCPvnh24o'}, {'label': 'Episode 7', 'title': 'The Black Uber-Staff', 'video': '8S0V9qspThw'}, {'label': 'Episode 8', 'title': 'Ancient Pottery 101', 'video': 'PuqJgsDeQEQ'}])]
+
+_studio_seen={e["video"] for s in TV_SERIES for g in s["seasons"] for e in g["episodes"]}
+def _studio_add_selections(episodes):
+    added=[]
+    for ep in episodes:
+        if ep["video"] not in _studio_seen:
+            _studio_seen.add(ep["video"]);added.append(dict(ep))
+    return added
+for _show in STUDIO_NEW_SERIES:
+    if any(s["id"]==_show["id"] or s["title"]==_show["title"] for s in TV_SERIES):continue
+    _groups=[dict(g,episodes=_studio_add_selections(g["episodes"])) for g in _show["seasons"]]
+    _groups=[g for g in _groups if g["episodes"]]
+    if _groups:TV_SERIES.append(dict(_show,seasons=_groups))
+for _sid,_label,_episodes in STUDIO_EXTRA_EPISODES:
+    _show=next((s for s in TV_SERIES if s["id"]==_sid),None)
+    if not _show:continue
+    _group=next((g for g in _show["seasons"] if g["label"]==_label),None)
+    _new=_studio_add_selections(_episodes)
+    if _group is not None:_group["episodes"].extend(_new)
+    elif _new:_show["seasons"].append({"label":_label,"episodes":_new})
 
 TV_SERIES_HTML = r"""<!doctype html>
 <html lang="en">
@@ -8415,6 +8562,7 @@ def create_viewer_tables(db):
     create_movie_preferences(db)
     create_discovery_tables(db)
     club_create_tables(db)
+    studio_create_tables(db)
 
 def viewer_seed_movies(db):
     if db.execute("INSERT INTO admin_catalog_meta (key) VALUES (?) ON CONFLICT DO NOTHING RETURNING key",
@@ -8795,6 +8943,7 @@ def media_scan_worker(ids):
         for vid in ids:
             if media_scan_stop.is_set():break
             result=media_probe(vid)
+            studio_record_check(vid,result)
             network_failures=network_failures+1 if result=="Network unavailable — not verified" else 0
             with media_scan_lock:
                 media_scan["results"][vid]=result
@@ -9069,7 +9218,7 @@ def cinematic_admin_dashboard(movies, rows, notice, session):
     genres="".join(f'<option value="{html_escape(g,quote=True)}">{html_escape(g)}</option>' for g in sorted(groups))
     return f"""<nav class="admin-nav" aria-label="Admin navigation">
       <a class="active" href="/admin" aria-current="page">Overview</a>
-      <a href="/admin/media">Posters &amp; trailers</a><a href="/admin/health">Media health</a><a href="/admin/library">Library diagnostics</a><a href="/admin/operations">Operations center</a><a href="/admin/analytics">Analytics</a>
+      <a href="/admin/media">Posters &amp; trailers</a><a href="/admin/health">Media health</a><a href="/admin/library">Library diagnostics</a><a href="/admin/operations">Operations center</a><a href="/admin/studio">Studio dashboard</a><a href="/admin/analytics">Analytics</a>
       <a href="/admin/new">Add movie</a><form method="post" action="/admin/logout" class="inline">
       <input type="hidden" name="csrf" value="{session['csrf']}"><button type="submit" class="secondary">Sign out</button></form></nav>
       <div class="toolbar"><div><h1>Catalog overview</h1><p class="muted">Manage movies, artwork and playback sources.</p></div><a class="btn" href="/admin/new">+ Add movie</a></div>
@@ -9145,31 +9294,8 @@ mucyo2_scan_day=None
 mucyo2_health_lock=threading.Lock()
 
 def mucyo2_auto_health():
-    global mucyo2_scan_day
-    today=launch_cutoff(1)
-    with mucyo2_health_lock:
-        if mucyo2_scan_day==today:
-            return
-        if media_scan_status()["running"]:
-            return
-        mucyo2_scan_day=today
-    try:
-        rows,ids=media_health_catalog()
-        priority=[]
-        for row in sorted(rows,key=lambda row:-row.get("errors",0)):
-            if row.get("errors",0)>0 and row["video"] and row["video"] not in priority:
-                priority.append(row["video"])
-        # Reserve half the sample for rotating coverage, even if many errors.
-        chosen=priority[:10]
-        if ids:
-            offset=(datetime.now(timezone.utc).date().toordinal()*10)%len(ids)
-            for vid in ids[offset:]+ids[:offset]:
-                if vid not in chosen:chosen.append(vid)
-                if len(chosen)>=20:break
-        if chosen:media_scan_start(chosen)
-    except Exception:
-        # Health checks are best effort and may never break the dashboard.
-        pass
+    studio_auto_health()
+
 
 def mucyo2_health_summary():
     try:
@@ -9185,7 +9311,7 @@ def mucyo2_health_summary():
         note="Open the media-health page to try again."
     return ('<section class="panel"><h2>Automatic media health</h2><p>'+html_escape(message)+
             '</p><p class="muted">'+html_escape(note)+
-            ' The daily dashboard-triggered sample checks up to 20 sources. Errors require review; regional playback is not guaranteed.</p>'+reliable_review_list()+'<a href="/admin/health">Review media health →</a></section>')
+            ' The daily background sample checks up to 20 sources while the server is awake. The Studio dashboard preserves completed results. Errors require review; regional playback is not guaranteed.</p>'+reliable_review_list()+'<a href="/admin/health">Review media health →</a></section>')
 
 
 # MUCYO_MOVIE_RELIABILITY_V1
@@ -9628,8 +9754,8 @@ def club_requests_get(handler):
 CLUB_COLLECTIONS=[
  ("Boonie Bears adventure club","Follow the bears across forest adventures and feature-length stories.",["Boonie Bears: Blast Into the Past","Boonie Bears: Time Twist","Boonie Bears: Guardian Code","Boonie Bears: The Wild Life"],["boonie-forest-frenzy","boonie-adventurers","boonie-cubs"]),
  ("Animation short film club","Short stories with creative animation, ideal for a quick cinema break.",["Big Buck Bunny","Spring","Wing It!","The Sand Castle","Oma's Quilt","The Girl Who Hated Books","Ludovic: A Snow Gift","The Cat Came Back"],[]),
- ("Friendship and family club","Stories about helping others, building trust and learning together.",["Hair Love","Pip","One Small Step","The Friends of Kwan Ming","The Basketball Game"],["franklin-and-friends","moomin","kipper"]),
- ("Adventure club","Discover imaginative worlds and brave journeys in complete films and family series.",["Moomins and the Comet Chase","Boonie Bears: Back to Earth","Asterix: The Secret of the Magic Potion","Mee-Shee: The Water Giant"],["slugterra","octonauts","sonic-boom"]),
+ ("Friendship and family club","Stories about helping others, building trust and learning together.",["Hair Love","Pip","One Small Step","The Friends of Kwan Ming","The Basketball Game"],["franklin-and-friends","moomin","kipper","babar-badou"]),
+ ("Adventure club","Discover imaginative worlds and brave journeys in complete films and family series.",["Moomins and the Comet Chase","Boonie Bears: Back to Earth","Asterix: The Secret of the Magic Potion","Mee-Shee: The Water Giant","Franklin and the Turtle Lake Treasure"],["slugterra","octonauts","sonic-boom"]),
 ]
 
 def club_collections_page():
@@ -9706,6 +9832,197 @@ def club_admin_update(handler,form_value):
         handler.admin_redirect("/admin/operations")
     except Exception:
         handler.admin_send("Unavailable",'<p>Unable to update request.</p><a href="/admin/operations">Back</a>',503)
+
+STUDIO_QUESTIONS=[('Animation', 'What kind of fish is Nemo?', ['Clownfish', 'Goldfish', 'Seahorse', 'Stingray'], 0, 'Nemo is a clownfish.'), ('Animation', 'Which animal is Po in Kung Fu Panda?', ['Tiger', 'Panda', 'Rabbit', 'Crane'], 1, 'Po is a giant panda.'), ('Animation', 'Which film is named for a cooking rat?', ['Cars', 'Rio', 'Ratatouille', 'Up'], 2, 'Ratatouille follows a rat who dreams of cooking.'), ('Animation', 'What kind of character is WALL-E?', ['Dragon', 'Pirate', 'Turtle', 'Robot'], 3, 'WALL-E is a robot.'), ('Animation', 'What is Lightning McQueen in Cars?', ['Race car', 'Train', 'Airplane', 'Boat'], 0, 'Lightning McQueen is a racing car.'), ('Animation', 'Which film follows a young Viking and a dragon?', ['Frozen', 'How to Train Your Dragon', 'Finding Nemo', 'Sing'], 1, 'How to Train Your Dragon is about a Viking and a dragon.'), ('Animation', 'What animal is Franklin?', ['A bear', 'A fox', 'A turtle', 'A bird'], 2, 'Franklin is a turtle.'), ('Animation', 'Where do the Boonie Bears brothers primarily live?', ['A space station', 'An airport', 'An underwater city', 'A forest'], 3, 'Briar and Bramble live in a forest.'), ('Film making', 'What does a storyboard help filmmakers plan?', ['Shots and scenes', 'Ticket prices', 'Cinema seats', 'Internet speed'], 0, 'A storyboard uses sketches to plan the visual sequence.'), ('Film making', 'What is stop-motion animation?', ['A silent recording', 'Photographing objects frame by frame', 'A single still picture', 'Recording a song'], 1, 'Moving an object slightly between photographs creates the illusion of motion.'), ('Film making', 'What does a movie trailer usually do?', ["Show a film's entire story", 'Remove the credits', 'Preview a film', 'Change the language'], 2, 'A trailer gives viewers a preview.'), ('Film making', 'What are subtitles used for?', ['Changing the screen brightness', 'Counting viewers', 'Making a video longer', 'Displaying speech or translated dialogue as text'], 3, 'Subtitles help viewers read spoken dialogue or translations.'), ('Film making', 'What does a film editor typically do?', ['Select and arrange recorded footage', 'Design every seat in the theater', 'Sell cinema tickets', 'Print all movie posters'], 0, 'Editing shapes the sequence and timing of shots.'), ('Film making', 'What does runtime describe?', ['Image width', 'The length of the film', "The film's release year", 'The number of characters'], 1, 'Runtime is how long the film lasts.'), ('Film making', 'What is a close-up shot?', ['A distant landscape', 'A title card', 'A tight view of a subject', 'A blank screen'], 2, 'A close-up focuses on a subject or detail.'), ('Film making', 'What does CC often mean on a video player?', ['Color contrast', 'Camera control', 'Cinema club', 'Closed captions'], 3, 'Closed captions can include dialogue and relevant sound descriptions.')]
+STUDIO_QUIZ_JS='\n(function(){\nconst get=id=>document.getElementById(id),all=JSON.parse(get("quizData").textContent);\nlet round=[],index=0,score=0,selected=-1,answered=false,category="Mixed",options=[];\nfunction shuffle(items){\n    const a=items.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;\n}\nfunction start(cat){\n    category=cat;round=shuffle(all.filter(q=>cat==="Mixed"||q[0]===cat)).slice(0,8);\n    index=0;score=0;get("quizSetup").hidden=true;get("quizFinish").hidden=true;get("quizPlay").hidden=false;show();\n}\nfunction show(){\n    answered=false;selected=-1;const q=round[index];\n    options=shuffle(q[2].map((text,i)=>({text,correct:i===q[3]})));\n    get("quizQuestion").textContent=q[1];get("quizCount").textContent="Question "+(index+1)+" of "+round.length+" · "+score+" correct";\n    get("quizProgress").style.width=(100*index/round.length)+"%";\n    get("quizAnswers").replaceChildren();get("quizFeedback").hidden=true;\n    get("quizCheck").hidden=false;get("quizCheck").disabled=true;get("quizNext").hidden=true;\n    options.forEach((o,i)=>{\n        const label=document.createElement("label");label.className="quiz-answer";\n        const radio=document.createElement("input");radio.type="radio";radio.name="answer";radio.value=String(i);\n        const copy=document.createElement("span");copy.textContent=o.text;label.append(radio,copy);\n        radio.addEventListener("change",()=>{if(!answered){selected=i;get("quizCheck").disabled=false;}});\n        get("quizAnswers").append(label);\n    });get("quizQuestion").focus();\n}\nfunction check(){\n    if(answered||selected<0)return;answered=true;const q=round[index],right=options[selected].correct;\n    if(right)score++;\n    [...get("quizAnswers").children].forEach((label,i)=>{\n        label.querySelector("input").disabled=true;\n        if(options[i].correct)label.classList.add("correct");\n        else if(i===selected)label.classList.add("incorrect");\n    });\n    get("quizFeedback").textContent=(right?"Correct! ":"Not quite. ")+q[4];get("quizFeedback").hidden=false;\n    get("quizCheck").hidden=true;get("quizNext").hidden=false;get("quizNext").textContent=index+1===round.length?"See result":"Next question";\n    get("quizProgress").style.width=(100*(index+1)/round.length)+"%";get("quizNext").focus();\n}\nfunction next(){\n    if(!answered)return;\n    if(index+1<round.length){index++;show();return;}\n    get("quizPlay").hidden=true;get("quizFinish").hidden=false;\n    get("quizResult").textContent=score+" / "+round.length+" correct";\n    get("quizResultNote").textContent="Thanks for playing! Try another round or explore the catalog.";get("quizResult").focus();\n}\nfunction reset(){get("quizPlay").hidden=true;get("quizFinish").hidden=true;get("quizSetup").hidden=false;get("quizSetup").querySelector("button").focus();}\nfor(const button of document.querySelectorAll("[data-category]"))button.addEventListener("click",()=>start(button.dataset.category));\nget("quizCheck").addEventListener("click",check);get("quizNext").addEventListener("click",next);get("quizAgain").addEventListener("click",()=>start(category));get("quizBack").addEventListener("click",reset);get("quizCategory").addEventListener("click",reset);\n})();\n'
+
+# MUCYO_STUDIO_V1
+def studio_create_tables(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS studio_link_checks (
+        video_id TEXT PRIMARY KEY, result TEXT NOT NULL, checked_at TEXT NOT NULL
+    )""")
+    db.execute("""CREATE TABLE IF NOT EXISTS studio_scan_days (
+        check_day TEXT PRIMARY KEY
+    )""")
+
+def studio_seed_movies(db):
+    if db.execute("INSERT INTO admin_catalog_meta(key) VALUES (?) ON CONFLICT DO NOTHING RETURNING key",
+                  ("mucyo_studio_batch_v1",)).fetchone():
+        for title,genre,summary,year,duration,video,publisher,kind,review in STUDIO_NEW_FILMS:
+            db.execute("""INSERT INTO admin_catalog
+                (title,genre,summary,poster,trailer,video,date,duration,featured_rank)
+                VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING""",
+                (title,genre,summary,"https://i.ytimg.com/vi/"+video+"/hqdefault.jpg","",
+                 "https://www.youtube.com/watch?v="+video,year,duration,0))
+
+def studio_record_check(video_id,result):
+    # Only the fixed YouTube metadata ID and result are recorded, never
+    # user identities, playback history, cookies, arbitrary URLs or media.
+    if not re.fullmatch(r"[A-Za-z0-9_-]{11}",video_id):return
+    try:
+        stamp=datetime.now(timezone.utc).isoformat(timespec="seconds")
+        with get_database() as db:
+            db.execute("""INSERT INTO studio_link_checks(video_id,result,checked_at) VALUES (?,?,?)
+                ON CONFLICT(video_id) DO UPDATE SET result=excluded.result,checked_at=excluded.checked_at""",
+                (video_id,str(result)[:100],stamp))
+    except Exception:
+        pass # Persistence is best effort; never fail a media scan.
+
+def studio_read_checks(db):
+    return {v:(result,stamp) for v,result,stamp in db.execute("SELECT video_id,result,checked_at FROM studio_link_checks").fetchall()}
+
+studio_auto_lock=threading.Lock()
+studio_auto_day=None
+studio_auto_enabled=os.environ.get("MUCYO_AUTO_LINK_CHECKS","1").strip().lower() not in ("0","false","off","no")
+
+def studio_auto_health():
+    # Each running server can request a small daily sample. The shared database
+    # claims the UTC day atomically, so restarts cannot repeatedly hit providers.
+    global studio_auto_day
+    if not studio_auto_enabled:return False
+    today=launch_cutoff(1)
+    if studio_auto_day==today or not studio_auto_lock.acquire(blocking=False):return False
+    try:
+        if media_scan_status()["running"]:return False
+        with get_database() as db:
+            if db.execute("SELECT 1 FROM studio_scan_days WHERE check_day=?",(today,)).fetchone():
+                studio_auto_day=today;return False
+            checks=studio_read_checks(db)
+        rows,ids=media_health_catalog()
+        if not ids:return False
+        valid=set(ids)
+        error_ids={row["video"] for row in rows if row.get("errors",0)>0 and row.get("video") in valid}
+        def order(v):return (checks.get(v,("",""))[1],v)
+        # Reserve most places for oldest/never-checked IDs, with a small
+        # priority slice for recent player-error reports.
+        priority=sorted(error_ids,key=order)[:5]
+        remaining=sorted((v for v in ids if v not in priority),key=order)
+        chosen=(priority+remaining)[:20]
+        if not chosen:return False
+        with get_database() as db:
+            claimed=db.execute("INSERT INTO studio_scan_days(check_day) VALUES (?) ON CONFLICT DO NOTHING RETURNING check_day",(today,)).fetchone()
+            if not claimed:studio_auto_day=today;return False
+            db.execute("DELETE FROM studio_scan_days WHERE check_day<?",(launch_cutoff(60),))
+        studio_auto_day=today
+        # Existing provider probe obeys its timeout, stop, failure and rate limits.
+        return bool(media_scan_start(chosen))
+    except Exception:
+        return False
+    finally:
+        studio_auto_lock.release()
+
+def studio_monitor_loop():
+    if not studio_auto_enabled:return
+    # Wait until startup has completed, then use an inexpensive periodic
+    # database check. This is not a service keep-alive mechanism.
+    threading.Event().wait(60)
+    while True:
+        studio_auto_health()
+        threading.Event().wait(1800)
+
+def studio_status_counts(ids,checks):
+    from collections import Counter
+    counts=Counter()
+    for vid in ids:
+        if vid not in checks:counts["Not checked"]+=1;continue
+        result=checks[vid][0]
+        if result=="Metadata reachable — playback unverified":counts["Metadata reachable"]+=1
+        elif result=="Metadata unavailable or restricted":counts["Review needed"]+=1
+        else:counts["Inconclusive"]+=1
+    return counts
+
+def studio_admin_page():
+    from collections import Counter
+    movies=get_catalog()
+    rows,ids=media_health_catalog()
+    with get_database() as db:
+        checks=studio_read_checks(db)
+        claim=db.execute("SELECT MAX(check_day) FROM studio_scan_days").fetchone()[0]
+        aggregates=db.execute("""SELECT event_date,event,SUM(event_count) FROM media_event_daily
+            WHERE event_date>=? AND event_date<=? GROUP BY event_date,event""",(launch_cutoff(7),launch_cutoff(1))).fetchall()
+        trailers=db.execute("""SELECT launch_date,SUM(launches) FROM trailer_launch_daily
+            WHERE launch_date>=? AND launch_date<=? GROUP BY launch_date""",(launch_cutoff(7),launch_cutoff(1))).fetchall()
+    events={(day,event):int(n) for day,event,n in aggregates}
+    trailer_counts={d:int(n) for d,n in trailers}
+    day_labels=[launch_cutoff(i) for i in range(7,0,-1)]
+    lines=[(day,events.get((day,"movie_open"),0),events.get((day,"episode_start"),0),trailer_counts.get(day,0),
+            events.get((day,"movie_error"),0)+events.get((day,"episode_error"),0)) for day in day_labels]
+    source_counts=Counter(premiere_source_label(m) for m in movies)
+    status=studio_status_counts(ids,checks)
+    max_value=max([1]+[a+b+c for _,a,b,c,_ in lines])
+    def stat(n,label):return '<div class="admin-stat"><strong>'+str(n)+'</strong><span>'+html_escape(label)+'</span></div>'
+    def bar(n,maximum,color):
+        width=round(100*max(0,n)/max(1,maximum),2)
+        return '<span class="studio-fill" style="width:'+str(width)+'%;background:'+color+'"></span>'
+    chart=[]
+    for day,movies_open,episodes,launches,errors in lines:
+        total=movies_open+episodes+launches
+        chart.append('<tr><td>'+html_escape(day[5:])+'</td><td><div class="studio-stack" aria-label="'+str(total)+' playback and trailer actions">'+bar(movies_open,max_value,"#71a7df")+bar(episodes,max_value,"#76c9a7")+bar(launches,max_value,"#dbaf6d")+'</div></td><td>'+str(movies_open)+'</td><td>'+str(episodes)+'</td><td>'+str(launches)+'</td><td>'+str(errors)+'</td></tr>')
+    def breakdown(counts,labels):
+        total=max(1,sum(counts.values()))
+        return "".join('<div class="studio-break"><span>'+html_escape(label)+'</span><div class="studio-stack">'+bar(counts.get(label,0),total,color)+'</div><strong>'+str(counts.get(label,0))+'</strong></div>' for label,color in labels)
+    source_html=breakdown(source_counts,[(k,"#76a9df") for k in sorted(source_counts)])
+    check_html=breakdown(status,[("Metadata reachable","#76c9a7"),("Review needed","#e18b87"),("Inconclusive","#dbaf6d"),("Not checked","#8192a9")])
+    issues=[]
+    for row in rows:
+        for key,kind in [("video","Video"),("trailer","Trailer")]:
+            vid=row.get(key)
+            if not vid or vid not in checks:continue
+            result,stamp=checks[vid]
+            if result!="Metadata unavailable or restricted":continue
+            issues.append('<tr><td>'+html_escape(row["title"])+'</td><td>'+kind+'</td><td>'+html_escape(stamp[:16].replace("T"," "))+' UTC</td><td><a href="'+html_escape(row["href"],quote=True)+'">Review</a></td></tr>')
+    scan=media_scan_status()
+    mode="Enabled while the server is running" if studio_auto_enabled else "Disabled by server setting"
+    return ("""<style>
+    .studio-stack{display:flex;min-width:100px;height:13px;border-radius:5px;overflow:hidden;background:#101b2a;border:1px solid #3a526d}
+    .studio-fill{display:block;height:100%;flex:none}.studio-break{display:grid;grid-template-columns:minmax(110px,1.2fr) minmax(70px,1.5fr) 45px;align-items:center;gap:10px;margin:13px 0}
+    .studio-legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:#bdd0e7}.studio-legend span{display:flex;gap:6px;align-items:center}.studio-legend i{display:block;width:12px;height:12px;border-radius:3px}
+    </style><a href="/admin">← Back to dashboard</a><div class="toolbar"><div><h1>Studio dashboard</h1><p class="muted">Aggregate viewing and source health, without account details.</p></div><a class="btn" href="/admin/health">Run manual media review</a></div>"""
+    +'<div class="admin-stats">'+stat(len(movies),"Movie titles")+stat(len(TV_SERIES),"TV series")+stat(sum(a+b+c for _,a,b,c,_ in lines),"Playback & trailer actions · 7 days")+stat(status["Review needed"],"Video IDs needing review")+stat(status["Not checked"],"Not yet checked")+'</div>'
+    +'<section class="panel"><h2>Seven-day activity</h2><p class="muted">UTC dates. Counts are actions and errors, not unique viewers or completed watches.</p><div class="studio-legend"><span><i style="background:#71a7df"></i>Movie opens</span><span><i style="background:#76c9a7"></i>Episode starts</span><span><i style="background:#dbaf6d"></i>Trailer launches</span></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Action counts</th><th>Movies</th><th>Episodes</th><th>Trailers</th><th>Errors</th></tr></thead><tbody>'+"".join(chart)+'</tbody></table></div></section>'
+    +'<div class="admin-overview-grid"><section class="panel"><h2>Catalog source mix</h2>'+source_html+'</section><section class="panel"><h2>Saved link-check results</h2>'+check_html+'<p class="muted">'+html_escape(mode)+'. Last daily sample claimed: '+html_escape(claim or "Not yet")+'. '+html_escape(scan["message"])+'</p></section></div>'
+    +'<section class="panel"><h2>Possible broken or restricted links</h2><p class="muted">An unavailable metadata response can mean a video was removed, made private, or restricted. Review manually; no link is deleted or replaced automatically. Reachable metadata does not guarantee playback in Rwanda or elsewhere.</p><div class="table-wrap"><table><thead><tr><th>Title</th><th>Source</th><th>Last checked</th><th>Action</th></tr></thead><tbody>'+("".join(issues[:100]) or '<tr><td colspan="4">No restricted/unavailable results saved yet.</td></tr>')+'</tbody></table></div><p class="muted">Up to 100 flagged catalog references. Internet Archive and direct files are not tested by this YouTube metadata probe.</p></section>'
+    +'<section class="panel"><h2>More admin tools</h2><div class="actions"><a class="btn secondary" href="/admin/operations">Requests and subtitles</a><a class="btn secondary" href="/admin/library">Library diagnostics</a><a class="btn secondary" href="/admin/media">Posters &amp; trailers</a><a class="btn secondary" href="/admin/analytics">Analytics</a></div></section>')
+
+STUDIO_CSS="""
+:root{color-scheme:dark;--bg:#0b1420;--panel:#15243a;--line:#3c526b;--muted:#b2c7e0;--text:#eef4fc;--accent:#e26a68}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,sans-serif}header{background:#101d2f;border-bottom:1px solid var(--line);padding:14px max(4%,16px)}header .brand{font-size:20px;font-weight:800;color:#f5f8ff;text-decoration:none;letter-spacing:-.4px}nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}nav a,.studio-action{display:inline-flex;align-items:center;justify-content:center;background:#243a53;color:#f1f7ff;border:1px solid #4a6480;border-radius:8px;padding:9px 13px;min-height:44px;text-decoration:none;font-weight:600}nav a:hover,.studio-action:hover{background:#304c6d}main{max-width:1120px;margin:auto;padding:26px max(4%,16px) 64px}h1{font-size:clamp(26px,5vw,42px);line-height:1.1;letter-spacing:-.035em;margin:0 0 12px}h2{font-size:22px;line-height:1.25;margin:0 0 10px}.muted{color:var(--muted)}.studio-panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:19px;margin:18px 0}label{display:block;font-weight:650;color:#d9e9fa}input,select,button{font:inherit}input,select{background:#101d2e;color:var(--text);border:1px solid #536d88;border-radius:8px;min-height:44px;padding:9px 12px;width:100%}button{cursor:pointer}.studio-action{cursor:pointer}.studio-action.primary{background:#b83b4a;border-color:#ed797e;color:#fff}.studio-action:disabled{opacity:.5;cursor:default}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #9ed2fc;outline-offset:3px}[hidden]{display:none!important}
+.lite-tools{display:grid;grid-template-columns:minmax(0,2fr) minmax(130px,1fr);gap:14px;align-items:end}.lite-row{display:flex;gap:12px;align-items:center;justify-content:space-between;border-top:1px solid #31445d;padding:12px 0}.lite-row strong{display:block}.lite-row small{color:var(--muted)}.lite-row a{color:#acdafc;font-weight:650;text-align:right;min-height:44px;display:flex;align-items:center;flex:none}.lite-row:first-child{border-top:none}.studio-count{color:#c8dff8;font-size:14px}
+.quiz-options{display:flex;flex-wrap:wrap;gap:8px}.quiz-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0}.quiz-answer{display:flex;align-items:center;gap:11px;padding:13px 15px;border:1px solid #4b6380;border-radius:9px;background:#20334b;min-height:56px;font-weight:600;cursor:pointer}.quiz-answer input{width:20px;min-height:auto;accent-color:#8bc5fc;flex:0 0 auto}.quiz-answer.correct{background:#193e39;border-color:#71c3a4}.quiz-answer.incorrect{background:#482a36;border-color:#ca858b}.quiz-controls{display:flex;gap:10px;flex-wrap:wrap}.quiz-progress{height:8px;background:#0c1727;border-radius:5px;overflow:hidden;margin:8px 0 18px}.quiz-progress span{display:block;height:100%;background:#78b5e8}.quiz-feedback{padding:12px;background:#102238;border-radius:9px;margin:14px 0}
+@media(max-width:600px){main{padding:20px 14px 45px}.studio-panel{padding:14px}.lite-tools,.quiz-grid{grid-template-columns:1fr}.lite-row{align-items:flex-start}.lite-row a{font-size:14px}.quiz-answer{min-height:52px}header{padding:12px 14px}nav a{font-size:13px;padding:9px 10px}}
+"""
+
+def studio_shell(title,body,script=""):
+    # Compact, public-only pages: no account data, artwork downloads, or embeds.
+    return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0b1420"><title>'+html_escape(title)+' · MUCYO MOVIES</title><style>'+STUDIO_CSS+'</style></head><body><header><a class="brand" href="/">MUCYO MOVIES</a><nav aria-label="Explore"><a href="/">Home</a><a href="/lite">Lite catalog</a><a href="/series">TV series</a><a href="/clubs">Cinema clubs</a><a href="/quiz">Movie quiz</a><a href="/requests">Requests</a></nav></header><main>'+body+'</main><script>'+script+'</script></body></html>')
+
+def studio_lite_page():
+    entries=[]
+    def row(title,meta,kind,href,full):
+        return '<article class="lite-row" data-kind="'+kind+'" data-full="'+("1" if full else "0")+'" data-search="'+html_escape((title+" "+meta).lower(),quote=True)+'"><div><strong>'+html_escape(title)+'</strong><small>'+html_escape(meta)+'</small></div><a href="'+html_escape(href,quote=True)+'">Open details →</a></article>'
+    for movie in sorted(get_catalog(),key=lambda m:m["title"].casefold()):
+        full=video_is_available(movie) and online_video_label(movie)!="Sample clip"
+        media="Full source configured" if full else "Trailer" if movie.get("trailer") else "Details only"
+        meta=" · ".join(x for x in (movie["genre"].title(),movie.get("date"),media) if x)
+        entries.append(row(movie["title"],meta,"movie","/?movie="+quote(movie["title"],safe=""),full))
+    for show in sorted(TV_SERIES,key=lambda s:s["title"].casefold()):
+        count=sum(len(group["episodes"]) for group in show["seasons"])
+        entries.append(row(show["title"],str(count)+" video selections","series","/series?show="+quote(show["id"],safe=""),True))
+    body=('<h1>Lite catalog</h1><p class="muted">Browse the complete catalog without loading posters, thumbnails or preview players. Opening a title takes you to the normal movie or series page, which uses more data.</p>'
+        +'<section class="studio-panel"><div class="lite-tools"><label>Search by title or year<input type="search" id="liteSearch" placeholder="Search this catalog"></label><label>Show<select id="liteType"><option value="all">All titles</option><option value="movie">Movies</option><option value="full">Full movie sources</option><option value="series">TV series</option></select></label></div><p class="studio-count" id="liteCount" role="status">'+str(len(entries))+' titles</p><div id="liteResults">'+"".join(entries)+'</div><p id="liteEmpty" hidden>No titles found. <a href="/requests">Request a title</a>.</p></section>')
+    script="""const rows=[...document.querySelectorAll('.lite-row')],search=document.getElementById('liteSearch'),filter=document.getElementById('liteType');function refresh(){const q=search.value.trim().toLowerCase(),kind=filter.value;let n=0;for(const row of rows){const match=(!q||row.dataset.search.includes(q))&&(kind==='all'||kind===row.dataset.kind||kind==='full'&&row.dataset.kind==='movie'&&row.dataset.full==='1');row.hidden=!match;if(match)n++;}document.getElementById('liteCount').textContent=n+' of '+rows.length+' titles';document.getElementById('liteEmpty').hidden=n>0;}search.addEventListener('input',refresh);filter.addEventListener('change',refresh);"""
+    return studio_shell("Lite catalog",body,script)
+
+def studio_quiz_page():
+    data=json.dumps(STUDIO_QUESTIONS,ensure_ascii=True,separators=(",",":")).replace("<","\\u003c").replace(">","\\u003e").replace("&","\\u0026")
+    body="""<h1>Movie quiz</h1><p class="muted">Play a short round of family-friendly trivia. No timer, accounts, prizes or public rankings. Your score stays on this page.</p><section class="studio-panel" id="quizSetup"><h2>Choose a category</h2><div class="quiz-options"><button type="button" class="studio-action" data-category="Animation">Animation</button><button type="button" class="studio-action" data-category="Film making">Film making</button><button type="button" class="studio-action primary" data-category="Mixed">Mixed trivia</button></div></section>
+    <section class="studio-panel" id="quizPlay" hidden><p class="studio-count" id="quizCount"></p><div class="quiz-progress" aria-hidden="true"><span id="quizProgress"></span></div><h2 id="quizQuestion" tabindex="-1"></h2><div class="quiz-grid" id="quizAnswers" role="radiogroup" aria-labelledby="quizQuestion"></div><div class="quiz-feedback" id="quizFeedback" role="status" hidden></div><div class="quiz-controls"><button type="button" class="studio-action primary" id="quizCheck" disabled>Check answer</button><button type="button" class="studio-action primary" id="quizNext" hidden>Next question</button><button type="button" class="studio-action" id="quizBack">Choose another category</button></div></section>
+    <section class="studio-panel" id="quizFinish" hidden><h2 id="quizResult" tabindex="-1"></h2><p id="quizResultNote" class="muted"></p><div class="quiz-controls"><button type="button" class="studio-action primary" id="quizAgain">Play again</button><button type="button" class="studio-action" id="quizCategory">Choose category</button><a class="studio-action" href="/clubs">Explore cinema clubs</a></div></section><script type="application/json" id="quizData">"""+data+"</script>"
+    return studio_shell("Movie quiz",body,STUDIO_QUIZ_JS)
+
+_studio_manifest=json.loads(APP_MANIFEST)
+_studio_manifest["shortcuts"]=[{"name":"Lite catalog","url":"/lite"},{"name":"Movie quiz","url":"/quiz"}]+_studio_manifest.get("shortcuts",[])
+APP_MANIFEST=json.dumps(_studio_manifest,ensure_ascii=True,separators=(",",":"))
 
 class Website(BaseHTTPRequestHandler):
     def admin_send(self, title, content, status=200, cookie=None, media_page=False, health_page=False):
@@ -10012,6 +10329,10 @@ class Website(BaseHTTPRequestHandler):
         token, session = self.admin_session()
         if not session:
             self.admin_login_page()
+            return
+        if parsed.path == "/admin/studio":
+            try:self.admin_send("Studio dashboard",studio_admin_page())
+            except Exception:self.admin_send("Studio unavailable",'<p>Studio dashboard temporarily unavailable.</p><a href="/admin">Back</a>',503)
             return
         if parsed.path == "/admin/operations":
             try: self.admin_send("Operations center",club_admin_content(session,parse_qs(parsed.query).get("state",["all"])[0]))
@@ -11018,6 +11339,10 @@ p{margin:0;color:#adbed3}
 
     def do_HEAD(self):
         app_path=urlparse(self.path).path
+        if app_path in ("/lite","/quiz"):
+            try:cinematic_catalog_response(self,studio_lite_page() if app_path=="/lite" else studio_quiz_page(),head=True)
+            except Exception:self.send_error(503,"Page temporarily unavailable")
+            return
         if app_path.startswith("/subtitles/"):
             club_serve_caption(self,app_path,head=True)
             return
@@ -11037,6 +11362,10 @@ p{margin:0;color:#adbed3}
 
     def do_GET(self):
         app_path=urlparse(self.path).path
+        if app_path in ("/lite","/quiz"):
+            try:cinematic_catalog_response(self,studio_lite_page() if app_path=="/lite" else studio_quiz_page())
+            except Exception:self.send_error(503,"Page temporarily unavailable")
+            return
         if app_path.startswith("/subtitles/"):
             club_serve_caption(self,app_path)
             return
@@ -11199,4 +11528,6 @@ if __name__ == "__main__":
     server = HTTPServer(("0.0.0.0", port), Website)
     print("Database:", "PostgreSQL" if USE_POSTGRES else "SQLite (local)")
     print("MUCYO MOVIES is running!")
+    if studio_auto_enabled:
+        threading.Thread(target=studio_monitor_loop,daemon=True,name="mucyo-link-monitor").start()
     server.serve_forever()
