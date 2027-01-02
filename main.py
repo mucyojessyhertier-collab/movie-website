@@ -4128,7 +4128,52 @@ body{background:#0a101b;color:#eef3f9}
     apply(prefs);
 })();
 </script>
-</head>
+<script>(function(){
+    var state=null, pending=null, epoch=0;
+    function load(force){
+        if(pending&&!force)return pending;
+        if(state&&!force)return Promise.resolve(state);
+        var revision=++epoch;
+        pending=fetch('/api/cloud-progress',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw Error();return r.json();}).then(function(d){if(epoch===revision)state=d;return state;}).catch(function(){if(epoch===revision)state=null;return null;}).finally(function(){if(epoch===revision)pending=null;});
+        return pending;
+    }
+    function request(body,csrf){
+        return fetch('/api/cloud-progress',{method:'POST',credentials:'same-origin',cache:'no-store',keepalive:true,headers:{'Content-Type':'application/json','X-Mucyo-CSRF':csrf},body:JSON.stringify(body)}).then(function(r){if(!r.ok)throw Error();return r.json();});
+    }
+    function entry(kind,key,source){
+        if(!state||!state.enabled)return null;
+        return (state.entries||[]).find(function(x){return x.kind===kind&&x.key===String(key)&&x.source===source;})||null;
+    }
+    function begin(kind,key,source){
+        if(!state||!state.enabled)return null;
+        var prior=entry(kind,key,source);
+        return {kind:kind,key:String(key),source:source,generation:state.generation,csrf:state.csrf,seconds:prior?prior.seconds:0,last:0,lastPosition:null,ended:false};
+    }
+    function record(session,seconds,duration,ended,force){
+        if(!session||session.ended||!state||!state.enabled||session.csrf!==state.csrf||session.generation!==state.generation)return;
+        if(!ended&&(!Number.isFinite(seconds)||!Number.isFinite(duration)||seconds<1||seconds>=duration||duration>86400))return;
+        var now=Date.now();
+        if(!ended&&((!force&&now-session.last<15000)||session.lastPosition===seconds))return;
+        session.last=now;session.lastPosition=seconds;session.ended=!!ended;
+        var data={action:ended?'remove':'save',kind:session.kind,key:session.key,source:session.source,generation:session.generation,seconds:seconds,duration:duration};
+        request(data,session.csrf).then(function(){
+            if(!state||state.generation!==session.generation||state.csrf!==session.csrf)return;
+            var old=entry(session.kind,session.key,session.source);
+            // Only confirmed writes update the in-memory rail.
+            state.entries=(state.entries||[]).filter(function(x){return x!==old;});
+            if(!ended)state.entries.unshift({kind:session.kind,key:session.key,source:session.source,seconds:seconds,duration:duration,updated:now,title:old?old.title:'',href:old?old.href:''});
+        }).catch(function(){session.lastPosition=null;if(ended)session.ended=false;});
+    }
+    function setEnabled(enabled){
+        if(!state||!state.authenticated)return Promise.reject(Error());
+        return request({action:enabled?'enable':'disable'},state.csrf).then(function(d){epoch++;pending=null;state=d;return d;});
+    }
+    window.mucyoCloud={load:load,entry:entry,begin:begin,record:record,setEnabled:setEnabled,enabled:function(){return !!(state&&state.enabled);}};
+    load();
+    window.addEventListener('pageshow',function(e){if(e.persisted){state=null;load(true);}});
+    window.addEventListener('pagehide',function(){/* Credentials remain only in this page; refresh on restoration. */});
+})();
+</script></head>
 
 <body>
 
@@ -4463,6 +4508,7 @@ body{background:#0a101b;color:#eef3f9}
             <div>
                 <h2 id="playerHeading">Now playing</h2>
                 <p id="playerMovieTitle"></p>
+                <p id="connectedQuality" style="color:#a9bdd5;font-size:12px;margin:6px 0"></p>
                 <p id="playerVideoCredit" hidden style="color:#a9bdd5;font-size:12px;margin:6px 0 0"></p>
                 <a id="officialMovieLink" hidden target="_blank" rel="noopener noreferrer" style="color:#93c5fd;font-size:13px">Open official movie on YouTube ↗</a>
             </div>
@@ -6196,6 +6242,8 @@ try {
     if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) resumeHistory = parsed;
 } catch (_) {}
 let activeVideoMovie = null;
+let cloudNative=null,cloudPlayed=false;
+player.addEventListener("playing",()=>{if(cloudNative)cloudPlayed=true;});
 let videoLoadToken = 0;
 let lastResumeSave = 0;
 
@@ -6205,6 +6253,7 @@ function persistResumeHistory() {
 function resumeEntry(movie) {
     // Direct-file progress tracking does not apply to an embedded player.
     if (!movie?.video_available || movie.youtube_movie_id || movie.archive_movie_id) return null;
+    if(window.mucyoCloud.enabled())return window.mucyoCloud.entry("movie",movie.id,movie.video);
     const entry = resumeHistory[String(movie.id)];
     if (!entry || entry.video !== movie.video || !Number.isFinite(entry.seconds) || !Number.isFinite(entry.duration) ||
         !Number.isFinite(entry.updated) || entry.seconds < 1 || entry.seconds >= entry.duration - 0.25) return null;
@@ -6241,6 +6290,11 @@ function saveActiveVideoProgress(force=false) {
     const duration = player.duration;
     const seconds = player.currentTime;
     if (!Number.isFinite(duration) || duration <= 0 || !Number.isFinite(seconds) || seconds < 0) return;
+    if(cloudNative){
+        if(cloudPlayed)window.mucyoCloud.record(cloudNative,seconds,duration,player.ended||seconds>=duration-0.25,force);
+        lastResumeSave=now;
+        return;
+    }
     if (player.ended || seconds >= duration - 0.25) {
         removeResume(movie);
     } else if (seconds < 1 && resumeHistory[String(movie.id)]) {
@@ -6301,8 +6355,11 @@ function renderContinueWatching() {
         remove.className = "resume-remove";
         remove.textContent = "Remove";
         remove.addEventListener("click", () => {
-            removeResume(movie);
-            renderContinueWatching();
+            if(window.mucyoCloud.enabled()){
+                const session=window.mucyoCloud.begin("movie",movie.id,movie.video);
+                window.mucyoCloud.record(session,0,0,true,true);
+                remove.disabled=true;remove.textContent="Refresh to verify";
+            }else{removeResume(movie);renderContinueWatching();}
         });
         card.appendChild(createResumePoster(movie));
         card.appendChild(title);
@@ -6335,6 +6392,7 @@ function stopDirectPlayback() {
     clubResetCaptions();
     studioPlayerReset();
     saveActiveVideoProgress(true);
+    cloudNative=null;cloudPlayed=false;
     activeVideoMovie = null;
     currentDirectMovie = null;
     videoLoadToken++;
@@ -6359,6 +6417,7 @@ function showDetailsPlayer(movie, kind) {
     if(kind==="archive")movieReliability.unknown();
     document.getElementById("playerHeading").textContent = kind === "trailer" ? "Trailer" : "Now playing";
     document.getElementById("playerMovieTitle").textContent = movie.title;
+    document.getElementById("connectedQuality").textContent=kind==="video"?"Quality: supplied video file":kind==="youtube"||kind==="trailer"?"Quality: automatic where supported by YouTube":"Quality: original player";
     const credit = document.getElementById("playerVideoCredit");
     credit.textContent = kind !== "trailer" ? (movie.video_credit || "") : "";
     credit.hidden = !credit.textContent;
@@ -6420,10 +6479,13 @@ function startDirectPlayback(movie, countRequest=true) {
     document.getElementById("speedControl").value = String(player.playbackRate || 1);
     const token = ++videoLoadToken;
     const source = document.getElementById("videoSource");
-    const saved = resumeEntry(movie)?.seconds ?? getOldProgress(movie);
+    cloudNative=movie.full_video?window.mucyoCloud.begin("movie",movie.id,movie.video):null;
+    cloudPlayed=false;
+    const saved = cloudNative?cloudNative.seconds:(resumeEntry(movie)?.seconds ?? getOldProgress(movie));
     player.onloadedmetadata = function() {
         if (token !== videoLoadToken) return;
         activeVideoMovie = movie;
+        if(player.videoHeight)document.getElementById("connectedQuality").textContent="Quality: "+player.videoHeight+"p (supplied file)";
         lastResumeSave = 0;
         if (Number.isFinite(saved) && saved >= 1 && saved < player.duration - 0.25) {
             player.currentTime = saved;
@@ -6521,6 +6583,9 @@ document.addEventListener("visibilitychange", () => {
     if (document.hidden) saveActiveVideoProgress(true);
 });
 renderContinueWatching();
+window.mucyoCloud.load().then(()=>{if(!activeVideoMovie)renderContinueWatching();});
+window.addEventListener("pageshow",event=>{if(event.persisted){renderContinueWatching();window.mucyoCloud.load().then(()=>{if(!activeVideoMovie)renderContinueWatching();});}});
+player.addEventListener("resize",()=>{if(activeVideoMovie&&player.videoHeight)document.getElementById("connectedQuality").textContent="Quality: "+player.videoHeight+"p (supplied file)";});
 renderFullMovies();
 
 function renderRecentlyAdded(){
@@ -7922,7 +7987,52 @@ html.mucyo2-player-open .mucyo2-bottom,html:fullscreen .mucyo2-bottom{display:no
     apply(prefs);
 })();
 </script>
-</head>
+<script>(function(){
+    var state=null, pending=null, epoch=0;
+    function load(force){
+        if(pending&&!force)return pending;
+        if(state&&!force)return Promise.resolve(state);
+        var revision=++epoch;
+        pending=fetch('/api/cloud-progress',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw Error();return r.json();}).then(function(d){if(epoch===revision)state=d;return state;}).catch(function(){if(epoch===revision)state=null;return null;}).finally(function(){if(epoch===revision)pending=null;});
+        return pending;
+    }
+    function request(body,csrf){
+        return fetch('/api/cloud-progress',{method:'POST',credentials:'same-origin',cache:'no-store',keepalive:true,headers:{'Content-Type':'application/json','X-Mucyo-CSRF':csrf},body:JSON.stringify(body)}).then(function(r){if(!r.ok)throw Error();return r.json();});
+    }
+    function entry(kind,key,source){
+        if(!state||!state.enabled)return null;
+        return (state.entries||[]).find(function(x){return x.kind===kind&&x.key===String(key)&&x.source===source;})||null;
+    }
+    function begin(kind,key,source){
+        if(!state||!state.enabled)return null;
+        var prior=entry(kind,key,source);
+        return {kind:kind,key:String(key),source:source,generation:state.generation,csrf:state.csrf,seconds:prior?prior.seconds:0,last:0,lastPosition:null,ended:false};
+    }
+    function record(session,seconds,duration,ended,force){
+        if(!session||session.ended||!state||!state.enabled||session.csrf!==state.csrf||session.generation!==state.generation)return;
+        if(!ended&&(!Number.isFinite(seconds)||!Number.isFinite(duration)||seconds<1||seconds>=duration||duration>86400))return;
+        var now=Date.now();
+        if(!ended&&((!force&&now-session.last<15000)||session.lastPosition===seconds))return;
+        session.last=now;session.lastPosition=seconds;session.ended=!!ended;
+        var data={action:ended?'remove':'save',kind:session.kind,key:session.key,source:session.source,generation:session.generation,seconds:seconds,duration:duration};
+        request(data,session.csrf).then(function(){
+            if(!state||state.generation!==session.generation||state.csrf!==session.csrf)return;
+            var old=entry(session.kind,session.key,session.source);
+            // Only confirmed writes update the in-memory rail.
+            state.entries=(state.entries||[]).filter(function(x){return x!==old;});
+            if(!ended)state.entries.unshift({kind:session.kind,key:session.key,source:session.source,seconds:seconds,duration:duration,updated:now,title:old?old.title:'',href:old?old.href:''});
+        }).catch(function(){session.lastPosition=null;if(ended)session.ended=false;});
+    }
+    function setEnabled(enabled){
+        if(!state||!state.authenticated)return Promise.reject(Error());
+        return request({action:enabled?'enable':'disable'},state.csrf).then(function(d){epoch++;pending=null;state=d;return d;});
+    }
+    window.mucyoCloud={load:load,entry:entry,begin:begin,record:record,setEnabled:setEnabled,enabled:function(){return !!(state&&state.enabled);}};
+    load();
+    window.addEventListener('pageshow',function(e){if(e.persisted){state=null;load(true);}});
+    window.addEventListener('pagehide',function(){/* Credentials remain only in this page; refresh on restoration. */});
+})();
+</script></head>
 <body><nav class="mucyo2-bottom" aria-label="Quick navigation">
 <a href="/" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/></svg><span>Home</span></a>
 <a href="/#browse" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>Search</span></a>
@@ -7976,7 +8086,7 @@ html.mucyo2-player-open .mucyo2-bottom,html:fullscreen .mucyo2-bottom{display:no
   <div class="watch-layout">
     <div class="player-col">
       <div class="screen" id="screen"></div>
-      <div class="now-playing" aria-live="polite"><h3 id="nowTitle">Choose an episode</h3><p id="nowMeta" class="muted small"></p><p id="nowEpisodeDescription" class="muted small" hidden></p></div>
+      <div class="now-playing" aria-live="polite"><h3 id="nowTitle">Choose an episode</h3><p id="nowMeta" class="muted small"></p><p class="muted small">Quality: original player automatic selection where supported.</p><p id="nowEpisodeDescription" class="muted small" hidden></p></div>
       <div class="player-actions"><a class="action tv-cinema-only" href="/tv">← TV catalog</a><a class="action tv-cinema-only" href="/tv/library">My TV library</a><button type="button" id="tvCinemaPlayPause" class="action tv-cinema-only" disabled>Play / pause</button><button type="button" id="previous" class="action" disabled>Previous</button><button type="button" id="next" class="action primary" disabled>Next episode</button><button type="button" id="restart" class="action" disabled>Start over</button><button type="button" class="action" id="mucyo2TvFullscreen">Cinema fullscreen</button><a class="action" id="officialLink" hidden target="_blank" rel="noopener noreferrer">Open official video ↗</a></div>
 
 <details class="mucyo2-shortcuts"><summary>Keyboard shortcuts</summary><span>N: next episode · P: previous episode · F: fullscreen (when focus is outside the video)</span></details><section id="tvReliableBar" class="reliable-bar" hidden aria-label="Playback status"><div class="reliable-copy" role="status" aria-live="polite"><p class="reliable-state" id="tvReliableState">Connecting</p><p class="reliable-message" id="tvReliableMessage"></p></div><div class="reliable-actions"><button id="tvReliableRetry" type="button">Retry video</button></div></section>
@@ -8558,11 +8668,13 @@ function renderCover(){
 }
 function record(session, ended=false, refresh=false){
     if(!session||session!==active||!session.ready||session.failed)return;
+    if(ended&&session.cloud){session.ended=true;mucyoCloud.record(session.cloud,0,0,true,true);return;}
     if(ended){session.ended=true;delete progress[session.video];persist();renderResume();syncEpisodeButtons();return;}
     if(session.ended||!session.played)return;
     try{
         const time=Number(session.player.getCurrentTime()), duration=Number(session.player.getDuration());
         if(!Number.isFinite(time)||!Number.isFinite(duration)||time<5||duration<=time||duration>86400)return;
+        if(session.cloud){mucyoCloud.record(session.cloud,time,duration,false,refresh);return;}
         const previous=progress[session.video];
         if(!previous||Math.abs(previous.time-time)>=2||refresh){
             progress[session.video]={time:Math.floor(time),duration,updated:Date.now()};
@@ -8666,7 +8778,9 @@ function playEpisode(i,startOver=false){
     if(active&&episodeIndex===i&&!startOver){return;}
     closeActive();
     if(startOver){delete progress[ep.video];persist();renderResume();}
-    episodeIndex=i;const saved=progress[ep.video],start=saved?Math.floor(saved.time):0;
+    const cloud=mucyoCloud.begin('episode',ep.video,ep.video);
+    if(startOver&&cloud){mucyoCloud.record(cloud,0,0,true,true);cloud.ended=false;cloud.seconds=0;}
+    episodeIndex=i;const saved=progress[ep.video],start=cloud?(startOver?0:Math.floor(cloud.seconds)):(saved?Math.floor(saved.time):0);
     const frame=el('iframe');frame.id='mucyoTvFrame'+(++serial);
     frame.title=selectedShow().title+' — '+ep.label+': '+ep.title;
     const params=new URLSearchParams({autoplay:'1',playsinline:'1',rel:'0',enablejsapi:'1'});
@@ -8674,7 +8788,7 @@ function playEpisode(i,startOver=false){
     if(start>0)params.set('start',String(start));
     frame.src='https://www.youtube-nocookie.com/embed/'+ep.video+'?'+params.toString();
     frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';
-    const session={video:ep.video,iframe:frame,player:null,ready:false,played:false,ended:false,failed:false};
+    const session={video:ep.video,iframe:frame,player:null,ready:false,played:false,ended:false,failed:false,cloud:cloud};
     active=session;get('screen').replaceChildren(frame);tvCinemaSyncPlay();
     tvReliability.attach(()=>{if(active===session){const i=episodeIndex;closeActive();playEpisode(i);}});
     get('nowTitle').textContent=ep.title;get('nowEpisodeDescription').textContent=ep.description||'';get('nowEpisodeDescription').hidden=!ep.description;get('nowMeta').textContent=selectedSeason().label+' · '+ep.label+(start?' · Resuming at '+timeText(start):'');
@@ -8939,6 +9053,7 @@ def create_viewer_tables(db):
     create_discovery_tables(db)
     club_create_tables(db)
     studio_create_tables(db)
+    connected_create_tables(db)
 
 def viewer_seed_movies(db):
     if db.execute("INSERT INTO admin_catalog_meta (key) VALUES (?) ON CONFLICT DO NOTHING RETURNING key",
@@ -9496,9 +9611,9 @@ def tv_poster_source(poster,fallback=""):
 
 def tv_hub_page():
     cards=[]
-    def card(title,kind,meta,poster,href):
+    def card(title,kind,meta,poster,href,key):
         image=f'<img loading="lazy" decoding="async" referrerpolicy="no-referrer" data-tv-src="{html_escape(poster,quote=True)}" alt="">' if poster else ""
-        return (f'<a class="hub-card" data-kind="{kind}" href="{html_escape(href,quote=True)}">'
+        return (f'<a class="hub-card" data-kind="{kind}" data-rec-key="{kind}:{html_escape(str(key),quote=True)}" href="{html_escape(href,quote=True)}">'
                 f'<div class="hub-art"><span aria-hidden="true">▶</span>{image}</div>'
                 f'<div class="hub-card-info"><strong>{html_escape(title)}</strong><small>{html_escape(meta)}</small></div></a>')
     for movie in get_catalog():
@@ -9507,15 +9622,16 @@ def tv_hub_page():
         fallback="https://i.ytimg.com/vi/"+vid+"/hqdefault.jpg" if vid else ""
         name=movie["title"];kind="Short film" if name in SHORT_FILM_TITLES else "Full movie"
         meta=" · ".join(filter(None,(kind,movie.get("date",""),movie.get("duration",""))))
-        cards.append(card(name,"movie",meta,tv_poster_source(movie.get("poster"),fallback),"/?movie="+quote(name,safe="")+"&tv=1"))
+        cards.append(card(name,"movie",meta,tv_poster_source(movie.get("poster"),fallback),"/?movie="+quote(name,safe="")+"&tv=1",movie["id"]))
     for show in TV_SERIES:
         ep=show["seasons"][0]["episodes"][0]
         fallback="https://i.ytimg.com/vi/"+ep["video"]+"/hqdefault.jpg"
         count=sum(len(season["episodes"]) for season in show["seasons"])
-        cards.append(card(show["title"],"series",str(count)+" video selections",fallback,"/series?show="+quote(show["id"],safe="")+"&tv=1"))
-    body=f"""<div class="page-top"><div><h1>TV cinema</h1></div><div class="seg"><a class="secondary" href="/tv/library">My TV library</a><a class="secondary" href="/tv/settings">TV settings</a><a class="secondary" href="/?tv=0">Standard website</a><button type="button" class="primary" id="mucyoInstallApp" hidden>Install app</button></div></div>
+        cards.append(card(show["title"],"series",str(count)+" video selections",fallback,"/series?show="+quote(show["id"],safe="")+"&tv=1",show["id"]))
+    body=f"""<div class="page-top"><div><h1>TV cinema</h1></div><div class="seg"><a class="secondary" href="/tv/library">My TV library</a><a class="secondary" href="/tv/settings">TV settings</a><a class="secondary" href="/tv/pair">Connect phone</a><a class="secondary" href="/?tv=0">Standard website</a><button type="button" class="primary" id="mucyoInstallApp" hidden>Install app</button></div></div>
     <section class="tv-spotlight" aria-label="Selected title"><div><h2 id="hubSpotTitle">Explore movies and series</h2><p id="hubSpotMeta">Choose a title below.</p><a class="primary" id="hubSpotOpen" hidden>Open movie</a></div><div class="tv-spotlight-art"><img id="hubSpotImage" alt="" decoding="async" referrerpolicy="no-referrer" hidden></div></section>
-    <div class="tools"><label>Search <input id="hubSearch" type="search" placeholder="Search movies and series"></label><div class="seg" aria-label="Filter by type"><button class="secondary" data-hub-filter="all" aria-pressed="true">All</button><button class="secondary" data-hub-filter="movie" aria-pressed="false">Movies</button><button class="secondary" data-hub-filter="series" aria-pressed="false">TV series</button></div><button type="button" id="hubLite" class="secondary" aria-pressed="false">Text-only mode</button><span id="hubCount" role="status"></span></div>
+    <section id="hubRecommended" class="tv-personal-panel" hidden><h2>Recommended for your profile</h2><div id="hubRecList" class="seg"></div></section>
+    <div class="tools"><label>Search <input id="hubSearch" type="search" placeholder="Search movies and series"></label><button id="hubVoice" type="button" class="secondary">Voice search</button><span id="hubVoiceStatus" role="status">Voice uses your browser’s speech service when supported.</span><div class="seg" aria-label="Filter by type"><button class="secondary" data-hub-filter="all" aria-pressed="true">All</button><button class="secondary" data-hub-filter="movie" aria-pressed="false">Movies</button><button class="secondary" data-hub-filter="series" aria-pressed="false">TV series</button></div><button type="button" id="hubLite" class="secondary" aria-pressed="false">Text-only mode</button><span id="hubCount" role="status"></span></div>
     <p id="hubEmpty" class="empty" hidden>No matching titles.</p><div class="hub-grid" id="hubGrid">{"".join(cards)}</div>
     <div class="tv-paging" id="hubPaging" hidden><p id="hubPage" role="status"></p><div class="seg"><button type="button" id="hubPrev">Previous page</button><button type="button" id="hubNext">Next page</button></div></div><p class="tv-remote-help">Use arrow keys and OK to open titles. Playback uses the original video provider.</p><noscript><p>All title links remain available. Enable JavaScript for posters and remote navigation.</p></noscript>"""
     return mucyo_public_page("TV mode",body,TV_HUB_JS,"tv")
@@ -10531,6 +10647,237 @@ def tv_personal_state(handler):
             "watchlist":watchlist,"favourites":favourites,"series":series,"history_enabled":enabled,"history":history})
     except Exception:
         viewer_reply(handler,{"error":"Account data is temporarily unavailable."},503)
+
+# MUCYO_TV_CONNECTED_V1
+# Cloud resume stores only opted-in playback positions for current approved sources.
+def connected_create_tables(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS tv_cloud_preferences (
+        username TEXT PRIMARY KEY REFERENCES users(username) ON DELETE CASCADE,
+        enabled INTEGER NOT NULL CHECK(enabled IN (0,1)), generation TEXT NOT NULL)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS tv_cloud_resume (
+        username TEXT NOT NULL REFERENCES users(username) ON DELETE CASCADE,
+        kind TEXT NOT NULL CHECK(kind IN ('movie','episode')), item_key TEXT NOT NULL,
+        fingerprint TEXT NOT NULL, seconds DOUBLE PRECISION NOT NULL,
+        duration DOUBLE PRECISION NOT NULL, updated DOUBLE PRECISION NOT NULL,
+        PRIMARY KEY(username,kind,item_key))""")
+
+def connected_item(db,kind,key):
+    if kind=="movie":
+        m=viewer_movie_map(db).get(key)
+        if m and viewer_full_movie(m) and not youtube_full_movie_id(m) and not archive_movie_id(m):
+            return m["video"],m["title"],"/?movie="+quote(m["title"],safe="")+"&tv=1"
+    elif kind=="episode":
+        _,episodes=viewer_indices()
+        if key in episodes:
+            show,season,ep=episodes[key]
+            return key,show["title"]+" · "+ep["title"],"/series?show="+quote(show["id"],safe="")+"&episode="+quote(key,safe="")+"&tv=1"
+    return None
+
+def connected_fingerprint(s):
+    return hashlib.sha256(s.encode("utf-8")).hexdigest()
+
+def connected_state(db,u,token):
+    row=db.execute("SELECT enabled,generation FROM tv_cloud_preferences WHERE username=?",(u,)).fetchone()
+    state={"authenticated":True,"enabled":bool(row and row[0]),"generation":row[1] if row else "","csrf":viewer_csrf(token),"entries":[]}
+    if state["enabled"]:
+        # Only current approved catalog sources appear; removed sources never resume.
+        movies=viewer_movie_map(db)
+        _,episodes=viewer_indices()
+        for kind,key,fp,seconds,duration,stamp in db.execute("""SELECT kind,item_key,fingerprint,seconds,duration,updated
+                FROM tv_cloud_resume WHERE username=? ORDER BY updated DESC LIMIT 100""",(u,)).fetchall():
+            if kind=="movie":
+                m=movies.get(key)
+                item=(m["video"],m["title"],"/?movie="+quote(m["title"],safe="")+"&tv=1") if m and viewer_full_movie(m) and not youtube_full_movie_id(m) and not archive_movie_id(m) else None
+            else:
+                item=None
+                if key in episodes:
+                    show,season,ep=episodes[key]
+                    item=(key,show["title"]+" · "+ep["title"],"/series?show="+quote(show["id"],safe="")+"&episode="+quote(key,safe="")+"&tv=1")
+            if item and connected_fingerprint(item[0])==fp and 1<=seconds<duration<=86400:
+                state["entries"].append({"kind":kind,"key":key,"source":item[0],"title":item[1],"href":item[2],"seconds":seconds,"duration":duration,"updated":int(stamp*1000)})
+    return state
+
+def connected_json(handler):
+    if handler.headers.get("Sec-Fetch-Site","") not in ("","same-origin"):
+        raise PermissionError()
+    if handler.headers.get("Content-Type","").split(";",1)[0].strip().lower()!="application/json":
+        raise ValueError()
+    n=int(handler.headers.get("Content-Length","0"))
+    if not 0<n<=8192:raise ValueError()
+    payload=json.loads(handler.rfile.read(n).decode("utf-8"))
+    if not isinstance(payload,dict):raise ValueError()
+    return payload
+
+def connected_csrf(handler,token):
+    return bool(token and hmac.compare_digest(handler.headers.get("X-Mucyo-CSRF",""),viewer_csrf(token)))
+
+def connected_cloud(handler,post=False):
+    u,token=viewer_identity(handler)
+    if not u:
+        viewer_reply(handler,{"authenticated":False},401 if post else 200);return
+    try:
+        data=connected_json(handler) if post else {}
+        if post and not connected_csrf(handler,token):raise PermissionError()
+        with get_database() as db:
+            if not db.execute("SELECT 1 FROM users WHERE username=?",(u,)).fetchone():
+                viewer_reply(handler,{"authenticated":False},401);return
+            if not post:
+                result=connected_state(db,u,token)
+            else:
+                action=data.get("action")
+                if action in ("enable","disable"):
+                    # Rotate the generation to reject delayed saves from former sessions.
+                    db.execute("""INSERT INTO tv_cloud_preferences(username,enabled,generation) VALUES (?,?,?)
+                        ON CONFLICT(username) DO UPDATE SET enabled=excluded.enabled,generation=excluded.generation""",
+                        (u,int(action=="enable"),secrets.token_urlsafe(24)))
+                    if action=="disable":db.execute("DELETE FROM tv_cloud_resume WHERE username=?",(u,))
+                    result=connected_state(db,u,token)
+                elif action in ("save","remove"):
+                    # A write lock serializes preference changes versus resume writes.
+                    db.execute("UPDATE tv_cloud_preferences SET enabled=enabled WHERE username=?",(u,))
+                    pref=db.execute("SELECT enabled,generation FROM tv_cloud_preferences WHERE username=?",(u,)).fetchone()
+                    if not pref or not pref[0] or data.get("generation")!=pref[1]:raise PermissionError()
+                    kind,key,source=(data.get(x) for x in ("kind","key","source"))
+                    if not isinstance(key,str) or len(key)>100 or not isinstance(source,str):raise ValueError()
+                    item=connected_item(db,kind,key)
+                    if not item or source!=item[0]:raise ValueError()
+                    if action=="remove":
+                        db.execute("DELETE FROM tv_cloud_resume WHERE username=? AND kind=? AND item_key=?",(u,kind,key))
+                    else:
+                        seconds,duration=data.get("seconds"),data.get("duration")
+                        if type(seconds) not in (float,int) or type(duration) not in (float,int) or not 1<=seconds<duration<=86400:raise ValueError()
+                        db.execute("""INSERT INTO tv_cloud_resume(username,kind,item_key,fingerprint,seconds,duration,updated) VALUES (?,?,?,?,?,?,?)
+                            ON CONFLICT(username,kind,item_key) DO UPDATE SET fingerprint=excluded.fingerprint,seconds=excluded.seconds,
+                            duration=excluded.duration,updated=excluded.updated""",(u,kind,key,connected_fingerprint(source),seconds,duration,time.time()))
+                        db.execute("""DELETE FROM tv_cloud_resume WHERE username=? AND updated < ?
+                            AND updated NOT IN (SELECT updated FROM tv_cloud_resume WHERE username=? ORDER BY updated DESC LIMIT 100)""",(u,time.time(),u))
+                    result={"ok":True}
+                else:raise ValueError()
+        viewer_reply(handler,result)
+    except PermissionError:viewer_reply(handler,{"error":"Sign in again or reload the page."},403)
+    except (ValueError,TypeError,OverflowError):viewer_reply(handler,{"error":"Invalid playback progress."},400)
+    except Exception:viewer_reply(handler,{"error":"Cloud progress is temporarily unavailable."},503)
+
+# Phone-assisted sign-in. QR contains only a public URL; never a session or password.
+CONNECTED_PAIR_URL="https://movie-website-4387.onrender.com/tv/activate"
+CONNECTED_PAIR_LOCK=threading.Lock()
+CONNECTED_PAIRS={}
+CONNECTED_PAIR_STARTS=[]
+CONNECTED_PAIR_APPROVALS=[]
+CONNECTED_PAIR_ALPHABET="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+def connected_pair_purge(now):
+    for secret in list(CONNECTED_PAIRS):
+        if CONNECTED_PAIRS[secret]["expires"]<=now:del CONNECTED_PAIRS[secret]
+    CONNECTED_PAIR_STARTS[:]=[t for t in CONNECTED_PAIR_STARTS if now-t<60]
+    CONNECTED_PAIR_APPROVALS[:]=[t for t in CONNECTED_PAIR_APPROVALS if now-t<60]
+
+def connected_pair_account(handler):
+    u,token=viewer_identity(handler)
+    if not u:viewer_reply(handler,{"authenticated":False});return
+    try:
+        with get_database() as db:
+            row=db.execute("SELECT profile_name FROM users WHERE username=?",(u,)).fetchone()
+        viewer_reply(handler,{"authenticated":bool(row),"name":row[0] if row else "","csrf":viewer_csrf(token) if row else ""})
+    except Exception:viewer_reply(handler,{"error":"Try again later."},503)
+
+def connected_pair_post(handler,path):
+    try:
+        data=connected_json(handler)
+        u,token=viewer_identity(handler)
+        if path.endswith("/approve"):
+            if not u or not connected_csrf(handler,token):raise PermissionError()
+            with get_database() as db:
+                if not db.execute("SELECT 1 FROM users WHERE username=?",(u,)).fetchone():raise PermissionError()
+        login=None
+        now=time.monotonic()
+        with CONNECTED_PAIR_LOCK:
+            connected_pair_purge(now)
+            if path.endswith("/start"):
+                if len(CONNECTED_PAIRS)>=100 or len(CONNECTED_PAIR_STARTS)>=20:
+                    viewer_reply(handler,{"error":"Too many pairing attempts. Try again in one minute."},429);return
+                code="".join(secrets.choice(CONNECTED_PAIR_ALPHABET) for _ in range(8))
+                while any(p["code"]==code for p in CONNECTED_PAIRS.values()):
+                    code="".join(secrets.choice(CONNECTED_PAIR_ALPHABET) for _ in range(8))
+                secret=secrets.token_urlsafe(32)
+                CONNECTED_PAIRS[secret]={"code":code,"expires":now+300,"approved":None,"last":0,"old_token":token}
+                CONNECTED_PAIR_STARTS.append(now)
+                result={"code":code,"secret":secret,"expires_in":300}
+            elif path.endswith("/approve"):
+                code=data.get("code","")
+                if not isinstance(code,str) or not re.fullmatch("[A-Z2-9]{8}",code):raise ValueError()
+                if len(CONNECTED_PAIR_APPROVALS)>=60:
+                    viewer_reply(handler,{"error":"Too many attempts. Try again in one minute."},429);return
+                CONNECTED_PAIR_APPROVALS.append(now)
+                pair=next((p for p in CONNECTED_PAIRS.values() if hmac.compare_digest(p["code"],code)),None)
+                if not pair or pair["approved"] is not None:raise ValueError()
+                pair["approved"]=(u,token)
+                result={"ok":True}
+            else:
+                secret=data.get("secret","")
+                if not isinstance(secret,str) or not re.fullmatch("[A-Za-z0-9_-]{43}",secret):raise ValueError()
+                pair=CONNECTED_PAIRS.get(secret)
+                if not pair or pair["old_token"]!=token:
+                    viewer_reply(handler,{"status":"expired"},410);return
+                if path.endswith("/cancel"):
+                    del CONNECTED_PAIRS[secret];result={"ok":True}
+                elif now-pair["last"]<1.5:
+                    viewer_reply(handler,{"status":"waiting"},429);return
+                else:
+                    pair["last"]=now
+                    approved=pair["approved"]
+                    if not approved:result={"status":"waiting"}
+                    else:
+                        account,phone_token=approved
+                        del CONNECTED_PAIRS[secret]
+                        if sessions.get(phone_token)!=account:raise PermissionError()
+                        login=secrets.token_urlsafe(32)
+                        sessions[login]=account
+                        if token and token!=phone_token:
+                            sessions.pop(token,None);watchlist_removals.pop(token,None)
+                        result={"status":"approved"}
+        if login:
+            body=json.dumps(result).encode("utf-8")
+            handler.send_response(200)
+            handler.send_header("Content-Type","application/json")
+            handler.send_header("Cache-Control","private, no-store")
+            handler.send_header("Content-Length",str(len(body)))
+            handler.send_header("Set-Cookie","session="+login+"; HttpOnly; SameSite=Strict; Path=/"+("; Secure" if os.environ.get("RENDER") or os.environ.get("MUCYO_ADMIN_HTTPS")=="1" else ""))
+            handler.end_headers();handler.wfile.write(body)
+        else:viewer_reply(handler,result)
+    except PermissionError:viewer_reply(handler,{"error":"Sign in or reload the page."},403)
+    except (ValueError,TypeError):viewer_reply(handler,{"error":"Invalid, expired or already-used code."},400)
+    except Exception:viewer_reply(handler,{"error":"Pairing temporarily unavailable."},503)
+
+def connected_qr(handler,head=False):
+    body=base64.b64decode(CONNECTED_QR_PNG)
+    handler.send_response(200);handler.send_header("Content-Type","image/png")
+    handler.send_header("Cache-Control","public, max-age=86400")
+    handler.send_header("Content-Length",str(len(body)));handler.end_headers()
+    if not head:handler.wfile.write(body)
+
+CONNECTED_QR_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAPYAAAD2CAIAAABqcO2fAAAFXklEQVR4nO3dQW7kOBAAwfVi//9l7wN0IQiypMmJONtqzTghoAsU+fP7+/sPdP379g3AXRInTuLESZw4iRMnceIkTpzEiZM4cRInTuLESZw4iRMnceIkTpzEiZM4cRInTuLESZw4iRMnceIkTtx/py708/Nz6lIbVnaDWbnD53WevzX5M/fucO/Kk07t8OMpTpzEiZM4cRInTuLEHZuoPN3b8/bUN/1TM4S9KcfklU/9Lb7/N33yFCdO4sRJnDiJEydx4i5OVJ5OzSv2PmtyGrA3CTn1L3362iRk8oQpT3HiJE6cxImTOHESJ250ovI191aS7P3MqanLypRjcuL0Lk9x4iROnMSJkzhxEifur56onHLvLaSVz7r3Ww2e4sRJnDiJEydx4iRO3OhEpfEt/vvvEz3du8Pv/009xYmTOHESJ07ixEmcuIsTlXdPijnl3bN+7p3sc2qty/d5ihMnceIkTpzEiZM4cccmKt9fq3BqFvF07ySdvdnIKd//m67wFCdO4sRJnDiJEydx4n5OfWu+N69Y8bX1Fffu59SuKd//e53iKU6cxImTOHESJ07ixI2+9bP3vf7UZz3de+9m5Q737mdvynFv75dTc5h7d+gpTpzEiZM4cRInTuLEvXzWz+Qs4tT9PH1/7c3k//PeXOjeqhVPceIkTpzEiZM4cRIn7thbP6dMnlwzeRLxqQnPu/OTvevsXfkUT3HiJE6cxImTOHESJ+7iROXeGz0rJk8Znny/ae9+Vrw7F7JGBTZJnDiJEydx4iRO3LG3fu5NFb626+zkXiuT+9Deu597pzmv8BQnTuLESZw4iRMnceIunvXzNLnL6553/zf2rvy1vXP3WKMCmyROnMSJkzhxEifu5Z1pnyb3Udn79Kd7K21OTUIm37JZYR8VOEbixEmcOIkTJ3HiPnfWz94ajHuf9XRqVca91R17M5ZTV165zsr9eOsHlkicOIkTJ3HiJE7c6M60e969w1M73E6+ibNynXffA5rcq9ZTnDiJEydx4iROnMSJe3miMnn6z6lPXzG5x+zT1/aiefdNLk9x4iROnMSJkzhxEifu4s60k++MrHh37cS9NRiTp0ufYo0KHCNx4iROnMSJkzhxf8A+KvcmISufdWptyb23bO7tRTO5g809nuLESZw4iRMnceIkTtzLpyevXOfem0GT5xfvffrk5GHF1058XuEpTpzEiZM4cRInTuLEXVyjsveteXK/1pUrf23f11PXuXdi0alVNKd4ihMnceIkTpzEiZM4cS+/9fM0OXV5+v4+Knv/rlOrRO7NjqxRgU0SJ07ixEmcOIkT97mJyorJnVX27mdvncbTqWnS3qefmoTcW3+ywlOcOIkTJ3HiJE6cxIk7NlFZ+dY8+TP35if3vLsT7L01M/ZRgYskTpzEiZM4cRIn7thE5d3pxOQJOJOzmsmVNk+TJz7bRwU2SZw4iRMnceIkTtzozrSnfG3u8XTvLZvJGcvkTi/3eIoTJ3HiJE6cxImTOHGj+6hMfq9/99O/dnbzys98bb50iqc4cRInTuLESZw4iRP3R+5Mu+feyTV7e79Mvpvz7jk+K+yjApskTpzEiZM4cRIn7i+aqJx6O+Zra0tOTR4m/zcmT//xFCdO4sRJnDiJEydx4kYnKpPfo999z+Vpcu5xb+az8lsrTFTgGIkTJ3HiJE6cxIm7OFF5d4fSyfnAqV1n9z7r3olFp37r3nVWeIoTJ3HiJE6cxImTOHE/k6sFYJ6nOHESJ07ixEmcOIkTJ3HiJE6cxImTOHESJ07ixEmcOIkTJ3HiJE6cxImTOHESJ07ixEmcOIkTJ3HiJE7c/0zlESHMFlQJAAAAAElFTkSuQmCC'
+CONNECTED_PAIR_HTML = '<div class="page-top"><div><h1>Connect your TV</h1><p class="lead">Sign in securely using your phone.</p></div><a class="secondary" href="/tv/library">Back to TV library</a></div>\n<section class="tv-personal-panel"><div class="tv-personal-row"><img id="pairQR" width="200" height="200" alt="Scan to open the MUCYO MOVIES activation page" hidden><div><h2>1. Open the activation page on your phone</h2><p id="pairPhone"></p><p>On the online website, scan the QR code or type the address. Both devices must reach the same website.</p><h2>2. Generate a one-time code</h2><button id="pairStart" class="primary" type="button">Generate TV code</button><button id="pairCancel" type="button" hidden>Cancel</button><p id="pairCode" style="font-size:clamp(30px,6vw,70px);letter-spacing:.1em;font-weight:800" aria-live="polite"></p><p id="pairStatus" role="status">Codes expire after five minutes.</p></div></div><p>Only approve a code displayed on your own television. Do not share it.</p><a class="secondary" href="/tv/signin">Sign in with password instead</a></section>'
+CONNECTED_ACTIVATE_HTML = '<div class="page-top"><div><h1>Activate your TV</h1><p class="lead">Approve your own TV using your signed-in account.</p></div><a href="/" class="secondary">Home</a></div>\n<section class="tv-personal-panel" style="max-width:620px"><p id="pairAccount">Checking account…</p>__NOTICE__<form method="post" action="/login" id="pairLogin" hidden><input type="hidden" name="return_tv" value="activate"><label>Username<input name="username" autocomplete="username" required maxlength="80"></label><label>Password<input type="password" name="password" autocomplete="current-password" required maxlength="1024"></label><button class="primary" type="submit">Sign in</button></form>\n<form id="pairApproval" hidden><label>TV code<input id="activateCode" autocomplete="off" maxlength="9" required placeholder="ABCD 1234"></label><p>Only approve a code you can see on your own TV. Never approve a code sent by somebody else.</p><button class="primary" id="activateSubmit" type="submit">Approve my TV</button></form><p id="activateStatus" role="status"></p></section>'
+CONNECTED_PAIR_JS = "(function(){\n    var start=document.getElementById('pairStart'),cancel=document.getElementById('pairCancel'),code=document.getElementById('pairCode'),msg=document.getElementById('pairStatus'),qr=document.getElementById('pairQR'),phone=document.getElementById('pairPhone');\n    var secret='',timer=0,run=0,expiry=0;\n    phone.textContent=location.origin+'/tv/activate';\n    if(location.origin==='https://movie-website-4387.onrender.com'){qr.src='/tv/pair-qr.png';qr.hidden=false;}\n    function post(path,data){return fetch('/api/tv-pair/'+path,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}).then(function(r){return r.json();});}\n    function reset(message){\n        run++;clearTimeout(timer);secret='';code.textContent='';start.disabled=false;cancel.hidden=true;msg.textContent=message;\n    }\n    function poll(tag){\n        if(tag!==run)return;\n        if(Date.now()>=expiry){reset('Code expired. Generate a new code.');return;}\n        post('poll',{secret:secret}).then(function(d){\n            if(tag!==run)return;\n            if(d.status==='approved'){reset('Signed in. Opening your TV library…');location.replace('/tv/library');return;}\n            if(d.status==='expired'||d.error){reset(d.error||'Code expired. Generate a new code.');return;}\n            timer=setTimeout(function(){poll(tag);},3000);\n        }).catch(function(){if(tag===run)timer=setTimeout(function(){poll(tag);},4000);});\n    }\n    start.onclick=function(){\n        start.disabled=true;var tag=++run;msg.textContent='Creating a code…';\n        post('start',{}).then(function(d){\n            if(tag!==run)return;\n            if(!d.secret||!d.code){reset(d.error||'Unable to create code.');return;}\n            secret=d.secret;code.textContent=d.code.slice(0,4)+' '+d.code.slice(4);expiry=Date.now()+d.expires_in*1000;cancel.hidden=false;msg.textContent='Enter this code on your phone within 5 minutes.';\n            timer=setTimeout(function(){poll(tag);},3000);\n        }).catch(function(){reset('Unable to connect. Try again.');});\n    };\n    cancel.onclick=function(){if(secret)post('cancel',{secret:secret}).catch(function(){});reset('Pairing cancelled.');};\n})();\n"
+CONNECTED_ACTIVATE_JS = "(function(){\n    var account=document.getElementById('pairAccount'),form=document.getElementById('pairApproval'),login=document.getElementById('pairLogin'),msg=document.getElementById('activateStatus'),button=document.getElementById('activateSubmit'),csrf='',name='';\n    fetch('/api/tv-pair/account',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw Error();return r.json();}).then(function(d){\n        if(!d.authenticated){login.hidden=false;account.textContent='Sign in to your own account first.';return;}\n        csrf=d.csrf;name=d.name;account.textContent='Signed in as '+name;form.hidden=false;\n    }).catch(function(){msg.textContent='Unable to load your account. Refresh to try again.';});\n    form.onsubmit=function(e){\n        e.preventDefault();\n        var code=document.getElementById('activateCode').value.toUpperCase().replace(/\\s/g,'');\n        if(!/^[A-Z2-9]{8}$/.test(code)){msg.textContent='Enter the eight-character code shown on your own TV.';return;}\n        if(!confirm('Sign your own TV into the account '+name+'? Only approve a code you can see on your own TV.'))return;\n        button.disabled=true;\n        fetch('/api/tv-pair/approve',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-Mucyo-CSRF':csrf},body:JSON.stringify({code:code})}).then(function(r){return r.json();}).then(function(d){\n            if(d.ok){msg.textContent='Approved. Your TV should sign in within a few seconds.';form.hidden=true;}\n            else{msg.textContent=d.error||'Could not approve this code.';button.disabled=false;}\n        }).catch(function(){msg.textContent='Connection failed. Try again.';button.disabled=false;});\n    };\n})();\n"
+
+def connected_pair_page():
+    return mucyo_public_page("Connect your TV",CONNECTED_PAIR_HTML,CONNECTED_PAIR_JS,"tv")
+
+def connected_activate_page(message=""):
+    notice='<p role="alert" class="notice">'+html_escape(message)+'</p>' if message else ''
+    return mucyo_public_page("Activate TV",CONNECTED_ACTIVATE_HTML.replace("__NOTICE__",notice),CONNECTED_ACTIVATE_JS)
+
+APP_PAGE_HEAD=APP_PAGE_HEAD.replace('</head>',"<script>(function(){\n    var state=null, pending=null, epoch=0;\n    function load(force){\n        if(pending&&!force)return pending;\n        if(state&&!force)return Promise.resolve(state);\n        var revision=++epoch;\n        pending=fetch('/api/cloud-progress',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw Error();return r.json();}).then(function(d){if(epoch===revision)state=d;return state;}).catch(function(){if(epoch===revision)state=null;return null;}).finally(function(){if(epoch===revision)pending=null;});\n        return pending;\n    }\n    function request(body,csrf){\n        return fetch('/api/cloud-progress',{method:'POST',credentials:'same-origin',cache:'no-store',keepalive:true,headers:{'Content-Type':'application/json','X-Mucyo-CSRF':csrf},body:JSON.stringify(body)}).then(function(r){if(!r.ok)throw Error();return r.json();});\n    }\n    function entry(kind,key,source){\n        if(!state||!state.enabled)return null;\n        return (state.entries||[]).find(function(x){return x.kind===kind&&x.key===String(key)&&x.source===source;})||null;\n    }\n    function begin(kind,key,source){\n        if(!state||!state.enabled)return null;\n        var prior=entry(kind,key,source);\n        return {kind:kind,key:String(key),source:source,generation:state.generation,csrf:state.csrf,seconds:prior?prior.seconds:0,last:0,lastPosition:null,ended:false};\n    }\n    function record(session,seconds,duration,ended,force){\n        if(!session||session.ended||!state||!state.enabled||session.csrf!==state.csrf||session.generation!==state.generation)return;\n        if(!ended&&(!Number.isFinite(seconds)||!Number.isFinite(duration)||seconds<1||seconds>=duration||duration>86400))return;\n        var now=Date.now();\n        if(!ended&&((!force&&now-session.last<15000)||session.lastPosition===seconds))return;\n        session.last=now;session.lastPosition=seconds;session.ended=!!ended;\n        var data={action:ended?'remove':'save',kind:session.kind,key:session.key,source:session.source,generation:session.generation,seconds:seconds,duration:duration};\n        request(data,session.csrf).then(function(){\n            if(!state||state.generation!==session.generation||state.csrf!==session.csrf)return;\n            var old=entry(session.kind,session.key,session.source);\n            // Only confirmed writes update the in-memory rail.\n            state.entries=(state.entries||[]).filter(function(x){return x!==old;});\n            if(!ended)state.entries.unshift({kind:session.kind,key:session.key,source:session.source,seconds:seconds,duration:duration,updated:now,title:old?old.title:'',href:old?old.href:''});\n        }).catch(function(){session.lastPosition=null;if(ended)session.ended=false;});\n    }\n    function setEnabled(enabled){\n        if(!state||!state.authenticated)return Promise.reject(Error());\n        return request({action:enabled?'enable':'disable'},state.csrf).then(function(d){epoch++;pending=null;state=d;return d;});\n    }\n    window.mucyoCloud={load:load,entry:entry,begin:begin,record:record,setEnabled:setEnabled,enabled:function(){return !!(state&&state.enabled);}};\n    load();\n    window.addEventListener('pageshow',function(e){if(e.persisted){state=null;load(true);}});\n    window.addEventListener('pagehide',function(){/* Credentials remain only in this page; refresh on restoration. */});\n})();\n</script></head>")
+TV_PERSONAL_SETTINGS_HTML += '<section class="tv-personal-panel"><h2>Cloud playback sync</h2><p>Optional account-wide resume for supported direct videos and official TV episode players. Existing browser history is not imported. Turning sync off deletes cloud positions.</p><p id="cloudMessage" role="status">Checking account…</p><button type="button" id="cloudToggle" class="primary" disabled>Enable cloud sync</button><a href="/tv/signin" id="cloudSignin" class="secondary" hidden>Sign in</a></section><section class="tv-personal-panel"><h2>Video quality</h2><p>Auto where the original provider supports adaptive streaming. Direct video files use their supplied quality; use the original player controls when available.</p></section>'
+TV_PERSONAL_SETTINGS_JS += "(function(){\n    var status=document.getElementById('cloudMessage'),toggle=document.getElementById('cloudToggle');\n    var auth=document.getElementById('cloudSignin'),enabled=false;\n    function paint(s){\n        toggle.disabled=!(s&&s.authenticated);auth.hidden=!!(s&&s.authenticated);\n        enabled=!!(s&&s.enabled);\n        toggle.textContent=enabled?'Turn off and delete cloud progress':'Enable cloud sync';\n        status.textContent=!s?'Unable to load cloud settings. Refresh to try again.':!s.authenticated?'Sign in to enable sync.':enabled?'Cloud playback sync is on for this account.':'Cloud playback sync is off.';\n    }\n    mucyoCloud.load().then(paint);\n    toggle.onclick=function(){\n        if(enabled&&!confirm('Turn off cloud sync and delete all synced playback positions for this account?'))return;\n        toggle.disabled=true;\n        mucyoCloud.setEnabled(!enabled).then(paint).catch(function(){status.textContent='Unable to save. Refresh to check your setting.';});\n    };\n})();\n"
+TV_PERSONAL_LIBRARY_HTML += '<section class="tv-personal-panel"><h2>Cloud continue watching</h2><p id="cloudLibraryStatus" role="status">Checking account…</p><div id="cloudList" class="seg"></div><a class="secondary" href="/tv/settings">Cloud sync settings</a></section>'
+TV_PERSONAL_LIBRARY_JS += "(function(){\n    var list=document.getElementById('cloudList'),status=document.getElementById('cloudLibraryStatus');\n    function paint(s){\n        list.replaceChildren();\n        if(!s||!s.authenticated){status.textContent='Sign in to sync playback between devices.';return;}\n        if(!s.enabled){status.textContent='Cloud sync is off. Enable it in TV settings.';return;}\n        status.textContent=s.entries.length?'Resume a movie or episode on this device.':'Play a supported video to start syncing progress.';\n        s.entries.slice(0,30).forEach(function(x){\n            if(typeof x.href!=='string'||!/^\\/(?:\\?movie=|series\\?show=)/.test(x.href))return;\n            var a=document.createElement('a');a.className='secondary';a.href=x.href;\n            a.textContent=x.title+' · '+Math.floor(x.seconds/60)+' min '+Math.floor(x.seconds%60)+' sec';list.appendChild(a);\n        });\n    }\n    mucyoCloud.load().then(paint);\n    window.addEventListener('pageshow',function(e){if(e.persisted)mucyoCloud.load(true).then(paint);});\n    window.addEventListener('pagehide',function(){list.replaceChildren();status.textContent='';});\n})();\n"
+TV_PERSONAL_SIGNIN_HTML += '<section class="tv-personal-panel"><h2>Sign in from your phone</h2><a class="primary" href="/tv/pair">Connect TV using a QR code</a></section>'
+TV_HUB_JS += "(function(){\n    var rec=document.getElementById('hubRecommended'),list=document.getElementById('hubRecList'),search=document.getElementById('hubSearch');\n    var revision=0;\n    function recommendations(){\n        var tag=++revision;\n        list.replaceChildren();rec.hidden=true;\n        fetch('/api/viewer-state',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw Error();return r.json();}).then(function(state){\n            if(tag!==revision||!state.authenticated)return;\n            var cards=Array.from(document.querySelectorAll('.hub-card')),keys=(state.movie_recommendations||[]).map(function(id){return 'movie:'+id;}).concat((state.series_recommendations||[]).map(function(s){return 'series:'+s.id;}));\n            keys.slice(0,8).forEach(function(key){\n                var match=cards.find(function(c){return c.dataset.recKey===key;});if(!match)return;\n                var a=document.createElement('a');a.className='secondary';a.href=match.getAttribute('href');a.textContent=match.querySelector('strong').textContent;list.appendChild(a);\n            });\n            rec.hidden=!list.children.length;\n        }).catch(function(){});\n    }\n    recommendations();\n    window.addEventListener('pageshow',function(e){if(e.persisted)recommendations();});\n    window.addEventListener('pagehide',function(){revision++;list.replaceChildren();rec.hidden=true;});\n    var voice=document.getElementById('hubVoice'),msg=document.getElementById('hubVoiceStatus'),Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;\n    if(!Recognition){voice.disabled=true;msg.textContent='Voice search is not supported by this browser. Type to search.';return;}\n    var speech=null;\n    voice.onclick=function(){\n        if(speech){try{speech.abort();}catch(_){}return;}\n        try{\n            speech=new Recognition();speech.lang=navigator.language||'en';speech.continuous=false;speech.interimResults=false;\n            speech.onresult=function(e){search.value=String(e.results[0][0].transcript).slice(0,100);search.dispatchEvent(new Event('input',{bubbles:true}));msg.textContent='Search updated.';};\n            speech.onerror=function(){msg.textContent='Voice search unavailable. Type to search.';};\n            speech.onend=function(){speech=null;voice.textContent='Voice search';};\n            voice.textContent='Stop listening';msg.textContent='Listening…';speech.start();\n        }catch(_){speech=null;voice.textContent='Voice search';msg.textContent='Microphone unavailable. Type to search.';}\n    };\n    window.addEventListener('pagehide',function(){if(speech)try{speech.abort();}catch(_){}});\n})();\n"
+TV_HUB_JS=TV_HUB_JS.replace('    function loadArt(card){',"    var observer=typeof IntersectionObserver==='function'?new IntersectionObserver(function(entries){\n        entries.forEach(function(entry){if(entry.isIntersecting){observer.unobserve(entry.target);loadArt(entry.target);}});\n    },{rootMargin:'120px'}):null;\n    function loadArt(card){")
+TV_HUB_JS=TV_HUB_JS.replace('            if(!card.hidden)loadArt(card);','            if(observer)observer.unobserve(card);\n            if(!card.hidden&&!light){if(observer)observer.observe(card);else loadArt(card);}')
 
 class Website(BaseHTTPRequestHandler):
     def admin_send(self, title, content, status=200, cookie=None, media_page=False, health_page=False):
@@ -11561,6 +11908,11 @@ p{margin:0;color:#adbed3}
             reply(503)
 
     def do_POST(self):
+        connected_path=urlparse(self.path).path
+        if connected_path=="/api/cloud-progress":
+            connected_cloud(self,post=True);return
+        if connected_path in ("/api/tv-pair/start","/api/tv-pair/poll","/api/tv-pair/approve","/api/tv-pair/cancel"):
+            connected_pair_post(self,connected_path);return
         if urlparse(self.path).path == "/requests":
             club_request_post(self)
             return
@@ -11704,7 +12056,8 @@ p{margin:0;color:#adbed3}
             return
 
         if self.path == "/login":
-            return_tv = form.get("return_tv", [""])[0] == "1"
+            tv_return = form.get("return_tv", [""])[0]
+            return_tv = tv_return in ("1","activate")
             username = form.get("username", [""])[0].strip()
             password = form.get("password", [""])[0]
 
@@ -11736,12 +12089,12 @@ p{margin:0;color:#adbed3}
                         "Set-Cookie",
                         f"session={token}; HttpOnly; SameSite=Strict; Path=/" + ("; Secure" if os.environ.get("RENDER") or os.environ.get("MUCYO_ADMIN_HTTPS") == "1" else "")
                     )
-                    self.send_header("Location", "/tv/library" if return_tv else "/")
+                    self.send_header("Location", "/tv/activate" if tv_return=="activate" else "/tv/library" if return_tv else "/")
                     self.end_headers()
                     return
 
             if return_tv:
-                mucyo_send_page(self,tv_personal_signin_page("Incorrect username or password. Please try again."),status=401)
+                mucyo_send_page(self,connected_activate_page("Incorrect username or password. Please try again.") if tv_return=="activate" else tv_personal_signin_page("Incorrect username or password. Please try again."),status=401)
             else:
                 self.login_page(mode="signin", message="Incorrect username or password. Please try again.", error=True, username=username, status=401)
             return
@@ -11856,6 +12209,11 @@ p{margin:0;color:#adbed3}
 
     def do_HEAD(self):
         app_path=urlparse(self.path).path
+        if app_path in ("/tv/pair","/tv/activate"):
+            page=connected_pair_page() if app_path=="/tv/pair" else connected_activate_page()
+            mucyo_send_page(self,page,head=True);return
+        if app_path=="/tv/pair-qr.png":
+            connected_qr(self,head=True);return
         if mucyo_auto_tv_redirect(self):
             return
         if app_path in ("/tv/library","/tv/settings","/tv/signin"):
@@ -11891,6 +12249,15 @@ p{margin:0;color:#adbed3}
 
     def do_GET(self):
         app_path=urlparse(self.path).path
+        if app_path in ("/tv/pair","/tv/activate"):
+            page=connected_pair_page() if app_path=="/tv/pair" else connected_activate_page()
+            mucyo_send_page(self,page,head=False);return
+        if app_path=="/tv/pair-qr.png":
+            connected_qr(self,head=False);return
+        if app_path=="/api/cloud-progress":
+            connected_cloud(self);return
+        if app_path=="/api/tv-pair/account":
+            connected_pair_account(self);return
         if mucyo_auto_tv_redirect(self):
             return
         if app_path in ("/tv/library","/tv/settings","/tv/signin"):
