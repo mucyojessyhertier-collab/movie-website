@@ -4054,6 +4054,21 @@ body{background:#0a101b;color:#eef3f9}
   .mucyo2-bottom a{min-height:50px!important}
 }
 
+
+.tv-cinema-only{display:none!important}
+.mucyo-tv-mode .tv-cinema-only{display:inline-flex!important;align-items:center;justify-content:center}
+.mucyo-tv-mode :is(button,a,input,select):focus{outline:4px solid #b2deff!important;outline-offset:4px!important}
+.mucyo-tv-mode .details-backdrop{filter:none;opacity:.24}
+@media(min-width:900px){
+.mucyo-tv-mode #detailsBack,.mucyo-tv-mode .details-actions button,.mucyo-tv-mode .player-actions button,.mucyo-tv-mode .player-actions a,.mucyo-tv-mode .player-control-group button,.mucyo-tv-mode .tv-next-actions button,.mucyo-tv-mode .tv-cinema-only{min-height:52px;font-size:18px}
+.mucyo-tv-mode .episode-button{min-height:92px;padding:12px}
+.mucyo-tv-mode .episode-title,.mucyo-tv-mode .episode-label{font-size:18px}
+.mucyo-tv-mode .tv-auto-controls{font-size:17px}
+.mucyo-tv-mode .tv-auto-toggle input{width:24px;height:24px}
+.mucyo-tv-mode .tv-next-banner{padding:20px;font-size:18px}
+.mucyo-tv-mode .details-information{max-width:960px}
+}
+
 </style>
 </head>
 
@@ -4730,12 +4745,12 @@ function revealVideoControls() {
     clearTimeout(controlsHideTimer);
     if (!currentDirectMovie || fullscreenElement() !== playerContainerForControls
         || player.paused || player.ended || directLoading
-        || keyboardFocusInControls()
+        || document.body.classList.contains("mucyo-tv-mode") || keyboardFocusInControls()
         || window.matchMedia("(max-width:480px)").matches) return;
     controlsHideTimer = setTimeout(() => {
         if (currentDirectMovie && fullscreenElement() === playerContainerForControls
             && !player.paused && !player.ended && !directLoading
-            && !keyboardFocusInControls()) {
+            && !document.body.classList.contains("mucyo-tv-mode") && !keyboardFocusInControls()) {
             playerContainerForControls.classList.add("hide-controls");
         }
     }, 3000);
@@ -5644,7 +5659,7 @@ const moviePosters = new Map();
 
 // Low-data preference is device-local, not part of viewing history.
 const mucyoConnection = navigator.connection;
-let mucyoLowData = Boolean(mucyoConnection?.saveData || ["slow-2g","2g"].includes(mucyoConnection?.effectiveType));
+let mucyoLowData = Boolean(new URLSearchParams(location.search).get("tv")==="1" || mucyoConnection?.saveData || ["slow-2g","2g"].includes(mucyoConnection?.effectiveType));
 try {
     const stored = localStorage.getItem("mucyo_low_data_v1");
     if (stored !== null) mucyoLowData = stored === "1";
@@ -6360,7 +6375,8 @@ function startDirectPlayback(movie, countRequest=true) {
         }
     });
     document.getElementById("player").scrollIntoView({behavior:reduceMotion.matches ? "instant" : "smooth", block:"start"});
-    playerContainerForControls.focus({preventScroll:true});
+    if(document.body.classList.contains("mucyo-tv-mode"))document.getElementById("playButton").focus({preventScroll:true});
+    else playerContainerForControls.focus({preventScroll:true});
 }
 function startArchiveMoviePlayback(movie) {
     const item = movie?.archive_movie_id;
@@ -6390,6 +6406,7 @@ function startOfficialMoviePlayback(movie) {
     frame.src = mucyo2YTUrl(id);
     mucyo2WatchYT(frame,movie,true);
     document.getElementById("player").scrollIntoView({behavior:reduceMotion.matches ? "instant" : "smooth", block:"start"});
+    if(document.body.classList.contains('mucyo-tv-mode'))document.getElementById('trailerFullscreen').focus({preventScroll:true});
     // Use YouTube's own controls; no custom progress tracking or trailer stats.
 }
 function startTrailerPlayback(movie) {
@@ -6810,6 +6827,7 @@ function closeMovieDetails() {
     renderContinueWatching();
     if (detailReturnFocus?.isConnected) detailReturnFocus.focus({preventScroll:true});
     detailReturnFocus = null;
+    if(document.body.classList.contains('mucyo-tv-mode')&&new URLSearchParams(location.search).get('movie')){location.assign('/tv');return;}
     showFeaturedMovie();
 }
 document.addEventListener("keydown", event => {
@@ -7001,23 +7019,76 @@ if (linkedTitle && catalogByTitle.has(linkedTitle)) {
     const tvChoice=new URLSearchParams(location.search).get('tv');
     const tv=tvChoice!=='0'&&(document.body.dataset.mode==='tv'||tvChoice==='1'||autoTV);
     if(!tv)return;document.body.classList.add('mucyo-tv-mode');
-    function focusable(){
-        return [...document.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex="0"]')]
-            .filter(el=>el.tabIndex>=0&&!el.disabled&&!el.closest('[hidden],[inert],[aria-hidden="true"]')&&el.getClientRects().length&&getComputedStyle(el).visibility==='visible');
+
+    function tvScope(){
+        var fs=document.fullscreenElement||document.webkitFullscreenElement;
+        if(fs)return fs;
+        var modal=document.getElementById('movieDetails');
+        return modal&&modal.style.display==='block'?modal:document;
     }
-    function middle(el){const r=el.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};}
-    document.addEventListener('keydown',event=>{
-        const key=event.key;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(key)||event.altKey||event.ctrlKey||event.metaKey||event.defaultPrevented)return;
-        const origin=document.activeElement;
-        if(origin?.matches('select,textarea,video,iframe,input[type=range],[contenteditable="true"],[role="slider"]'))return;
-        if(origin?.matches('input')&&(key==='ArrowLeft'||key==='ArrowRight'))return;
-        const candidates=focusable();if(!candidates.length)return;
-        if(!candidates.includes(origin)){event.preventDefault();candidates[0].focus({preventScroll:true});candidates[0].scrollIntoView({block:'nearest',inline:'nearest'});return;}
-        const point=middle(origin),horizontal=key==='ArrowLeft'||key==='ArrowRight',direction=(key==='ArrowLeft'||key==='ArrowUp')?-1:1;
-        let best=null,score=Infinity;
-        for(const el of candidates){if(el===origin)continue;const p=middle(el),a=horizontal?p.x-point.x:p.y-point.y,b=horizontal?p.y-point.y:p.x-point.x;if(a*direction<5)continue;const weight=Math.abs(a)+Math.abs(b)*2.5;if(weight<score){best=el;score=weight;}}
-        if(best){event.preventDefault();best.focus({preventScroll:true});best.scrollIntoView({block:'nearest',inline:'nearest'});}
-    });
+    function tvFocusable(){
+        var scope=tvScope();
+        return Array.prototype.slice.call(scope.querySelectorAll('a[href],button,input,select,textarea,summary,iframe[src],[tabindex]')).filter(function(el){
+            if(el.tabIndex<0||el.disabled||el.closest('[hidden],[inert],[aria-hidden="true"]'))return false;
+            var r=el.getBoundingClientRect();
+            return r.width>0&&r.height>0&&getComputedStyle(el).visibility==='visible';
+        });
+    }
+    function tvFocus(el){
+        if(!el)return;
+        try{el.focus({preventScroll:true});el.scrollIntoView({block:'nearest',inline:'nearest',behavior:'auto'});}
+        catch(_){el.focus();}
+    }
+    function tvRectTarget(origin, candidates, key){
+        var h=key==='ArrowLeft'||key==='ArrowRight',dir=(key==='ArrowLeft'||key==='ArrowUp')?-1:1;
+        var ax=(origin.left+origin.right)/2,ay=(origin.top+origin.bottom)/2;
+        var best=-1,bestScore=Infinity;
+        candidates.forEach(function(r,i){
+            var dx=(r.left+r.right)/2-ax,dy=(r.top+r.bottom)/2-ay;
+            var ahead=(h?dx:dy)*dir,cross=Math.abs(h?dy:dx);
+            if(ahead<=4)return;
+            var overlap=h?Math.min(origin.bottom,r.bottom)-Math.max(origin.top,r.top):Math.min(origin.right,r.right)-Math.max(origin.left,r.left);
+            var gap=Math.max(0,-overlap);
+            // Prefer aligned rows/columns, then distance, not DOM order.
+            var score=ahead+cross*2.5+gap*3;
+            if(score<bestScore){best=i;bestScore=score;}
+        });
+        return best;
+    }
+    document.addEventListener('keydown',function(event){
+        if(event.altKey||event.ctrlKey||event.metaKey||event.defaultPrevented||event.isComposing)return;
+        var key=event.key||'',code=event.keyCode||event.which;
+        var legacy=!key||key==='Unidentified';
+        if(legacy){
+            key=({37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',13:'Enter',10009:'GoBack',461:'GoBack'})[code]||key;
+        }
+        var origin=document.activeElement;
+        var text=origin&&origin.matches('textarea,input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=range]),[contenteditable=true]');
+        var native=origin&&origin.matches('select,textarea,video,iframe,input[type=range],[contenteditable=true],[role=slider]');
+        if((key==='OK'||key==='Select'||(legacy&&key==='Enter'))&&!text&&!native&&origin&&origin.matches('a[href],button,summary,input[type=checkbox],input[type=radio]')&&!origin.disabled){
+            event.preventDefault();origin.click();return;
+        }
+        var back=key==='BrowserBack'||key==='GoBack'||key==='Back'||code===10009||code===461;
+        if(back&&!text&&!native&&!(document.fullscreenElement||document.webkitFullscreenElement)){
+            if(document.getElementById('nextBanner')&&!document.getElementById('nextBanner').hidden){
+                event.preventDefault();document.getElementById('cancelNext').click();return;
+            }
+            var modal=document.getElementById('movieDetails');
+            if(modal&&modal.style.display==='block'){
+                event.preventDefault();
+                if(document.getElementById('player')&&!document.getElementById('player').hidden&&typeof closeDetailsPlayer==='function')closeDetailsPlayer();
+                else if(typeof closeMovieDetails==='function')closeMovieDetails();return;
+            }
+            if(location.pathname==='/series'){event.preventDefault();location.assign('/tv');return;}
+        }
+        if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].indexOf(key)<0||native||
+            (text&&(key==='ArrowLeft'||key==='ArrowRight')))return;
+        var nodes=tvFocusable();if(!nodes.length)return;
+        if(nodes.indexOf(origin)<0){event.preventDefault();tvFocus(nodes[0]);return;}
+        var candidates=nodes.filter(function(el){return el!==origin;});
+        var index=tvRectTarget(origin.getBoundingClientRect(),candidates.map(function(el){return el.getBoundingClientRect();}),key);
+        if(index>=0){event.preventDefault();tvFocus(candidates[index]);}
+    },true);
 })();
 
 
@@ -7025,7 +7096,24 @@ mucyo2HomeInit();
 discoveryInit();
 premiereInit();
 clubInit();
+
+function tvCinemaHomeControls(){
+    if(!document.body.classList.contains('mucyo-tv-mode'))return;
+    var back=document.getElementById('detailsBack');
+    if(new URLSearchParams(location.search).get('movie'))back.textContent='← Back to TV catalog';
+    document.addEventListener('keydown',function(event){
+        if(!currentDirectMovie||document.getElementById('player').hidden||event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey)return;
+        if(event.target.matches('input,select,textarea,iframe,video,[contenteditable=true]'))return;
+        if(event.key==='MediaPlayPause'){event.preventDefault();togglePlay();}
+        else if(event.key==='MediaPlay'&&player.paused){event.preventDefault();togglePlay();}
+        else if(event.key==='MediaPause'&&!player.paused){event.preventDefault();togglePlay();}
+        else if(event.key==='MediaRewind'){event.preventDefault();skipVideo(-10);}
+        else if(event.key==='MediaFastForward'){event.preventDefault();skipVideo(10);}
+    });
+}
+
 studioPlayerInit();
+tvCinemaHomeControls();
 </script>
 
 </body>
@@ -7694,6 +7782,21 @@ html.mucyo2-player-open .mucyo2-bottom,html:fullscreen .mucyo2-bottom{display:no
 .reliable-actions a:focus-visible,.reliable-actions button:focus-visible{outline:2px solid #a3d0ff;outline-offset:2px}
 @media(max-width:620px){.reliable-bar{padding:10px 11px}.reliable-copy{flex:1 0 100%}.reliable-actions button{min-height:42px}}
 
+
+.tv-cinema-only{display:none!important}
+.mucyo-tv-mode .tv-cinema-only{display:inline-flex!important;align-items:center;justify-content:center}
+.mucyo-tv-mode :is(button,a,input,select):focus{outline:4px solid #b2deff!important;outline-offset:4px!important}
+.mucyo-tv-mode .details-backdrop{filter:none;opacity:.24}
+@media(min-width:900px){
+.mucyo-tv-mode #detailsBack,.mucyo-tv-mode .details-actions button,.mucyo-tv-mode .player-actions button,.mucyo-tv-mode .player-actions a,.mucyo-tv-mode .player-control-group button,.mucyo-tv-mode .tv-next-actions button,.mucyo-tv-mode .tv-cinema-only{min-height:52px;font-size:18px}
+.mucyo-tv-mode .episode-button{min-height:92px;padding:12px}
+.mucyo-tv-mode .episode-title,.mucyo-tv-mode .episode-label{font-size:18px}
+.mucyo-tv-mode .tv-auto-controls{font-size:17px}
+.mucyo-tv-mode .tv-auto-toggle input{width:24px;height:24px}
+.mucyo-tv-mode .tv-next-banner{padding:20px;font-size:18px}
+.mucyo-tv-mode .details-information{max-width:960px}
+}
+
 </style>
 </head>
 <body><nav class="mucyo2-bottom" aria-label="Quick navigation">
@@ -7750,10 +7853,10 @@ html.mucyo2-player-open .mucyo2-bottom,html:fullscreen .mucyo2-bottom{display:no
     <div class="player-col">
       <div class="screen" id="screen"></div>
       <div class="now-playing" aria-live="polite"><h3 id="nowTitle">Choose an episode</h3><p id="nowMeta" class="muted small"></p><p id="nowEpisodeDescription" class="muted small" hidden></p></div>
-      <div class="player-actions"><button type="button" id="previous" class="action" disabled>Previous</button><button type="button" id="next" class="action primary" disabled>Next episode</button><button type="button" id="restart" class="action" disabled>Start over</button><button type="button" class="action" id="mucyo2TvFullscreen">Cinema fullscreen</button><a class="action" id="officialLink" hidden target="_blank" rel="noopener noreferrer">Open official video ↗</a></div>
+      <div class="player-actions"><a class="action tv-cinema-only" href="/tv">← TV catalog</a><button type="button" id="tvCinemaPlayPause" class="action tv-cinema-only" disabled>Play / pause</button><button type="button" id="previous" class="action" disabled>Previous</button><button type="button" id="next" class="action primary" disabled>Next episode</button><button type="button" id="restart" class="action" disabled>Start over</button><button type="button" class="action" id="mucyo2TvFullscreen">Cinema fullscreen</button><a class="action" id="officialLink" hidden target="_blank" rel="noopener noreferrer">Open official video ↗</a></div>
 
 <details class="mucyo2-shortcuts"><summary>Keyboard shortcuts</summary><span>N: next episode · P: previous episode · F: fullscreen (when focus is outside the video)</span></details><section id="tvReliableBar" class="reliable-bar" hidden aria-label="Playback status"><div class="reliable-copy" role="status" aria-live="polite"><p class="reliable-state" id="tvReliableState">Connecting</p><p class="reliable-message" id="tvReliableMessage"></p></div><div class="reliable-actions"><button id="tvReliableRetry" type="button">Retry video</button></div></section>
-<div class="tv-auto-controls"><label class="tv-auto-toggle"><input type="checkbox" id="autoNext">Auto-play next available episode</label><span class="muted small">Within the selected season</span></div>
+<div class="tv-auto-controls"><label class="tv-auto-toggle"><input type="checkbox" id="autoNext">Auto-play next available episode</label><label class="tv-auto-toggle"><input type="checkbox" id="tvAcrossSeasons">Continue into next season or collection</label></div>
 <div class="tv-next-banner" id="nextBanner" hidden><p id="nextMessage" aria-live="polite"></p><div class="tv-next-actions"><button class="action primary" type="button" id="playNextNow">Play now</button><button class="action" type="button" id="cancelNext">Cancel</button></div></div>
 
       <div class="source-note"><p id="progressStatus" role="status"></p><p id="credit"></p><p>Official videos may contain ads or be unavailable in some regions. Not all seasons are complete. Selection and collection numbers are not broadcast episode numbers.</p></div>
@@ -8174,35 +8277,58 @@ function toggleSaved(id){
     storeSaved();browserSaved=[...savedSeries];renderSaved();renderShows();updateTvSync();
     get('tvSavedStatus').textContent=(had?'Removed ':'Saved ')+show.title+(savedStorageOK?'.':' for this session. Browser storage is unavailable.');
 }
+
+function tvCinemaNextTarget(){
+    var next=episodeIndex+1;
+    if(episodeIndex<0)return null;
+    var ep=selectedSeason().episodes[next];
+    if(ep)return {season:seasonIndex,index:next,ep:ep};
+    if(get('tvAcrossSeasons').checked){
+        var season=selectedShow().seasons[seasonIndex+1];
+        if(season&&season.episodes.length)return {season:seasonIndex+1,index:0,ep:season.episodes[0]};
+    }
+    return null;
+}
+function tvCinemaPlayTarget(target){
+    if(!target)return;
+    if(target.season!==seasonIndex)choose(showIndex,target.season);
+    playEpisode(target.index);
+}
 function cancelAutoNext(message=''){
     if(autoPending){clearInterval(autoPending.timer);autoPending=null;}
+    var hadFocus=get('nextBanner').contains(document.activeElement);
     get('nextBanner').hidden=true;get('nextMessage').textContent='';
+    if(hadFocus){try{get('autoNext').focus({preventScroll:true});}catch(_){}}
     if(message)status(message);
 }
 function runAutoNext(){
     const pending=autoPending;
     if(!pending)return;
-    const valid=active===pending.session&&pending.session.ended&&get('autoNext').checked&&!document.hidden;
+    const valid=active===pending.session&&pending.session.ended&&!pending.session.failed&&get('autoNext').checked&&!document.hidden&&pending.target.ep.video===tvCinemaNextTarget()?.ep.video;
     cancelAutoNext();
-    if(valid)playEpisode(pending.next);
+    if(valid)tvCinemaPlayTarget(pending.target);
 }
 function scheduleAutoNext(session){
-    if(!get('autoNext').checked||document.hidden||session!==active||!session.ended)return;
-    if(autoPending&&autoPending.session===session)return;
-    const next=episodeIndex+1,ep=selectedSeason().episodes[next];
-    if(!ep)return;
+    if(!get('autoNext').checked||document.hidden||session!==active||!session.ended||!session.played||session.failed||session.tvAutoHandled)return;
+    session.tvAutoHandled=true;
+    const target=tvCinemaNextTarget();
+    if(!target){if(document.body.classList.contains('mucyo-tv-mode'))status('End of this selection. Choose another episode when ready.');return;}
     cancelAutoNext();
-    let remaining=5;
-    const pending={session,next,timer:null};
+    let remaining=document.body.classList.contains('mucyo-tv-mode')?10:5;
+    const pending={session,target,timer:null};
     autoPending=pending;
-    const paint=()=>{get('nextMessage').textContent='Playing '+ep.title+' in '+remaining+' seconds.';};
+    const paint=()=>{get('nextMessage').textContent='Next: '+target.ep.title+' · playing in '+remaining+' seconds.';};
     get('nextBanner').hidden=false;paint();
+    if(document.body.classList.contains('mucyo-tv-mode')&&document.activeElement!==session.iframe){
+        try{get('cancelNext').focus({preventScroll:true});get('nextBanner').scrollIntoView({block:'nearest'});}catch(_){}
+    }
     pending.timer=setInterval(()=>{
-        if(autoPending!==pending||active!==session||!get('autoNext').checked||document.hidden){cancelAutoNext();return;}
+        if(autoPending!==pending||active!==session||session.failed||!get('autoNext').checked||document.hidden){cancelAutoNext();return;}
         remaining-=1;
         if(remaining<=0)runAutoNext();else paint();
     },1000);
 }
+
 function setupTvActions(){
     get('saveSeries').onclick=()=>toggleSaved(selectedShow().id);
     get('autoNext').addEventListener('change',()=>{
@@ -8273,7 +8399,7 @@ function scrollToPlayer(){
 }
 function updateButtons(){
     const len=selectedSeason().episodes.length;
-    get('previous').disabled=episodeIndex<=0;get('next').disabled=episodeIndex<0||episodeIndex>=len-1;
+    get('previous').disabled=episodeIndex<=0;get('next').disabled=!tvCinemaNextTarget();
     get('restart').disabled=episodeIndex<0;
 }
 function renderEpisodes(){
@@ -8328,7 +8454,7 @@ function closeActive(){
     cancelAutoNext();
     if(!active)return;
     const session=active;record(session,false,true);
-    active=null;
+    active=null;tvCinemaSyncPlay();
     if(session.player){try{session.player.destroy();}catch(_){}}
     // The player can exist before the API is ready, so always remove the screen content.
     get('screen').replaceChildren();
@@ -8380,7 +8506,7 @@ function attachTiming(session){
             session.player=new YT.Player(session.iframe,{events:{
                 onReady:e=>{
                     if(active!==session)return;
-                    session.player=e.target;session.ready=true;
+                    session.player=e.target;session.ready=true;tvCinemaSyncPlay();
                     let initial=-1;try{initial=e.target.getPlayerState();}catch(_){}
                     if(initial===1)tvReliability.playing();else if(initial===3)tvReliability.buffering();else tvReliability.ready();
                     // Autoplay may start while the API is still loading.
@@ -8390,8 +8516,8 @@ function attachTiming(session){
                 },
                 onStateChange:e=>{
                     if(active!==session)return;
-                    tvReliability.providerState(e.data);
-                    if(e.data===1){if(session.ended)cancelAutoNext();session.played=true;session.ended=false;session.failed=false;recordTvStart(session);}
+                    tvReliability.providerState(e.data);tvCinemaSyncPlay();
+                    if(e.data===1){if(session.ended){cancelAutoNext();session.tvAutoHandled=false;}session.played=true;session.ended=false;session.failed=false;tvCinemaSyncPlay();recordTvStart(session);}
                     if(e.data===2)record(session,false,true);
                     if(e.data===0){record(session,true,true);scheduleAutoNext(session);}
                 },
@@ -8399,7 +8525,7 @@ function attachTiming(session){
                     if(active===session){tvReliability.ready();status('Press Play on the video to begin watching.');}
                 },
                 onError:e=>{
-                    if(active!==session)return;session.failed=true;cancelAutoNext();
+                    if(active!==session)return;session.failed=true;cancelAutoNext();tvCinemaSyncPlay();
                     tvReliability.error(reliableYouTubeError(e?.data));
                     if(!session.analyticsError){session.analyticsError=true;mucyoMediaEvent('episode_error',session.video);}
                     status('The official video could not play here. Try the official video link.',true);
@@ -8422,7 +8548,7 @@ function playEpisode(i,startOver=false){
     frame.src='https://www.youtube-nocookie.com/embed/'+ep.video+'?'+params.toString();
     frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';
     const session={video:ep.video,iframe:frame,player:null,ready:false,played:false,ended:false,failed:false};
-    active=session;get('screen').replaceChildren(frame);
+    active=session;get('screen').replaceChildren(frame);tvCinemaSyncPlay();
     tvReliability.attach(()=>{if(active===session){const i=episodeIndex;closeActive();playEpisode(i);}});
     get('nowTitle').textContent=ep.title;get('nowEpisodeDescription').textContent=ep.description||'';get('nowEpisodeDescription').hidden=!ep.description;get('nowMeta').textContent=selectedSeason().label+' · '+ep.label+(start?' · Resuming at '+timeText(start):'');
     const link=get('officialLink');link.href='https://www.youtube.com/watch?v='+ep.video;link.hidden=false;
@@ -8454,7 +8580,7 @@ get('tvThemeFilter').addEventListener('change',renderShows);get('tvSizeFilter').
 get('tvResetFilters').onclick=()=>{search.value='';get('tvThemeFilter').value='';get('tvSizeFilter').value='';renderShows();};
 seasonSelect.addEventListener('change',()=>{const i=Number(seasonSelect.value);if(Number.isInteger(i)&&selectedShow().seasons[i])choose(showIndex,i);});
 get('previous').onclick=()=>{if(episodeIndex>0)playEpisode(episodeIndex-1);};
-get('next').onclick=()=>{if(episodeIndex>=0)playEpisode(episodeIndex+1);};
+get('next').onclick=()=>tvCinemaPlayTarget(tvCinemaNextTarget());
 get('restart').onclick=()=>{if(episodeIndex>=0)playEpisode(episodeIndex,true);};
 setInterval(()=>{if(active)record(active);},5000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAutoNext();if(active)record(active,false,true);}});
@@ -8507,23 +8633,76 @@ get('resumeGrid').addEventListener('focusout',()=>setTimeout(renderResume,0));
     const tvChoice=new URLSearchParams(location.search).get('tv');
     const tv=tvChoice!=='0'&&(document.body.dataset.mode==='tv'||tvChoice==='1'||autoTV);
     if(!tv)return;document.body.classList.add('mucyo-tv-mode');
-    function focusable(){
-        return [...document.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex="0"]')]
-            .filter(el=>el.tabIndex>=0&&!el.disabled&&!el.closest('[hidden],[inert],[aria-hidden="true"]')&&el.getClientRects().length&&getComputedStyle(el).visibility==='visible');
+
+    function tvScope(){
+        var fs=document.fullscreenElement||document.webkitFullscreenElement;
+        if(fs)return fs;
+        var modal=document.getElementById('movieDetails');
+        return modal&&modal.style.display==='block'?modal:document;
     }
-    function middle(el){const r=el.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};}
-    document.addEventListener('keydown',event=>{
-        const key=event.key;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(key)||event.altKey||event.ctrlKey||event.metaKey||event.defaultPrevented)return;
-        const origin=document.activeElement;
-        if(origin?.matches('select,textarea,video,iframe,input[type=range],[contenteditable="true"],[role="slider"]'))return;
-        if(origin?.matches('input')&&(key==='ArrowLeft'||key==='ArrowRight'))return;
-        const candidates=focusable();if(!candidates.length)return;
-        if(!candidates.includes(origin)){event.preventDefault();candidates[0].focus({preventScroll:true});candidates[0].scrollIntoView({block:'nearest',inline:'nearest'});return;}
-        const point=middle(origin),horizontal=key==='ArrowLeft'||key==='ArrowRight',direction=(key==='ArrowLeft'||key==='ArrowUp')?-1:1;
-        let best=null,score=Infinity;
-        for(const el of candidates){if(el===origin)continue;const p=middle(el),a=horizontal?p.x-point.x:p.y-point.y,b=horizontal?p.y-point.y:p.x-point.x;if(a*direction<5)continue;const weight=Math.abs(a)+Math.abs(b)*2.5;if(weight<score){best=el;score=weight;}}
-        if(best){event.preventDefault();best.focus({preventScroll:true});best.scrollIntoView({block:'nearest',inline:'nearest'});}
-    });
+    function tvFocusable(){
+        var scope=tvScope();
+        return Array.prototype.slice.call(scope.querySelectorAll('a[href],button,input,select,textarea,summary,iframe[src],[tabindex]')).filter(function(el){
+            if(el.tabIndex<0||el.disabled||el.closest('[hidden],[inert],[aria-hidden="true"]'))return false;
+            var r=el.getBoundingClientRect();
+            return r.width>0&&r.height>0&&getComputedStyle(el).visibility==='visible';
+        });
+    }
+    function tvFocus(el){
+        if(!el)return;
+        try{el.focus({preventScroll:true});el.scrollIntoView({block:'nearest',inline:'nearest',behavior:'auto'});}
+        catch(_){el.focus();}
+    }
+    function tvRectTarget(origin, candidates, key){
+        var h=key==='ArrowLeft'||key==='ArrowRight',dir=(key==='ArrowLeft'||key==='ArrowUp')?-1:1;
+        var ax=(origin.left+origin.right)/2,ay=(origin.top+origin.bottom)/2;
+        var best=-1,bestScore=Infinity;
+        candidates.forEach(function(r,i){
+            var dx=(r.left+r.right)/2-ax,dy=(r.top+r.bottom)/2-ay;
+            var ahead=(h?dx:dy)*dir,cross=Math.abs(h?dy:dx);
+            if(ahead<=4)return;
+            var overlap=h?Math.min(origin.bottom,r.bottom)-Math.max(origin.top,r.top):Math.min(origin.right,r.right)-Math.max(origin.left,r.left);
+            var gap=Math.max(0,-overlap);
+            // Prefer aligned rows/columns, then distance, not DOM order.
+            var score=ahead+cross*2.5+gap*3;
+            if(score<bestScore){best=i;bestScore=score;}
+        });
+        return best;
+    }
+    document.addEventListener('keydown',function(event){
+        if(event.altKey||event.ctrlKey||event.metaKey||event.defaultPrevented||event.isComposing)return;
+        var key=event.key||'',code=event.keyCode||event.which;
+        var legacy=!key||key==='Unidentified';
+        if(legacy){
+            key=({37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',13:'Enter',10009:'GoBack',461:'GoBack'})[code]||key;
+        }
+        var origin=document.activeElement;
+        var text=origin&&origin.matches('textarea,input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=range]),[contenteditable=true]');
+        var native=origin&&origin.matches('select,textarea,video,iframe,input[type=range],[contenteditable=true],[role=slider]');
+        if((key==='OK'||key==='Select'||(legacy&&key==='Enter'))&&!text&&!native&&origin&&origin.matches('a[href],button,summary,input[type=checkbox],input[type=radio]')&&!origin.disabled){
+            event.preventDefault();origin.click();return;
+        }
+        var back=key==='BrowserBack'||key==='GoBack'||key==='Back'||code===10009||code===461;
+        if(back&&!text&&!native&&!(document.fullscreenElement||document.webkitFullscreenElement)){
+            if(document.getElementById('nextBanner')&&!document.getElementById('nextBanner').hidden){
+                event.preventDefault();document.getElementById('cancelNext').click();return;
+            }
+            var modal=document.getElementById('movieDetails');
+            if(modal&&modal.style.display==='block'){
+                event.preventDefault();
+                if(document.getElementById('player')&&!document.getElementById('player').hidden&&typeof closeDetailsPlayer==='function')closeDetailsPlayer();
+                else if(typeof closeMovieDetails==='function')closeMovieDetails();return;
+            }
+            if(location.pathname==='/series'){event.preventDefault();location.assign('/tv');return;}
+        }
+        if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].indexOf(key)<0||native||
+            (text&&(key==='ArrowLeft'||key==='ArrowRight')))return;
+        var nodes=tvFocusable();if(!nodes.length)return;
+        if(nodes.indexOf(origin)<0){event.preventDefault();tvFocus(nodes[0]);return;}
+        var candidates=nodes.filter(function(el){return el!==origin;});
+        var index=tvRectTarget(origin.getBoundingClientRect(),candidates.map(function(el){return el.getBoundingClientRect();}),key);
+        if(index>=0){event.preventDefault();tvFocus(candidates[index]);}
+    },true);
 })();
 
 
@@ -8554,7 +8733,49 @@ function mucyo2TvInit(){
     });
 }
 
+
+function tvCinemaSeriesPause(){
+    if(!active||!active.ready||active.failed||!active.player)return;
+    try{
+        var state=active.player.getPlayerState();
+        if(state===1||state===3){active.player.pauseVideo();cancelAutoNext();}
+        else if(state===0){cancelAutoNext();active.player.playVideo();}
+        else active.player.playVideo();
+    }catch(_){status('Use the original player controls.');}
+}
+function tvCinemaSyncPlay(){
+    var b=get('tvCinemaPlayPause');b.disabled=!active||!active.ready||active.failed;
+    if(b.disabled){b.textContent='Play / pause';return;}
+    try{b.textContent=[1,3].includes(active.player.getPlayerState())?'Pause':'Play';}catch(_){b.textContent='Play / pause';}
+}
+function tvCinemaSeriesInit(){
+    const enabled=document.body.classList.contains('mucyo-tv-mode');
+    const across=get('tvAcrossSeasons');
+    try{across.checked=localStorage.getItem('mucyo_tv_across_seasons_v1')==='1';}catch(_){}
+    across.addEventListener('change',()=>{
+        cancelAutoNext();updateButtons();
+        try{localStorage.setItem('mucyo_tv_across_seasons_v1',across.checked?'1':'0');}catch(_){}
+    });
+    get('tvCinemaPlayPause').onclick=tvCinemaSeriesPause;
+    tvCinemaSyncPlay();updateButtons();
+    if(!enabled)return;
+    document.addEventListener('keydown',event=>{
+        if(event.defaultPrevented||event.ctrlKey||event.altKey||event.metaKey||event.target.matches('input,textarea,select,iframe,[contenteditable=true]'))return;
+        if(!active||!active.ready||active.failed||!active.player)return;
+        try{
+            if(event.key==='MediaPlayPause'){event.preventDefault();tvCinemaSeriesPause();}
+            else if(event.key==='MediaPlay'){event.preventDefault();active.player.playVideo();}
+            else if(event.key==='MediaPause'){event.preventDefault();active.player.pauseVideo();cancelAutoNext();}
+        }catch(_){}
+    });
+    if(new URLSearchParams(location.search).get('show')){
+        const first=get('episodeList').querySelector('button');
+        if(first){try{first.focus({preventScroll:true});get('watchPanel').scrollIntoView({block:'start'});}catch(_){}}
+    }
+}
+
 mucyo2TvInit();
+tvCinemaSeriesInit();
 </script>
 </body></html>"""
 
@@ -9067,9 +9288,27 @@ def mucyo_public_page(title,body,script="",mode=""):
 
 def mucyo_send_page(handler,page,head=False):
     content=page.encode("utf-8")
+    tv_hub=urlparse(handler.path).path=="/tv"
+    compressed=False
+    if tv_hub:
+        for entry in handler.headers.get("Accept-Encoding","").split(","):
+            parts=entry.strip().lower().split(";")
+            if parts[0].strip()!="gzip":continue
+            quality=1.0
+            for part in parts[1:]:
+                key,sep,val=part.strip().partition("=")
+                if key=="q" and sep:
+                    try:quality=float(val)
+                    except ValueError:quality=0
+            if 0<quality<=1:
+                content=premiere_compress_public(content)
+                compressed=True
+            break
     handler.send_response(200)
     handler.send_header("Content-Type","text/html; charset=utf-8")
     handler.send_header("Content-Length",str(len(content)))
+    if tv_hub:handler.send_header("Vary","Accept-Encoding")
+    if compressed:handler.send_header("Content-Encoding","gzip")
     handler.send_header("Cache-Control","private, no-store")
     handler.send_header("X-Content-Type-Options","nosniff")
     handler.send_header("Referrer-Policy","no-referrer")
@@ -9131,7 +9370,7 @@ def tv_poster_source(poster,fallback=""):
 def tv_hub_page():
     cards=[]
     def card(title,kind,meta,poster,href):
-        image=f'<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="{html_escape(poster,quote=True)}" alt="">' if poster else ""
+        image=f'<img loading="lazy" decoding="async" referrerpolicy="no-referrer" data-tv-src="{html_escape(poster,quote=True)}" alt="">' if poster else ""
         return (f'<a class="hub-card" data-kind="{kind}" href="{html_escape(href,quote=True)}">'
                 f'<div class="hub-art"><span aria-hidden="true">▶</span>{image}</div>'
                 f'<div class="hub-card-info"><strong>{html_escape(title)}</strong><small>{html_escape(meta)}</small></div></a>')
@@ -9147,10 +9386,11 @@ def tv_hub_page():
         fallback="https://i.ytimg.com/vi/"+ep["video"]+"/hqdefault.jpg"
         count=sum(len(season["episodes"]) for season in show["seasons"])
         cards.append(card(show["title"],"series",str(count)+" video selections",fallback,"/series?show="+quote(show["id"],safe="")+"&tv=1"))
-    body=f"""<div class="page-top"><div><p class="eyebrow">BIG SCREEN</p><h1>TV mode</h1><p class="lead">Browse complete films and TV series with your keyboard or remote. Use arrow keys to move, Enter to open.</p></div><div class="seg"><a class="secondary" href="/?tv=0">Standard website</a><button type="button" class="primary" id="mucyoInstallApp" hidden>Install app</button></div></div>
-    <div class="tools"><label>Search <input id="hubSearch" type="search" placeholder="Search movies and series"></label><div class="seg" aria-label="Filter by type"><button class="secondary" data-hub-filter="all" aria-pressed="true">All</button><button class="secondary" data-hub-filter="movie" aria-pressed="false">Movies</button><button class="secondary" data-hub-filter="series" aria-pressed="false">TV series</button></div><span id="hubCount" role="status"></span></div>
+    body=f"""<div class="page-top"><div><h1>TV cinema</h1></div><div class="seg"><a class="secondary" href="/?tv=0">Standard website</a><button type="button" class="primary" id="mucyoInstallApp" hidden>Install app</button></div></div>
+    <section class="tv-spotlight" aria-label="Selected title"><div><h2 id="hubSpotTitle">Explore movies and series</h2><p id="hubSpotMeta">Choose a title below.</p><a class="primary" id="hubSpotOpen" hidden>Open movie</a></div><div class="tv-spotlight-art"><img id="hubSpotImage" alt="" decoding="async" referrerpolicy="no-referrer" hidden></div></section>
+    <div class="tools"><label>Search <input id="hubSearch" type="search" placeholder="Search movies and series"></label><div class="seg" aria-label="Filter by type"><button class="secondary" data-hub-filter="all" aria-pressed="true">All</button><button class="secondary" data-hub-filter="movie" aria-pressed="false">Movies</button><button class="secondary" data-hub-filter="series" aria-pressed="false">TV series</button></div><button type="button" id="hubLite" class="secondary" aria-pressed="false">Text-only mode</button><span id="hubCount" role="status"></span></div>
     <p id="hubEmpty" class="empty" hidden>No matching titles.</p><div class="hub-grid" id="hubGrid">{"".join(cards)}</div>
-    <section class="notice"><strong>Use on a phone or smart TV.</strong> Open this page in a supported browser. On devices that support installing web apps, choose Install app or Add to Home Screen from the browser menu. This is a web app, not a native TV-store app. Playback requires internet and the original provider player.</section>"""
+    <div class="tv-paging" id="hubPaging" hidden><p id="hubPage" role="status"></p><div class="seg"><button type="button" id="hubPrev">Previous page</button><button type="button" id="hubNext">Next page</button></div></div><p class="tv-remote-help">Use arrow keys and OK to open titles. Playback uses the original video provider.</p><noscript><p>All title links remain available. Enable JavaScript for posters and remote navigation.</p></noscript>"""
     return mucyo_public_page("TV mode",body,TV_HUB_JS,"tv")
 
 def favourite_page():
@@ -9162,12 +9402,14 @@ APP_PAGE_HEAD = '<!doctype html><html lang="en"><head><meta charset="utf-8"><met
 APP_CLIENT_JS = '\n(function(){\n    const install=document.getElementById(\'mucyoInstallApp\');let deferred=null;\n    if(window.isSecureContext&&\'serviceWorker\' in navigator){\n        navigator.serviceWorker.register(\'/mucyo-sw.js\',{scope:\'/\'}).catch(()=>{});\n    }\n    if(install){\n        window.addEventListener(\'beforeinstallprompt\',event=>{event.preventDefault();deferred=event;install.hidden=false;});\n        install.addEventListener(\'click\',async()=>{if(!deferred)return;const prompt=deferred;deferred=null;install.hidden=true;try{await prompt.prompt();}catch(_){}});\n        window.addEventListener(\'appinstalled\',()=>{install.hidden=true;deferred=null;});\n    }\n    const tv=document.body.dataset.mode===\'tv\'||new URLSearchParams(location.search).get(\'tv\')===\'1\';\n    if(!tv)return;document.body.classList.add(\'mucyo-tv-mode\');\n    function focusable(){\n        return [...document.querySelectorAll(\'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex="0"]\')]\n            .filter(el=>el.tabIndex>=0&&!el.disabled&&!el.closest(\'[hidden],[inert],[aria-hidden="true"]\')&&el.getClientRects().length&&getComputedStyle(el).visibility===\'visible\');\n    }\n    function middle(el){const r=el.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};}\n    document.addEventListener(\'keydown\',event=>{\n        const key=event.key;if(![\'ArrowLeft\',\'ArrowRight\',\'ArrowUp\',\'ArrowDown\'].includes(key)||event.altKey||event.ctrlKey||event.metaKey||event.defaultPrevented)return;\n        const origin=document.activeElement;\n        if(origin?.matches(\'select,textarea,video,iframe,input[type=range],[contenteditable="true"],[role="slider"]\'))return;\n        if(origin?.matches(\'input\')&&(key===\'ArrowLeft\'||key===\'ArrowRight\'))return;\n        const candidates=focusable();if(!candidates.length)return;\n        if(!candidates.includes(origin)){event.preventDefault();candidates[0].focus({preventScroll:true});candidates[0].scrollIntoView({block:\'nearest\',inline:\'nearest\'});return;}\n        const point=middle(origin),horizontal=key===\'ArrowLeft\'||key===\'ArrowRight\',direction=(key===\'ArrowLeft\'||key===\'ArrowUp\')?-1:1;\n        let best=null,score=Infinity;\n        for(const el of candidates){if(el===origin)continue;const p=middle(el),a=horizontal?p.x-point.x:p.y-point.y,b=horizontal?p.y-point.y:p.x-point.x;if(a*direction<5)continue;const weight=Math.abs(a)+Math.abs(b)*2.5;if(weight<score){best=el;score=weight;}}\n        if(best){event.preventDefault();best.focus({preventScroll:true});best.scrollIntoView({block:\'nearest\',inline:\'nearest\'});}\n    });\n})();\n'
 APP_CLIENT_JS=APP_CLIENT_JS.replace("const tv=document.body.dataset.mode==='tv'||new URLSearchParams(location.search).get('tv')==='1';","const autoTVUA=String(navigator.userAgent||'').slice(0,2048);\n    const autoTV=/(?:smart[ _-]?tv|hbbtv|google[ _-]?tv|android[ _-]?tv|[ ;(]aft[a-z0-9]+(?:[^a-z0-9]|$)|bravia|viera|netcast|vidaa|vewd|appletv|roku|web[o0]s[ _-]?tv)/i.test(autoTVUA)||(/(?:tizen|web[o0]s)/i.test(autoTVUA)&&!/(?:mobile|iphone|ipad|ipod|watch|tablet)/i.test(autoTVUA));\n    const tvChoice=new URLSearchParams(location.search).get('tv');\n    const tv=tvChoice!=='0'&&(document.body.dataset.mode==='tv'||tvChoice==='1'||autoTV);")
 APP_PAGE_HEAD=APP_PAGE_HEAD.replace('</style>','\n/* Automatic TV mode: strong remote focus even on browsers lacking :focus-visible. */\n.mucyo-tv-mode a:focus,.mucyo-tv-mode button:focus,.mucyo-tv-mode input:focus,.mucyo-tv-mode select:focus,.mucyo-tv-mode textarea:focus{outline:4px solid #a9d6ff!important;outline-offset:4px!important}\n@media(min-width:900px){\n.mucyo-tv-mode .hub-card-info strong{font-size:21px;line-height:1.35}\n.mucyo-tv-mode .hub-card-info small{font-size:16px}\n.mucyo-tv-mode .hub-grid{gap:26px}\n.mucyo-tv-mode .tools button,.mucyo-tv-mode .tools input,.mucyo-tv-mode nav a,.mucyo-tv-mode .page-top .secondary{min-height:54px;font-size:18px}\n.mucyo-tv-mode .tools label,.mucyo-tv-mode .tools span{font-size:16px}\n}\n\n</style>')
+APP_CLIENT_JS=APP_CLIENT_JS.replace('    function focusable(){\n        return [...document.querySelectorAll(\'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex="0"]\')]\n            .filter(el=>el.tabIndex>=0&&!el.disabled&&!el.closest(\'[hidden],[inert],[aria-hidden="true"]\')&&el.getClientRects().length&&getComputedStyle(el).visibility===\'visible\');\n    }\n    function middle(el){const r=el.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};}\n    document.addEventListener(\'keydown\',event=>{\n        const key=event.key;if(![\'ArrowLeft\',\'ArrowRight\',\'ArrowUp\',\'ArrowDown\'].includes(key)||event.altKey||event.ctrlKey||event.metaKey||event.defaultPrevented)return;\n        const origin=document.activeElement;\n        if(origin?.matches(\'select,textarea,video,iframe,input[type=range],[contenteditable="true"],[role="slider"]\'))return;\n        if(origin?.matches(\'input\')&&(key===\'ArrowLeft\'||key===\'ArrowRight\'))return;\n        const candidates=focusable();if(!candidates.length)return;\n        if(!candidates.includes(origin)){event.preventDefault();candidates[0].focus({preventScroll:true});candidates[0].scrollIntoView({block:\'nearest\',inline:\'nearest\'});return;}\n        const point=middle(origin),horizontal=key===\'ArrowLeft\'||key===\'ArrowRight\',direction=(key===\'ArrowLeft\'||key===\'ArrowUp\')?-1:1;\n        let best=null,score=Infinity;\n        for(const el of candidates){if(el===origin)continue;const p=middle(el),a=horizontal?p.x-point.x:p.y-point.y,b=horizontal?p.y-point.y:p.x-point.x;if(a*direction<5)continue;const weight=Math.abs(a)+Math.abs(b)*2.5;if(weight<score){best=el;score=weight;}}\n        if(best){event.preventDefault();best.focus({preventScroll:true});best.scrollIntoView({block:\'nearest\',inline:\'nearest\'});}\n    });','\n    function tvScope(){\n        var fs=document.fullscreenElement||document.webkitFullscreenElement;\n        if(fs)return fs;\n        var modal=document.getElementById(\'movieDetails\');\n        return modal&&modal.style.display===\'block\'?modal:document;\n    }\n    function tvFocusable(){\n        var scope=tvScope();\n        return Array.prototype.slice.call(scope.querySelectorAll(\'a[href],button,input,select,textarea,summary,iframe[src],[tabindex]\')).filter(function(el){\n            if(el.tabIndex<0||el.disabled||el.closest(\'[hidden],[inert],[aria-hidden="true"]\'))return false;\n            var r=el.getBoundingClientRect();\n            return r.width>0&&r.height>0&&getComputedStyle(el).visibility===\'visible\';\n        });\n    }\n    function tvFocus(el){\n        if(!el)return;\n        try{el.focus({preventScroll:true});el.scrollIntoView({block:\'nearest\',inline:\'nearest\',behavior:\'auto\'});}\n        catch(_){el.focus();}\n    }\n    function tvRectTarget(origin, candidates, key){\n        var h=key===\'ArrowLeft\'||key===\'ArrowRight\',dir=(key===\'ArrowLeft\'||key===\'ArrowUp\')?-1:1;\n        var ax=(origin.left+origin.right)/2,ay=(origin.top+origin.bottom)/2;\n        var best=-1,bestScore=Infinity;\n        candidates.forEach(function(r,i){\n            var dx=(r.left+r.right)/2-ax,dy=(r.top+r.bottom)/2-ay;\n            var ahead=(h?dx:dy)*dir,cross=Math.abs(h?dy:dx);\n            if(ahead<=4)return;\n            var overlap=h?Math.min(origin.bottom,r.bottom)-Math.max(origin.top,r.top):Math.min(origin.right,r.right)-Math.max(origin.left,r.left);\n            var gap=Math.max(0,-overlap);\n            // Prefer aligned rows/columns, then distance, not DOM order.\n            var score=ahead+cross*2.5+gap*3;\n            if(score<bestScore){best=i;bestScore=score;}\n        });\n        return best;\n    }\n    document.addEventListener(\'keydown\',function(event){\n        if(event.altKey||event.ctrlKey||event.metaKey||event.defaultPrevented||event.isComposing)return;\n        var key=event.key||\'\',code=event.keyCode||event.which;\n        var legacy=!key||key===\'Unidentified\';\n        if(legacy){\n            key=({37:\'ArrowLeft\',38:\'ArrowUp\',39:\'ArrowRight\',40:\'ArrowDown\',13:\'Enter\',10009:\'GoBack\',461:\'GoBack\'})[code]||key;\n        }\n        var origin=document.activeElement;\n        var text=origin&&origin.matches(\'textarea,input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=range]),[contenteditable=true]\');\n        var native=origin&&origin.matches(\'select,textarea,video,iframe,input[type=range],[contenteditable=true],[role=slider]\');\n        if((key===\'OK\'||key===\'Select\'||(legacy&&key===\'Enter\'))&&!text&&!native&&origin&&origin.matches(\'a[href],button,summary,input[type=checkbox],input[type=radio]\')&&!origin.disabled){\n            event.preventDefault();origin.click();return;\n        }\n        var back=key===\'BrowserBack\'||key===\'GoBack\'||key===\'Back\'||code===10009||code===461;\n        if(back&&!text&&!native&&!(document.fullscreenElement||document.webkitFullscreenElement)){\n            if(document.getElementById(\'nextBanner\')&&!document.getElementById(\'nextBanner\').hidden){\n                event.preventDefault();document.getElementById(\'cancelNext\').click();return;\n            }\n            var modal=document.getElementById(\'movieDetails\');\n            if(modal&&modal.style.display===\'block\'){\n                event.preventDefault();\n                if(document.getElementById(\'player\')&&!document.getElementById(\'player\').hidden&&typeof closeDetailsPlayer===\'function\')closeDetailsPlayer();\n                else if(typeof closeMovieDetails===\'function\')closeMovieDetails();return;\n            }\n            if(location.pathname===\'/series\'){event.preventDefault();location.assign(\'/tv\');return;}\n        }\n        if([\'ArrowLeft\',\'ArrowRight\',\'ArrowUp\',\'ArrowDown\'].indexOf(key)<0||native||\n            (text&&(key===\'ArrowLeft\'||key===\'ArrowRight\')))return;\n        var nodes=tvFocusable();if(!nodes.length)return;\n        if(nodes.indexOf(origin)<0){event.preventDefault();tvFocus(nodes[0]);return;}\n        var candidates=nodes.filter(function(el){return el!==origin;});\n        var index=tvRectTarget(origin.getBoundingClientRect(),candidates.map(function(el){return el.getBoundingClientRect();}),key);\n        if(index>=0){event.preventDefault();tvFocus(candidates[index]);}\n    },true);')
 APP_SERVICE_WORKER = '\n// Network-only service worker. Never cache movies, cookies, private pages,\n// account information, API responses, or third-party media.\nself.addEventListener(\'install\',event=>event.waitUntil(self.skipWaiting()));\nself.addEventListener(\'activate\',event=>{event.waitUntil(self.clients.claim());});\nself.addEventListener(\'fetch\',event=>{\n    const request=event.request,url=new URL(request.url);\n    if(request.method!==\'GET\'||request.mode!==\'navigate\'||url.origin!==self.location.origin||![\'/\',\'/tv\',\'/series\',\'/releases\'].includes(url.pathname))return;\n    event.respondWith(fetch(request).catch(()=>new Response(\'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Connection required</title><body style="background:#101b2a;color:#fff;padding:40px;font:18px system-ui"><h1>Connection required</h1><p>MUCYO MOVIES needs an internet connection to load the catalog and original video players.</p><a href="/" style="color:#9ccaff">Try again</a></body></html>\',{status:503,headers:{\'Content-Type\':\'text/html; charset=utf-8\',\'Cache-Control\':\'no-store\'}})));\n});\n'
 APP_MANIFEST = '{"id":"/","name":"MUCYO MOVIES","short_name":"MUCYO","description":"Family movie and TV discovery and playback using original authorized players.","start_url":"/","scope":"/","display":"standalone","background_color":"#0b121d","theme_color":"#0b121d","icons":[{"src":"/app-icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"/app-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}],"shortcuts":[{"name":"TV mode","url":"/tv"},{"name":"My favourites","url":"/favourites"},{"name":"Release calendar","url":"/releases"}]}'
 APP_ICON_192 = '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'
 APP_ICON_512 = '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'
-TV_HUB_JS = "\nconst hubCards=[...document.querySelectorAll('.hub-card')],searchHub=document.getElementById('hubSearch');let hubKind='all';\nfor(const card of hubCards){const img=card.querySelector('img');if(img){img.addEventListener('error',()=>{img.remove();},{once:true});if(img.complete&&!img.naturalWidth)img.remove();}}\nfunction filterHub(){let n=0;const q=searchHub.value.trim().toLowerCase();for(const card of hubCards){const show=(hubKind==='all'||card.dataset.kind===hubKind)&&card.textContent.toLowerCase().includes(q);card.hidden=!show;if(show)n++;}document.getElementById('hubCount').textContent=n+' titles';document.getElementById('hubEmpty').hidden=!!n;}\nsearchHub.addEventListener('input',filterHub);\ndocument.querySelectorAll('[data-hub-filter]').forEach(button=>button.onclick=()=>{hubKind=button.dataset.hubFilter;document.querySelectorAll('[data-hub-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));filterHub();});filterHub();\n"
-TV_HUB_JS += "\nif(document.activeElement===document.body && !location.hash){\n    const firstHubCard=document.querySelector('.hub-card:not([hidden])');\n    if(firstHubCard){try{firstHubCard.focus({preventScroll:true});}catch(_){firstHubCard.focus();}}\n}\n"
+# MUCYO_TV_CINEMA_PLUS_V1
+TV_HUB_JS = "\n(function(){\n    var cards=Array.prototype.slice.call(document.querySelectorAll('.hub-card'));\n    var search=document.getElementById('hubSearch'), count=document.getElementById('hubCount');\n    var buttons=Array.prototype.slice.call(document.querySelectorAll('[data-hub-filter]'));\n    var prev=document.getElementById('hubPrev'),next=document.getElementById('hubNext'),pager=document.getElementById('hubPaging');\n    var pageLabel=document.getElementById('hubPage'),toggle=document.getElementById('hubLite');\n    var title=document.getElementById('hubSpotTitle'),meta=document.getElementById('hubSpotMeta');\n    var spotLink=document.getElementById('hubSpotOpen'),spotImg=document.getElementById('hubSpotImage');\n    var size=18,kind='all',page=0,light=false,chosen=null,matches=[];\n    var stateKey='mucyo_tv_cinema_ui_v1';\n    function readState(){\n        try{\n            var state=JSON.parse(sessionStorage.getItem(stateKey)||'{}');\n            if(['all','movie','series'].indexOf(state.kind)>=0)kind=state.kind;\n            if(typeof state.query==='string')search.value=state.query.slice(0,100);\n            if(Number.isInteger(state.page)&&state.page>=0)page=state.page;\n            light=state.light===true;\n            if(typeof state.href==='string')return state.href;\n        }catch(_){}\n        return '';\n    }\n    function saveState(){\n        try{sessionStorage.setItem(stateKey,JSON.stringify({kind:kind,query:search.value.slice(0,100),page:page,light:light,href:chosen?chosen.getAttribute('href'):''}));}catch(_){}\n    }\n    function focus(node){\n        if(!node)return;\n        try{node.focus({preventScroll:true});node.scrollIntoView({block:'nearest',inline:'nearest'});}\n        catch(_){node.focus();}\n    }\n    function loadArt(card){\n        if(light||!card||card.hidden)return;\n        var img=card.querySelector('img[data-tv-src]');\n        if(img&&!img.getAttribute('src')){\n            img.addEventListener('error',function(){img.hidden=true;},{once:true});\n            img.src=img.getAttribute('data-tv-src');\n        }\n    }\n    function spotlight(card){\n        chosen=card||null;\n        spotLink.hidden=!card;spotImg.hidden=true;\n        if(!card){\n            title.textContent='No matching titles';meta.textContent='Try another search or filter.';\n            spotLink.removeAttribute('href');spotImg.removeAttribute('src');saveState();return;\n        }\n        title.textContent=card.querySelector('strong').textContent;\n        meta.textContent=card.querySelector('small').textContent;\n        spotLink.href=card.getAttribute('href');\n        spotLink.textContent=card.getAttribute('data-kind')==='series'?'Browse episodes':'Open movie';\n        var img=card.querySelector('img[data-tv-src]'),url=img&&img.getAttribute('data-tv-src');\n        if(url&&!light){\n            if(spotImg.getAttribute('src')!==url)spotImg.src=url;\n            spotImg.hidden=spotImg.getAttribute('data-failed')===url;\n        }else spotImg.removeAttribute('src');\n        saveState();\n    }\n    spotImg.addEventListener('error',function(){spotImg.setAttribute('data-failed',spotImg.getAttribute('src')||'');spotImg.hidden=true;});\n    function render(wanted){\n        var q=search.value.trim().toLowerCase();\n        matches=cards.filter(function(card){\n            return (kind==='all'||card.getAttribute('data-kind')===kind)&&card.textContent.toLowerCase().indexOf(q)>=0;\n        });\n        var pages=Math.max(1,Math.ceil(matches.length/size));\n        page=Math.max(0,Math.min(page,pages-1));\n        var visible=matches.slice(page*size,(page+1)*size);\n        cards.forEach(function(card){\n            card.hidden=visible.indexOf(card)<0;\n            if(!card.hidden)loadArt(card);\n        });\n        buttons.forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-hub-filter')===kind));});\n        count.textContent=matches.length+' titles';\n        pager.hidden=pages<=1;\n        prev.disabled=page===0;next.disabled=page>=pages-1;\n        pageLabel.textContent='Page '+(page+1)+' of '+pages;\n        document.getElementById('hubEmpty').hidden=matches.length!==0;\n        toggle.setAttribute('aria-pressed',String(light));toggle.textContent=light?'Show posters':'Text-only mode';\n        document.body.classList.toggle('tv-title-mode',light);\n        var picked=visible.find(function(c){return c.getAttribute('href')===wanted;})||visible[0];\n        spotlight(picked);return picked;\n    }\n    search.addEventListener('input',function(){page=0;render();});\n    buttons.forEach(function(b){b.onclick=function(){kind=b.getAttribute('data-hub-filter');page=0;render();};});\n    prev.onclick=function(){if(page>0){page--;focus(render());}};\n    next.onclick=function(){if((page+1)*size<matches.length){page++;focus(render());}};\n    toggle.onclick=function(){light=!light;render(chosen&&chosen.getAttribute('href'));};\n    cards.forEach(function(card){\n        card.addEventListener('focus',function(){spotlight(card);});\n        card.addEventListener('click',function(){spotlight(card);});\n    });\n    var restored=readState();var selected=render(restored);\n    // Restore the previous title after returning to the TV catalog.\n    if(document.activeElement===document.body&&!location.hash){\n        if(restored&&selected&&selected.getAttribute('href')===restored)focus(selected);\n        else if(!spotLink.hidden)focus(spotLink);\n        else focus(search);\n    }\n})();\n"
+APP_PAGE_HEAD=APP_PAGE_HEAD.replace('</style>','\nbody[data-mode=tv]{background:#090e17;color:#f5f7fc}\nbody[data-mode=tv] header{background:#0d1522;padding:16px 4%;border-color:#27364c}\nbody[data-mode=tv] main{max-width:1800px;padding:24px 4% 56px}\n.tv-spotlight{position:relative;min-height:320px;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(180px,.55fr);align-items:center;gap:30px;padding:36px 5%;border:1px solid #324961;border-radius:20px;background:radial-gradient(ellipse at 83% 45%,#283f5c 0%,#172638 38%,#101927 72%);overflow:hidden}\n.tv-spotlight h2{font-size:clamp(32px,4.2vw,66px);line-height:1.08;letter-spacing:-.035em;margin:15px 0;overflow-wrap:anywhere}\n.tv-spotlight p{color:#bbcae0;font-size:18px;margin:0 0 23px}\n.tv-spotlight-art{height:270px;display:grid;place-items:center;min-width:0}\n.tv-spotlight-art img{max-width:100%;width:100%;height:100%;object-fit:contain;border-radius:12px;filter:drop-shadow(0 12px 22px #050a13)}\n.tv-spotlight .primary{font-size:18px;padding:14px 24px;min-height:54px}\nbody[data-mode=tv] .page-top{margin-bottom:16px}\nbody[data-mode=tv] .page-top h1{font-size:30px;margin:0}\nbody[data-mode=tv] .hub-grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:22px}\nbody[data-mode=tv] .hub-card{background:#141f2e;box-shadow:0 5px 14px #0003;border-radius:12px;transition:none}\nbody[data-mode=tv] .hub-card .hub-art{aspect-ratio:16/10}\nbody[data-mode=tv] .hub-card:focus{background:#274361;border-color:#b4dcff}\nbody[data-mode=tv] .hub-card-info{padding:13px 15px}\n.tv-paging{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:20px 0;flex-wrap:wrap}\n.tv-paging .seg{gap:12px}\n.tv-paging button{min-height:50px}\n.tv-paging p{margin:0;color:#b9c9df}\n.tv-title-mode .hub-art,.tv-title-mode .tv-spotlight-art{display:none}\n.tv-title-mode .tv-spotlight{min-height:180px;grid-template-columns:1fr}\n.tv-title-mode .hub-card-info{padding:22px}\n.tv-remote-help{color:#b7c9e0;font-size:15px}\nbody[data-mode=tv] nav a:focus,body[data-mode=tv] button:focus,body[data-mode=tv] a:focus,body[data-mode=tv] input:focus{outline:4px solid #b2deff!important;outline-offset:4px!important}\n@media(min-width:1300px){body[data-mode=tv] .hub-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}\n@media(max-width:800px){.tv-spotlight{min-height:230px;gap:15px;padding:24px}.tv-spotlight-art{height:175px}.tv-spotlight h2{font-size:30px}body[data-mode=tv] .hub-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}\n@media(max-width:480px){.tv-spotlight{grid-template-columns:1fr}.tv-spotlight-art{display:none}.tv-spotlight h2{font-size:28px}}\n\n</style>')
 FAVOURITE_HTML = '<div class="page-top"><div><h1>My favourites</h1><p class="lead">Your saved movies and personal ratings, synced to your account.</p></div><a href="/#browse" class="secondary">Browse movies</a></div>\n<p id="prefMessage" role="status" class="notice">Loading your account…</p>\n<section id="prefGuest" class="pref-section" hidden><h2>Sign in</h2><p>Favourites and ratings are private and available across your signed-in devices.</p><a href="/profiles" class="primary">Sign in / create profile</a></section>\n<section id="prefFaves" class="pref-section" hidden><h2>Favourite movies</h2><div id="prefFaveList"></div></section>\n<section id="prefRatings" class="pref-section" hidden><h2>Your other rated movies</h2><div id="prefRatingList"></div></section>'
 FAVOURITE_JS = "\nlet prefState=null,prefBusy=false;\nconst prefGet=id=>document.getElementById(id);\nasync function loadPreferences(){\n    try{const r=await fetch('/api/viewer-state',{credentials:'same-origin',cache:'no-store'});if(!r.ok)throw Error();prefState=await r.json();prefGet('prefMessage').textContent=prefState.authenticated?'Your ratings are private. Select a rating or remove a favourite at any time.':'Sign in to see your account favourites.';}\n    catch(_){prefState=null;prefGet('prefMessage').textContent='Could not load your account. Reload and try again.';}\n    renderPreferences();\n}\nasync function savePreference(data){\n    if(prefBusy||!prefState?.authenticated)return;\n    prefBusy=true;renderPreferences();prefGet('prefMessage').textContent='Saving…';\n    try{const r=await fetch('/api/viewer-state',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-Mucyo-CSRF':prefState.csrf},body:JSON.stringify(data)});const result=await r.json();if(!r.ok){if(r.status===401)prefState=null;throw Error(result.error||'Could not save.');}prefState=result;prefGet('prefMessage').textContent='Saved to your account.';}\n    catch(e){prefGet('prefMessage').textContent=e.message;}\n    finally{prefBusy=false;renderPreferences();}\n}\nfunction renderPreferences(){\n    const signed=!!prefState?.authenticated;\n    prefGet('prefGuest').hidden=signed||!prefState;prefGet('prefFaves').hidden=!signed;prefGet('prefRatings').hidden=!signed;\n    const faves=prefGet('prefFaveList'),ratings=prefGet('prefRatingList');faves.replaceChildren();ratings.replaceChildren();\n    if(!signed)return;\n    const items=prefState.movie_preferences||[];\n    function add(item,list){\n        const row=document.createElement('article');row.className='preference-row';\n        const info=document.createElement('div'),title=document.createElement('a'),meta=document.createElement('small');title.href=item.href;title.textContent=item.title;meta.textContent=item.genre+(item.rating?' · Your rating '+item.rating+'/5':' · Not rated');info.append(title,document.createElement('div'),meta);\n        const actions=document.createElement('div');actions.className='preference-actions';\n        const select=document.createElement('select');select.setAttribute('aria-label','Rate '+item.title);select.disabled=prefBusy;\n        for(const n of [0,1,2,3,4,5]){const option=document.createElement('option');option.value=String(n);option.textContent=n?n+' / 5':'No rating';select.appendChild(option);}\n        select.value=String(item.rating||0);select.onchange=()=>savePreference({action:'set_movie_rating',key:item.key,rating:Number(select.value)||null});\n        const fave=document.createElement('button');fave.type='button';fave.className='secondary';fave.textContent=item.favourite?'Remove favourite':'Add favourite';fave.disabled=prefBusy;fave.onclick=()=>savePreference({action:'set_movie_favourite',key:item.key,favourite:!item.favourite});\n        actions.append(select,fave);row.append(info,actions);list.appendChild(row);\n    }\n    for(const item of items){if(item.favourite)add(item,faves);else if(item.rating)add(item,ratings);}\n    for(const [list,text] of [[faves,'No favourites yet. Open a movie and choose Add favourite.'],[ratings,'No other ratings yet.']]){\n        if(!list.children.length){const p=document.createElement('p');p.className='empty';p.textContent=text;list.appendChild(p);}\n    }\n}\nloadPreferences();window.addEventListener('pageshow',event=>{if(event.persisted)loadPreferences();});window.addEventListener('pagehide',()=>{prefState=null;renderPreferences();});\n"
 
