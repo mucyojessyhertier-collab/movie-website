@@ -7247,6 +7247,127 @@ studioPlayerInit();
 tvCinemaHomeControls();
 </script>
 
+<script>(function(){
+    let csrf='',authPromise=null;
+    function auth(force=false){
+        if(!force&&authPromise)return authPromise;
+        authPromise=fetch('/api/tv-pair/account',{credentials:'same-origin',cache:'no-store'}).then(r=>{
+            if(!r.ok)throw Error('Sign in again.');return r.json();
+        }).then(s=>{
+            csrf=s.authenticated?s.csrf:'';return !!csrf;
+        }).catch(()=>{csrf='';return false;});
+        return authPromise;
+    }
+    async function post(action,data={}){
+        if(!await auth())throw Error('Sign in first.');
+        const r=await fetch('/api/cinema-live',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-Mucyo-CSRF':csrf},body:JSON.stringify(Object.assign({action},data))});
+        const s=await r.json();if(!r.ok)throw Error(s.error||'Connection failed.');return s;
+    }
+    window.mucyoLive={auth,post};
+})();
+(function(){
+    const key='mucyo_remote_room_v1',g=id=>document.getElementById(id);
+    let room='',timer=null,revision=0;
+    try{room=sessionStorage.getItem(key)||'';}catch(_){}
+    const start=g('tvRemoteStart'),stop=g('tvRemoteStop'),status=g('tvRemoteStatus'),code=g('tvRemoteCode');
+    // A connection survives TV catalog -> selected movie/series on the same TV tab,
+    // but is never activated on admin, account or unrelated pages.
+    const path=location.pathname;
+    if(!['/tv','/','/series'].includes(path))return;
+    if(path!=='/tv'&&!room)return;
+    let disconnect=null;
+    if(path!=='/tv'&&room){
+        disconnect=document.createElement('button');disconnect.type='button';disconnect.textContent='Disconnect phone remote';
+        disconnect.style.cssText='position:fixed;left:12px;bottom:12px;z-index:1000;padding:8px 12px;border-radius:8px;background:#17304d;color:#fff;border:1px solid #80acd7';
+        document.body.appendChild(disconnect);
+    }
+    function save(){try{if(room)sessionStorage.setItem(key,room);else sessionStorage.removeItem(key);}catch(_){}}
+    function note(text){if(status)status.textContent=text;}
+    function clear(text){revision++;clearTimeout(timer);room='';save();if(start)start.disabled=false;if(stop)stop.hidden=true;if(code)code.textContent='';if(disconnect)disconnect.remove();note(text);}
+    function navigate(command,value){
+        if(command==='home'){if(path!=='/tv')location.assign('/tv');return;}
+        if(path==='/tv'){
+            if(command==='search'){
+                const all=document.querySelector('[data-channel=all]');if(all)all.click();const type=document.querySelector('[data-hub-filter=all]');if(type)type.click();const search=g('hubSearch');search.value=value.slice(0,100);search.dispatchEvent(new Event('input',{bubbles:true}));return;
+            }
+            if(command==='next'||command==='previous'){const b=g(command==='next'?'hubNext':'hubPrev');if(b&&!b.disabled)b.click();return;}
+            if(command==='left'||command==='right'){
+                const cards=Array.from(document.querySelectorAll('.hub-card:not([hidden])'));if(!cards.length)return;
+                const a=g('hubSpotOpen'),idx=cards.findIndex(c=>a&&c.getAttribute('href')===a.getAttribute('href'));
+                const next=cards[Math.max(0,Math.min(cards.length-1,idx+(command==='right'?1:-1)))];
+                if(next){next.focus();next.scrollIntoView({block:'nearest'});}return;
+            }
+            if(command==='open'){
+                const a=g('hubSpotOpen'),href=a&&!a.hidden?a.getAttribute('href'):'';
+                if(href&&/^\\/(?:\\?movie=|series\\?show=)/.test(href))location.assign(href);
+            }
+            return;
+        }
+        if(command==='search'){try{sessionStorage.setItem('mucyo_remote_search_pending',value.slice(0,100));}catch(_){}location.assign('/tv');return;}
+        if(command==='play'||command==='pause'){
+            if(path==='/'&&typeof activeVideoMovie!=='undefined'){
+                const video=g('videoPlayer');
+                if(activeVideoMovie&&video&&video.currentSrc){if(command==='play')video.play().catch(()=>{});else video.pause();}
+                else if(command==='play'&&typeof catalogByTitle!=='undefined'&&typeof selectedDetailTitle!=='undefined'&&typeof startDirectPlayback==='function'){
+                    const m=catalogByTitle.get(selectedDetailTitle),modal=g('movieDetails');
+                    if(m&&m.full_video&&m.video_available&&!m.youtube_movie_id&&!m.archive_movie_id&&modal&&modal.style.display==='block')startDirectPlayback(m);
+                }
+            }else if(path==='/series'&&typeof active!=='undefined'){
+                if(active&&active.ready&&active.player){
+                    try{if(command==='play')active.player.playVideo();else{active.player.pauseVideo();if(typeof cancelAutoNext==='function')cancelAutoNext();}}catch(_){}
+                }else if(!active&&command==='play'){
+                    const screen=g('screen'),button=screen&&screen.querySelector('.play-start');
+                    if(button&&!button.disabled)button.click();
+                }
+            }
+        }
+    }
+    async function poll(tag){
+        if(!room||tag!==revision)return;
+        if(document.hidden){timer=setTimeout(()=>poll(tag),1800);return;}
+        try{
+            const d=await mucyoLive.post('remote_poll',{room});if(tag!==revision)return;
+            if(code)code.textContent=d.code?d.code.slice(0,4)+' '+d.code.slice(4):'';
+            note(d.paired?'Phone remote connected.':d.code?'Enter this code on your phone within 5 minutes.':'Code expired. Disconnect and generate another.');
+            for(const c of d.commands||[]){if(tag!==revision)break;navigate(c.command,c.value||'');}
+        }catch(e){if(tag!==revision)return;if(/expired|authorized|Sign in/.test(e.message)){clear('Remote disconnected.');return;}note('Remote connection interrupted. Retrying…');}
+        timer=setTimeout(()=>poll(tag),1200);
+    }
+    async function end(){
+        if(room)try{await mucyoLive.post('remote_stop',{room});}catch(_){}
+        clear('Remote disconnected.');
+    }
+    if(stop)stop.onclick=end;if(disconnect)disconnect.onclick=end;
+    if(start)start.onclick=async()=>{
+        if(room)return;start.disabled=true;
+        try{const d=await mucyoLive.post('remote_start');room=d.room;save();if(stop)stop.hidden=false;revision++;poll(revision);}
+        catch(e){note(e.message);start.disabled=false;}
+    };
+    if(room){if(start)start.disabled=true;if(stop)stop.hidden=false;revision++;poll(revision);}
+    window.addEventListener('pagehide',()=>{revision++;clearTimeout(timer);});
+    window.addEventListener('pageshow',e=>{if(e.persisted&&room){revision++;poll(revision);}});
+    if(path==='/tv'){
+        let value=null;try{value=sessionStorage.getItem('mucyo_remote_search_pending');sessionStorage.removeItem('mucyo_remote_search_pending');}catch(_){}
+        if(value!==null){g('hubSearch').value=value.slice(0,100);g('hubSearch').dispatchEvent(new Event('input',{bubbles:true}));}
+    }
+})();
+(function(){
+    const allowed=['/','/series','/tv','/tv/party'];
+    if(allowed.indexOf(location.pathname)<0)return;
+    let sent=false;
+    function sample(){
+        if(sent)return;sent=true;
+        try{
+            const nav=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];
+            const old=performance.timing;
+            const ms=nav?nav.domContentLoadedEventEnd:(old?old.domContentLoadedEventEnd-old.navigationStart:0);
+            if(!Number.isFinite(ms)||ms<1||ms>120000)return;
+            fetch('/api/performance-sample',{method:'POST',credentials:'omit',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({page:location.pathname,ms:Math.round(ms/10)*10||1})}).catch(()=>{});
+        }catch(_){}
+    }
+    if(document.readyState==='complete')setTimeout(sample,0);else window.addEventListener('load',()=>setTimeout(sample,0),{once:true});
+})();
+</script>
 </body>
 </html>
 """
@@ -9018,6 +9139,127 @@ function tvCinemaSeriesInit(){
 mucyo2TvInit();
 tvCinemaSeriesInit();
 </script>
+<script>(function(){
+    let csrf='',authPromise=null;
+    function auth(force=false){
+        if(!force&&authPromise)return authPromise;
+        authPromise=fetch('/api/tv-pair/account',{credentials:'same-origin',cache:'no-store'}).then(r=>{
+            if(!r.ok)throw Error('Sign in again.');return r.json();
+        }).then(s=>{
+            csrf=s.authenticated?s.csrf:'';return !!csrf;
+        }).catch(()=>{csrf='';return false;});
+        return authPromise;
+    }
+    async function post(action,data={}){
+        if(!await auth())throw Error('Sign in first.');
+        const r=await fetch('/api/cinema-live',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-Mucyo-CSRF':csrf},body:JSON.stringify(Object.assign({action},data))});
+        const s=await r.json();if(!r.ok)throw Error(s.error||'Connection failed.');return s;
+    }
+    window.mucyoLive={auth,post};
+})();
+(function(){
+    const key='mucyo_remote_room_v1',g=id=>document.getElementById(id);
+    let room='',timer=null,revision=0;
+    try{room=sessionStorage.getItem(key)||'';}catch(_){}
+    const start=g('tvRemoteStart'),stop=g('tvRemoteStop'),status=g('tvRemoteStatus'),code=g('tvRemoteCode');
+    // A connection survives TV catalog -> selected movie/series on the same TV tab,
+    // but is never activated on admin, account or unrelated pages.
+    const path=location.pathname;
+    if(!['/tv','/','/series'].includes(path))return;
+    if(path!=='/tv'&&!room)return;
+    let disconnect=null;
+    if(path!=='/tv'&&room){
+        disconnect=document.createElement('button');disconnect.type='button';disconnect.textContent='Disconnect phone remote';
+        disconnect.style.cssText='position:fixed;left:12px;bottom:12px;z-index:1000;padding:8px 12px;border-radius:8px;background:#17304d;color:#fff;border:1px solid #80acd7';
+        document.body.appendChild(disconnect);
+    }
+    function save(){try{if(room)sessionStorage.setItem(key,room);else sessionStorage.removeItem(key);}catch(_){}}
+    function note(text){if(status)status.textContent=text;}
+    function clear(text){revision++;clearTimeout(timer);room='';save();if(start)start.disabled=false;if(stop)stop.hidden=true;if(code)code.textContent='';if(disconnect)disconnect.remove();note(text);}
+    function navigate(command,value){
+        if(command==='home'){if(path!=='/tv')location.assign('/tv');return;}
+        if(path==='/tv'){
+            if(command==='search'){
+                const all=document.querySelector('[data-channel=all]');if(all)all.click();const type=document.querySelector('[data-hub-filter=all]');if(type)type.click();const search=g('hubSearch');search.value=value.slice(0,100);search.dispatchEvent(new Event('input',{bubbles:true}));return;
+            }
+            if(command==='next'||command==='previous'){const b=g(command==='next'?'hubNext':'hubPrev');if(b&&!b.disabled)b.click();return;}
+            if(command==='left'||command==='right'){
+                const cards=Array.from(document.querySelectorAll('.hub-card:not([hidden])'));if(!cards.length)return;
+                const a=g('hubSpotOpen'),idx=cards.findIndex(c=>a&&c.getAttribute('href')===a.getAttribute('href'));
+                const next=cards[Math.max(0,Math.min(cards.length-1,idx+(command==='right'?1:-1)))];
+                if(next){next.focus();next.scrollIntoView({block:'nearest'});}return;
+            }
+            if(command==='open'){
+                const a=g('hubSpotOpen'),href=a&&!a.hidden?a.getAttribute('href'):'';
+                if(href&&/^\/(?:\?movie=|series\?show=)/.test(href))location.assign(href);
+            }
+            return;
+        }
+        if(command==='search'){try{sessionStorage.setItem('mucyo_remote_search_pending',value.slice(0,100));}catch(_){}location.assign('/tv');return;}
+        if(command==='play'||command==='pause'){
+            if(path==='/'&&typeof activeVideoMovie!=='undefined'){
+                const video=g('videoPlayer');
+                if(activeVideoMovie&&video&&video.currentSrc){if(command==='play')video.play().catch(()=>{});else video.pause();}
+                else if(command==='play'&&typeof catalogByTitle!=='undefined'&&typeof selectedDetailTitle!=='undefined'&&typeof startDirectPlayback==='function'){
+                    const m=catalogByTitle.get(selectedDetailTitle),modal=g('movieDetails');
+                    if(m&&m.full_video&&m.video_available&&!m.youtube_movie_id&&!m.archive_movie_id&&modal&&modal.style.display==='block')startDirectPlayback(m);
+                }
+            }else if(path==='/series'&&typeof active!=='undefined'){
+                if(active&&active.ready&&active.player){
+                    try{if(command==='play')active.player.playVideo();else{active.player.pauseVideo();if(typeof cancelAutoNext==='function')cancelAutoNext();}}catch(_){}
+                }else if(!active&&command==='play'){
+                    const screen=g('screen'),button=screen&&screen.querySelector('.play-start');
+                    if(button&&!button.disabled)button.click();
+                }
+            }
+        }
+    }
+    async function poll(tag){
+        if(!room||tag!==revision)return;
+        if(document.hidden){timer=setTimeout(()=>poll(tag),1800);return;}
+        try{
+            const d=await mucyoLive.post('remote_poll',{room});if(tag!==revision)return;
+            if(code)code.textContent=d.code?d.code.slice(0,4)+' '+d.code.slice(4):'';
+            note(d.paired?'Phone remote connected.':d.code?'Enter this code on your phone within 5 minutes.':'Code expired. Disconnect and generate another.');
+            for(const c of d.commands||[]){if(tag!==revision)break;navigate(c.command,c.value||'');}
+        }catch(e){if(tag!==revision)return;if(/expired|authorized|Sign in/.test(e.message)){clear('Remote disconnected.');return;}note('Remote connection interrupted. Retrying…');}
+        timer=setTimeout(()=>poll(tag),1200);
+    }
+    async function end(){
+        if(room)try{await mucyoLive.post('remote_stop',{room});}catch(_){}
+        clear('Remote disconnected.');
+    }
+    if(stop)stop.onclick=end;if(disconnect)disconnect.onclick=end;
+    if(start)start.onclick=async()=>{
+        if(room)return;start.disabled=true;
+        try{const d=await mucyoLive.post('remote_start');room=d.room;save();if(stop)stop.hidden=false;revision++;poll(revision);}
+        catch(e){note(e.message);start.disabled=false;}
+    };
+    if(room){if(start)start.disabled=true;if(stop)stop.hidden=false;revision++;poll(revision);}
+    window.addEventListener('pagehide',()=>{revision++;clearTimeout(timer);});
+    window.addEventListener('pageshow',e=>{if(e.persisted&&room){revision++;poll(revision);}});
+    if(path==='/tv'){
+        let value=null;try{value=sessionStorage.getItem('mucyo_remote_search_pending');sessionStorage.removeItem('mucyo_remote_search_pending');}catch(_){}
+        if(value!==null){g('hubSearch').value=value.slice(0,100);g('hubSearch').dispatchEvent(new Event('input',{bubbles:true}));}
+    }
+})();
+(function(){
+    const allowed=['/','/series','/tv','/tv/party'];
+    if(allowed.indexOf(location.pathname)<0)return;
+    let sent=false;
+    function sample(){
+        if(sent)return;sent=true;
+        try{
+            const nav=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];
+            const old=performance.timing;
+            const ms=nav?nav.domContentLoadedEventEnd:(old?old.domContentLoadedEventEnd-old.navigationStart:0);
+            if(!Number.isFinite(ms)||ms<1||ms>120000)return;
+            fetch('/api/performance-sample',{method:'POST',credentials:'omit',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({page:location.pathname,ms:Math.round(ms/10)*10||1})}).catch(()=>{});
+        }catch(_){}
+    }
+    if(document.readyState==='complete')setTimeout(sample,0);else window.addEventListener('load',()=>setTimeout(sample,0),{once:true});
+})();
+</script>
 </body></html>"""
 
 
@@ -9555,7 +9797,7 @@ def mucyo_send_page(handler,page,head=False,status=200):
     handler.send_header("X-Content-Type-Options","nosniff")
     handler.send_header("Referrer-Policy","no-referrer")
     handler.send_header("X-Frame-Options","DENY")
-    handler.send_header("Content-Security-Policy","default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; img-src 'self' https://image.tmdb.org https://www.themoviedb.org https://i.ytimg.com https://img.youtube.com https://upload.wikimedia.org; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+    handler.send_header("Content-Security-Policy","default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; img-src 'self' https://image.tmdb.org https://www.themoviedb.org https://i.ytimg.com https://img.youtube.com https://upload.wikimedia.org; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"+("; media-src 'self' https://storage.googleapis.com https://upload.wikimedia.org" if urlparse(handler.path).path=="/tv/party" else ""))
     handler.end_headers()
     if not head:handler.wfile.write(content)
 
@@ -9611,9 +9853,9 @@ def tv_poster_source(poster,fallback=""):
 
 def tv_hub_page():
     cards=[]
-    def card(title,kind,meta,poster,href,key):
+    def card(title,kind,meta,poster,href,key,genre):
         image=f'<img loading="lazy" decoding="async" referrerpolicy="no-referrer" data-tv-src="{html_escape(poster,quote=True)}" alt="">' if poster else ""
-        return (f'<a class="hub-card" data-kind="{kind}" data-rec-key="{kind}:{html_escape(str(key),quote=True)}" href="{html_escape(href,quote=True)}">'
+        return (f'<a class="hub-card" data-kind="{kind}" data-rec-key="{kind}:{html_escape(str(key),quote=True)}" data-genre="{html_escape(str(genre).lower(),quote=True)}" href="{html_escape(href,quote=True)}">'
                 f'<div class="hub-art"><span aria-hidden="true">▶</span>{image}</div>'
                 f'<div class="hub-card-info"><strong>{html_escape(title)}</strong><small>{html_escape(meta)}</small></div></a>')
     for movie in get_catalog():
@@ -9622,16 +9864,20 @@ def tv_hub_page():
         fallback="https://i.ytimg.com/vi/"+vid+"/hqdefault.jpg" if vid else ""
         name=movie["title"];kind="Short film" if name in SHORT_FILM_TITLES else "Full movie"
         meta=" · ".join(filter(None,(kind,movie.get("date",""),movie.get("duration",""))))
-        cards.append(card(name,"movie",meta,tv_poster_source(movie.get("poster"),fallback),"/?movie="+quote(name,safe="")+"&tv=1",movie["id"]))
+        cards.append(card(name,"movie",meta,tv_poster_source(movie.get("poster"),fallback),"/?movie="+quote(name,safe="")+"&tv=1",movie["id"],movie["genre"]))
     for show in TV_SERIES:
         ep=show["seasons"][0]["episodes"][0]
         fallback="https://i.ytimg.com/vi/"+ep["video"]+"/hqdefault.jpg"
         count=sum(len(season["episodes"]) for season in show["seasons"])
-        cards.append(card(show["title"],"series",str(count)+" video selections",fallback,"/series?show="+quote(show["id"],safe="")+"&tv=1",show["id"]))
+        cards.append(card(show["title"],"series",str(count)+" video selections",fallback,"/series?show="+quote(show["id"],safe="")+"&tv=1",show["id"],show.get("theme","family")))
     body=f"""<div class="page-top"><div><h1>TV cinema</h1></div><div class="seg"><a class="secondary" href="/tv/library">My TV library</a><a class="secondary" href="/tv/settings">TV settings</a><a class="secondary" href="/tv/pair">Connect phone</a><a class="secondary" href="/?tv=0">Standard website</a><button type="button" class="primary" id="mucyoInstallApp" hidden>Install app</button></div></div>
     <section class="tv-spotlight" aria-label="Selected title"><div><h2 id="hubSpotTitle">Explore movies and series</h2><p id="hubSpotMeta">Choose a title below.</p><a class="primary" id="hubSpotOpen" hidden>Open movie</a></div><div class="tv-spotlight-art"><img id="hubSpotImage" alt="" decoding="async" referrerpolicy="no-referrer" hidden></div></section>
+    <section class="tv-personal-panel"><div class="page-top"><div><h2>TV channels</h2><p>Browse by collection or choose your own account picks.</p></div><div class="seg"><a class="primary" href="/tv/party">Movie parties</a><a class="secondary" href="/tv/remote">Phone remote on mobile</a></div></div><div class="seg" aria-label="TV channels"><button type="button" class="secondary" data-channel="all" aria-pressed="true">All channels</button><button type="button" class="secondary" data-channel="adventure" aria-pressed="false">Adventure</button><button type="button" class="secondary" data-channel="comedy" aria-pressed="false">Comedy</button><button type="button" class="secondary" data-channel="animation" aria-pressed="false">Animation</button><button type="button" class="secondary" data-channel="action" aria-pressed="false">Action</button><button type="button" class="secondary" data-channel="family" aria-pressed="false">Family series</button><button type="button" class="secondary" data-channel="recommended" aria-pressed="false" disabled>For you</button><button type="button" class="secondary" data-channel="saved" aria-pressed="false" disabled>Favourites &amp; saved series</button></div></section>
+<details class="tv-personal-panel" id="remotePanel"><summary>Phone remote · connect your TV</summary><p>Open the phone remote on a second device using the same signed-in account.</p><div class="seg"><button id="tvRemoteStart" type="button" class="primary">Generate remote code</button><button id="tvRemoteStop" type="button" hidden>Disconnect</button></div><p id="tvRemoteCode" class="live-code" aria-live="polite"></p><p role="status" id="tvRemoteStatus">Not connected.</p><p>Open <strong>https://movie-website-4387.onrender.com/tv/remote</strong> on your phone, or the same website address followed by /tv/remote.</p></details>
+<details class="tv-personal-panel"><summary id="titleAlertsSummary">New title alerts</summary><p>Optional alerts when this browser next opens the TV catalog. No background notifications or emails.</p><button id="titleAlerts" type="button">Enable new title alerts</button><p role="status" id="titleAlertsStatus"></p><div class="seg" id="titleAlertsList"></div><button type="button" id="titleAlertsSeen" hidden>Mark as seen</button></details>
+
     <section id="hubRecommended" class="tv-personal-panel" hidden><h2>Recommended for your profile</h2><div id="hubRecList" class="seg"></div></section>
-    <div class="tools"><label>Search <input id="hubSearch" type="search" placeholder="Search movies and series"></label><button id="hubVoice" type="button" class="secondary">Voice search</button><span id="hubVoiceStatus" role="status">Voice uses your browser’s speech service when supported.</span><div class="seg" aria-label="Filter by type"><button class="secondary" data-hub-filter="all" aria-pressed="true">All</button><button class="secondary" data-hub-filter="movie" aria-pressed="false">Movies</button><button class="secondary" data-hub-filter="series" aria-pressed="false">TV series</button></div><button type="button" id="hubLite" class="secondary" aria-pressed="false">Text-only mode</button><span id="hubCount" role="status"></span></div>
+    <div class="tools"><label>Search <input id="hubSearch" type="search" placeholder="Search movies and series"></label><button id="hubVoice" type="button" class="secondary">Voice commands</button><span id="hubVoiceStatus" role="status">Try “open library”, “next page”, “show comedy”, or “open [exact movie title]”. Speech uses your browser’s service when supported.</span><div class="seg" aria-label="Filter by type"><button class="secondary" data-hub-filter="all" aria-pressed="true">All</button><button class="secondary" data-hub-filter="movie" aria-pressed="false">Movies</button><button class="secondary" data-hub-filter="series" aria-pressed="false">TV series</button></div><button type="button" id="hubLite" class="secondary" aria-pressed="false">Text-only mode</button><span id="hubCount" role="status"></span></div>
     <p id="hubEmpty" class="empty" hidden>No matching titles.</p><div class="hub-grid" id="hubGrid">{"".join(cards)}</div>
     <div class="tv-paging" id="hubPaging" hidden><p id="hubPage" role="status"></p><div class="seg"><button type="button" id="hubPrev">Previous page</button><button type="button" id="hubNext">Next page</button></div></div><p class="tv-remote-help">Use arrow keys and OK to open titles. Playback uses the original video provider.</p><noscript><p>All title links remain available. Enable JavaScript for posters and remote navigation.</p></noscript>"""
     return mucyo_public_page("TV mode",body,TV_HUB_JS,"tv")
@@ -9737,7 +9983,7 @@ def cinematic_admin_dashboard(movies, rows, notice, session):
     genres="".join(f'<option value="{html_escape(g,quote=True)}">{html_escape(g)}</option>' for g in sorted(groups))
     return f"""<nav class="admin-nav" aria-label="Admin navigation">
       <a class="active" href="/admin" aria-current="page">Overview</a>
-      <a href="/admin/media">Posters &amp; trailers</a><a href="/admin/health">Media health</a><a href="/admin/library">Library diagnostics</a><a href="/admin/operations">Operations center</a><a href="/admin/studio">Studio dashboard</a><a href="/admin/analytics">Analytics</a>
+      <a href="/admin/media">Posters &amp; trailers</a><a href="/admin/health">Media health</a><a href="/admin/library">Library diagnostics</a><a href="/admin/operations">Operations center</a><a href="/admin/studio">Studio dashboard</a><a href="/admin/analytics">Analytics</a><a href="/admin/performance">Performance</a>
       <a href="/admin/new">Add movie</a><form method="post" action="/admin/logout" class="inline">
       <input type="hidden" name="csrf" value="{session['csrf']}"><button type="submit" class="secondary">Sign out</button></form></nav>
       <div class="toolbar"><div><h1>Catalog overview</h1><p class="muted">Manage movies, artwork and playback sources.</p></div><a class="btn" href="/admin/new">+ Add movie</a></div>
@@ -10879,6 +11125,238 @@ TV_HUB_JS += "(function(){\n    var rec=document.getElementById('hubRecommended'
 TV_HUB_JS=TV_HUB_JS.replace('    function loadArt(card){',"    var observer=typeof IntersectionObserver==='function'?new IntersectionObserver(function(entries){\n        entries.forEach(function(entry){if(entry.isIntersecting){observer.unobserve(entry.target);loadArt(entry.target);}});\n    },{rootMargin:'120px'}):null;\n    function loadArt(card){")
 TV_HUB_JS=TV_HUB_JS.replace('            if(!card.hidden)loadArt(card);','            if(observer)observer.unobserve(card);\n            if(!card.hidden&&!light){if(observer)observer.observe(card);else loadArt(card);}')
 
+# MUCYO_CINEMA_LIVE_V1
+# Ephemeral private rooms and same-account remotes. No public room directory,
+# member names, messages, audio, recording, ad changes or stream rebroadcasts.
+LIVE_LOCK=threading.Lock()
+LIVE_PARTIES={}
+LIVE_REMOTES={}
+LIVE_ATTEMPTS=[]
+LIVE_TIMINGS=deque(maxlen=600)
+LIVE_TIMING_ATTEMPTS=deque()
+LIVE_COMMANDS={"search","next","previous","right","left","open","home","play","pause"}
+LIVE_PAGE_NAMES={"/":"Movies","/series":"TV series","/tv":"TV catalog","/tv/party":"Movie parties"}
+LIVE_DIRECT_HOSTS={"storage.googleapis.com","upload.wikimedia.org"}
+
+def live_direct_movie(key):
+    # Only existing approved direct-file sources; no iframe extraction or proxies.
+    if not isinstance(key,str) or not re.fullmatch(r"[1-9][0-9]{0,18}",key):return None
+    movie=next((m for m in get_catalog() if str(m["id"])==key),None)
+    if not movie or not viewer_full_movie(movie) or youtube_full_movie_id(movie) or archive_movie_id(movie):return None
+    source=movie["video"]
+    p=urlparse(source)
+    if not (p.scheme=="https" and p.netloc in LIVE_DIRECT_HOSTS or not p.netloc and not p.scheme and source.startswith("/videos/")):return None
+    return {"key":key,"title":movie["title"],"source":source}
+
+def live_code(length):
+    return "".join(secrets.choice(CONNECTED_PAIR_ALPHABET) for _ in range(length))
+
+def live_cleanup(now):
+    for rooms in (LIVE_PARTIES,LIVE_REMOTES):
+        for k,r in list(rooms.items()):
+            if now>=r["expires"] or now-r["last"]>=(90 if rooms is LIVE_PARTIES else 900) or sessions.get(r["owner"])!=r["user"]:
+                del rooms[k]
+    for r in LIVE_PARTIES.values():
+        for token,last in list(r["guests"].items()):
+            if now-last>=45 or not sessions.get(token):del r["guests"][token]
+    for r in LIVE_REMOTES.values():
+        if r["phone"] and sessions.get(r["phone"])!=r["user"]:
+            r["phone"]=None;r["code"]=None;r["queue"].clear()
+    LIVE_ATTEMPTS[:]=[t for t in LIVE_ATTEMPTS if now-t<60]
+
+def live_party_view(room,token,now):
+    position=room["position"]+(max(0,min(now,room["last"]+25)-room["stamp"]) if room["playing"] else 0)
+    if room["duration"]:position=min(position,room["duration"])
+    return {"room":room["id"],"host":token==room["owner"],"movie":room["movie"],
+            "position":position,"playing":bool(room["playing"] and now-room["last"]<25 and (not room["duration"] or position<room["duration"])),
+            "members":1+len(room["guests"]),"version":room["version"],"code":room["code"] if token==room["owner"] else ""}
+
+def live_api(handler):
+    user,token=viewer_identity(handler)
+    if not user or not token:viewer_reply(handler,{"error":"Sign in first."},401);return
+    try:
+        d=connected_json(handler)
+        if not connected_csrf(handler,token):raise PermissionError()
+        action=d.get("action")
+        if not isinstance(action,str):raise ValueError()
+        movie=None
+        if action=="party_start":
+            movie=live_direct_movie(d.get("key"))
+            if not movie:raise ValueError("Choose an available direct video.")
+        now=time.monotonic()
+        with LIVE_LOCK:
+            live_cleanup(now)
+            if action in ("party_start","party_join","remote_start","remote_join"):
+                if len(LIVE_ATTEMPTS)>=120:raise ValueError("Too many connection attempts. Try again shortly.")
+                LIVE_ATTEMPTS.append(now)
+            if action=="party_start":
+                if len(LIVE_PARTIES)>=60:raise ValueError("All rooms are busy. Try again later.")
+                if any(r["user"]==user for r in LIVE_PARTIES.values()):raise ValueError("You already have a party. Close it or wait for it to expire.")
+                key=secrets.token_urlsafe(24);code=live_code(12)
+                while any(r["code"]==code for r in LIVE_PARTIES.values()):code=live_code(12)
+                r={"id":key,"owner":token,"user":user,"code":code,"movie":movie,"position":0.0,"duration":0.0,
+                   "playing":False,"stamp":now,"last":now,"expires":now+7200,"guests":{},"version":0,"last_update":0}
+                LIVE_PARTIES[key]=r;result=live_party_view(r,token,now)
+            elif action=="party_join":
+                code=d.get("code","")
+                if not isinstance(code,str) or not re.fullmatch("[A-Z2-9]{12}",code):raise ValueError("Enter the private invitation code.")
+                r=next((r for r in LIVE_PARTIES.values() if hmac.compare_digest(r["code"],code)),None)
+                if not r:raise ValueError("Invalid or expired invitation.")
+                if token==r["owner"]:raise ValueError("You are already the host.")
+                if len(r["guests"])>=5 and token not in r["guests"]:raise ValueError("This party is full.")
+                if sum(token in v["guests"] for v in LIVE_PARTIES.values())>=2 and token not in r["guests"]:raise ValueError("Leave another party first.")
+                r["guests"][token]=now;result=live_party_view(r,token,now)
+            elif action.startswith("party_"):
+                room=d.get("room","")
+                if not isinstance(room,str):raise ValueError()
+                r=LIVE_PARTIES.get(room)
+                if not r or (token!=r["owner"] and token not in r["guests"]):raise PermissionError()
+                host=token==r["owner"]
+                if action=="party_leave":
+                    if host:del LIVE_PARTIES[room]
+                    else:r["guests"].pop(token,None)
+                    result={"ok":True}
+                elif action=="party_poll":
+                    if host:r["last"]=now
+                    else:r["guests"][token]=now
+                    result=live_party_view(r,token,now)
+                elif action=="party_update":
+                    if not host:raise PermissionError()
+                    position,duration,playing=d.get("position"),d.get("duration"),d.get("playing")
+                    if (type(position) not in (int,float) or type(duration) not in (int,float) or type(playing) is not bool
+                        or not 0<=position<=duration<=86400 or duration<=0):raise ValueError()
+                    if now-r["last_update"]<0.12:
+                        result=live_party_view(r,token,now)
+                    else:
+                        r.update(position=float(position),duration=float(duration),playing=playing and position<duration,stamp=now,last=now,
+                                 version=r["version"]+1,last_update=now)
+                        result=live_party_view(r,token,now)
+                else:raise ValueError()
+            elif action=="remote_start":
+                if len(LIVE_REMOTES)>=100:raise ValueError("Remote service is busy. Try again later.")
+                for k,v in list(LIVE_REMOTES.items()):
+                    if v["owner"]==token:del LIVE_REMOTES[k]
+                key=secrets.token_urlsafe(24);code=live_code(8)
+                while any(r["code"]==code for r in LIVE_REMOTES.values()):code=live_code(8)
+                LIVE_REMOTES[key]={"id":key,"owner":token,"user":user,"code":code,"code_exp":now+300,"phone":None,
+                    "expires":now+7200,"last":now,"queue":[],"last_command":0}
+                result={"room":key,"code":code,"paired":False}
+            elif action=="remote_join":
+                code=d.get("code","")
+                if not isinstance(code,str) or not re.fullmatch("[A-Z2-9]{8}",code):raise ValueError("Enter the code shown by your TV.")
+                r=next((r for r in LIVE_REMOTES.values() if r["user"]==user and r["code"] and hmac.compare_digest(r["code"],code) and now<r["code_exp"]),None)
+                if not r or r["owner"]==token:raise ValueError("Invalid code. Use the same account on a separate device.")
+                r["phone"]=token;r["code"]=None;r["queue"].clear();result={"room":r["id"],"paired":True}
+            elif action.startswith("remote_"):
+                room=d.get("room","")
+                if not isinstance(room,str):raise ValueError()
+                r=LIVE_REMOTES.get(room)
+                if not r or r["user"]!=user or token not in (r["owner"],r["phone"]):raise PermissionError()
+                if action=="remote_stop":
+                    del LIVE_REMOTES[room];result={"ok":True}
+                elif action=="remote_poll":
+                    if token!=r["owner"]:raise PermissionError()
+                    r["last"]=now
+                    if r["code"] and now>=r["code_exp"]:r["code"]=None
+                    result={"paired":bool(r["phone"]),"code":r["code"] or "","commands":r["queue"][:]}
+                    r["queue"].clear()
+                elif action=="remote_command":
+                    if token!=r["phone"]:raise PermissionError()
+                    command=d.get("command");value=d.get("value","")
+                    if not isinstance(command,str) or command not in LIVE_COMMANDS or not isinstance(value,str) or len(value)>100:raise ValueError()
+                    if command!="search":value=""
+                    if now-r["last_command"]<0.20 or len(r["queue"])>=8:raise ValueError("Wait for your TV to receive the last command.")
+                    r["last_command"]=now;r["queue"].append({"command":command,"value":value})
+                    result={"ok":True}
+                else:raise ValueError()
+            else:raise ValueError()
+        viewer_reply(handler,result)
+    except PermissionError:viewer_reply(handler,{"error":"Connection expired or not authorized."},403)
+    except (ValueError,TypeError,OverflowError) as e:
+        viewer_reply(handler,{"error":str(e) if isinstance(e,ValueError) and str(e) in (
+            "Choose an available direct video.","Too many connection attempts. Try again shortly.","All rooms are busy. Try again later.",
+            "You already have a party. Close it or wait for it to expire.","Enter the private invitation code.","Invalid or expired invitation.",
+            "You are already the host.","This party is full.","Leave another party first.","Remote service is busy. Try again later.",
+            "Enter the code shown by your TV.","Invalid code. Use the same account on a separate device.","Wait for your TV to receive the last command.") else "Invalid request."},400)
+    except Exception:viewer_reply(handler,{"error":"Service temporarily unavailable."},503)
+
+def live_timing_post(handler):
+    # No title, URL query, account, IP, user-agent or device identifiers in this
+    # aggregate measurement. Samples are bounded and reset on restart.
+    try:
+        data=connected_json(handler)
+        path=data.get("page")
+        ms=data.get("ms")
+        if not isinstance(path,str) or path not in LIVE_PAGE_NAMES or type(ms) not in (int,float) or not 1<=ms<=120000:raise ValueError()
+        now=time.monotonic()
+        with LIVE_LOCK:
+            while LIVE_TIMING_ATTEMPTS and now-LIVE_TIMING_ATTEMPTS[0]>=60:LIVE_TIMING_ATTEMPTS.popleft()
+            if len(LIVE_TIMING_ATTEMPTS)>=180:
+                viewer_reply(handler,{"error":"Rate limited."},429);return
+            LIVE_TIMING_ATTEMPTS.append(now)
+            LIVE_TIMINGS.append((now,path,int(round(ms))))
+        viewer_reply(handler,{"ok":True})
+    except PermissionError:viewer_reply(handler,{"error":"Request rejected."},403)
+    except (ValueError,TypeError):viewer_reply(handler,{"error":"Invalid timing."},400)
+    except Exception:viewer_reply(handler,{"error":"Unavailable."},503)
+
+def live_performance_content():
+    now=time.monotonic()
+    with LIVE_LOCK:
+        live_cleanup(now)
+        timings=[(path,ms) for t,path,ms in LIVE_TIMINGS if now-t<=86400]
+        parties,remotes=len(LIVE_PARTIES),sum(bool(r["phone"]) for r in LIVE_REMOTES.values())
+    rows=[]
+    for path,label in LIVE_PAGE_NAMES.items():
+        vals=sorted(ms for p,ms in timings if p==path)
+        n=len(vals)
+        median=(vals[(n-1)//2]+vals[n//2])/2 if n else None
+        p95=vals[max(0,(95*n+99)//100-1)] if n else None
+        rows.append(f'<tr><td>{html_escape(label)}</td><td>{n}</td><td>{round(median) if n else "—"}</td><td>{p95 if n else "—"}</td></tr>')
+    try:
+        counts=aggregate_media_counts(7)
+        totals={e:sum(n for (kind,k),n in counts.items() if kind==e) for e in MEDIA_EVENTS}
+        kpis="".join(f'<div class="admin-stat"><strong>{totals[e]:,}</strong><span>{label}</span></div>' for e,label in (
+            ("movie_open","Movie opens"),("movie_error","Movie errors"),("episode_start","Episode starts"),("episode_error","Episode errors")))
+    except Exception:kpis='<p>Viewing metrics are temporarily unavailable.</p>'
+    return f'''<a href="/admin">← Back to admin</a><section class="panel"><h1>Performance dashboard</h1>
+    <p>Recent browser page-load samples (up to 600 in the last 24 hours, since server restart). Not a full uptime monitor.</p>
+    <div class="admin-stats"><div class="admin-stat"><strong>{len(timings)}</strong><span>Load samples</span></div><div class="admin-stat"><strong>{parties}</strong><span>Active private parties</span></div><div class="admin-stat"><strong>{remotes}</strong><span>Paired phone remotes</span></div></div>
+    <div class="table-wrap"><table><thead><tr><th>Page</th><th>Samples</th><th>Median (ms)</th><th>95th percentile (ms)</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
+    <p class="muted">Times measure navigation to DOM content loaded, not video buffering. Low sample counts are not representative of all visitors.</p></section>
+    <section class="panel"><h2>Playback activity · last 7 days</h2><div class="admin-stats">{kpis}</div><a href="/admin/analytics">Full viewing analytics</a></section>'''
+
+def live_party_page():
+    options=[]
+    for m in get_catalog():
+        if not viewer_full_movie(m) or youtube_full_movie_id(m) or archive_movie_id(m):continue
+        p=urlparse(m["video"])
+        if not (p.scheme=="https" and p.netloc in LIVE_DIRECT_HOSTS or not p.netloc and not p.scheme and m["video"].startswith("/videos/")):continue
+        options.append(f'<option value="{html_escape(str(m["id"]),quote=True)}">{html_escape(m["title"])}</option>')
+    return mucyo_public_page("Movie parties",LIVE_PARTY_HTML.replace("__OPTIONS__","".join(options)),LIVE_PARTY_JS,"tv")
+
+def live_remote_page():
+    return mucyo_public_page("Phone remote",LIVE_REMOTE_HTML,LIVE_REMOTE_PHONE_JS)
+
+
+LIVE_PARTY_HTML = '<div class="page-top"><div><h1>Movie parties</h1><p class="lead">Watch a supported movie together from separate devices.</p></div><a class="secondary" href="/tv">TV catalog</a></div>\n<p id="livePartyMessage" class="notice" role="status">Checking sign-in…</p><a id="partySignin" class="secondary" href="/tv/signin" hidden>Sign in</a>\n<section class="tv-personal-panel" id="partyLobby" hidden><div class="live-grid"><div><h2>Host a private party</h2><label for="partyMovie">Available direct videos</label><select id="partyMovie">__OPTIONS__</select><button id="partyCreate" type="button" class="primary">Create party</button><p class="muted">Only approved direct-file videos support this player. Other movies still use their original players.</p></div><div><h2>Join a private party</h2><form id="partyJoin"><label for="partyInvite">Invitation code</label><input id="partyInvite" maxlength="16" required autocomplete="off" placeholder="12-character code"><button type="submit" class="primary">Join party</button></form><p>Join only a party shared with you by someone you know. No chat, public rooms or member information.</p></div></div></section>\n<section class="tv-personal-panel" id="partyRoom" hidden>\n<div class="page-top"><div><h2 id="partyTitle">Movie</h2><p id="partyMembers" role="status"></p></div><button type="button" id="partyLeave">Leave party</button></div>\n<div id="partyHostCode" hidden><p>Show or share this private code with people you know. The host may end the party at any time.</p><strong id="partyCode" class="live-code"></strong></div>\n<video id="partyVideo" controls playsinline preload="metadata" style="width:100%;max-height:65vh;background:#000;border-radius:12px"></video>\n<div class="seg"><button type="button" id="partyEnable" class="primary">Enable synchronized playback</button><button type="button" id="partySuspend" hidden>Pause sync on this device</button></div><p id="partyPlayback" role="status">The host controls the party timeline.</p></section>\n'
+
+LIVE_PARTY_JS = "(function(){\n    const g=id=>document.getElementById(id),video=g('partyVideo'),msg=g('livePartyMessage'),playMsg=g('partyPlayback');\n    let room=null,host=false,joined=false,enabled=false,generation=0,timer=null,updateTimer=null,lastHostUpdate=0,busy=false,latest=null,unavailable=false;\n    function message(value){msg.textContent=value;}\n    function safeSource(value){try{const u=new URL(value,location.origin);return (u.origin===location.origin&&u.pathname.startsWith('/videos/'))||(u.protocol==='https:'&&['storage.googleapis.com','upload.wikimedia.org'].includes(u.hostname)&&!u.port&&!u.username&&!u.password);}catch(_){return false;}}\n    function reset(note){\n        generation++;clearTimeout(timer);clearInterval(updateTimer);\n        room=null;host=false;joined=false;enabled=false;busy=false;latest=null;unavailable=false;\n        video.pause();video.removeAttribute('src');video.load();g('partyRoom').hidden=true;g('partyLobby').hidden=false;\n        g('partyInvite').value='';g('partyCreate').disabled=!g('partyMovie').options.length;\n        g('partyEnable').hidden=false;g('partySuspend').hidden=true;g('partyCode').textContent='';\n        if(note)message(note);\n    }\n    function describe(s){g('partyMembers').textContent=s.members+' device'+(s.members===1?'':'s')+' · '+(host?'You are the host':'Following the host');latest=s;}\n    function align(s,force=false){\n        if(!enabled||host||!room||unavailable||video.readyState<1)return;\n        if(Number.isFinite(s.position)&&Number.isFinite(video.duration)){\n            const target=Math.max(0,Math.min(s.position,video.duration));\n            if(force||Math.abs(video.currentTime-target)>2.0)try{video.currentTime=target;}catch(_){}\n        }\n        if(s.playing&&video.paused){video.play().catch(()=>{g('partyEnable').hidden=false;g('partyEnable').textContent='Tap to resume sync';playMsg.textContent='Browser requires a local play gesture.';});}\n        if(!s.playing&&!video.paused)video.pause();\n        if(!s.playing)playMsg.textContent='Host is paused or the movie ended.';\n        else if(!video.paused)playMsg.textContent='Following the host’s timeline.';\n    }\n    async function poll(tag){\n        if(tag!==generation||!room)return;\n        if(document.hidden){timer=setTimeout(()=>poll(tag),4000);return;}\n        try{\n            const s=await mucyoLive.post('party_poll',{room});\n            if(tag!==generation)return;\n            describe(s);align(s);\n        }catch(e){\n            if(tag!==generation)return;\n            if(/expired|authorized|Sign in/.test(e.message)){reset('Party ended or expired.');return;}\n            playMsg.textContent='Connection interrupted. Retrying; playback sync is paused.';\n            if(!host)video.pause();\n        }\n        timer=setTimeout(()=>poll(tag),2500);\n    }\n    async function publish(force=false){\n        if(!room||!host||busy||!Number.isFinite(video.duration)||video.duration<=0||!Number.isFinite(video.currentTime))return;\n        const now=Date.now();\n        if(!force&&now-lastHostUpdate<4500)return;\n        if(force&&now-lastHostUpdate<180){setTimeout(()=>publish(true),200);return;}\n        lastHostUpdate=now;busy=true;const tag=generation;\n        try{\n            const s=await mucyoLive.post('party_update',{room,position:Math.min(video.duration,Math.max(0,video.currentTime)),duration:video.duration,playing:!video.paused&&!video.ended&&!unavailable});\n            if(tag===generation)describe(s);\n        }catch(e){if(tag===generation)playMsg.textContent='Could not send playback state. Retrying…';}\n        finally{if(tag===generation)busy=false;}\n    }\n    function enter(s){\n        if(!s.movie||!safeSource(s.movie.source))throw Error('Source unavailable.');\n        room=s.room;host=s.host;joined=true;unavailable=false;generation++;const tag=generation;\n        g('partyLobby').hidden=true;g('partyRoom').hidden=false;g('partyTitle').textContent=s.movie.title;\n        g('partyHostCode').hidden=!host;g('partyCode').textContent=host?s.code.match(/.{1,4}/g).join(' '):'';\n        g('partyLeave').textContent=host?'End party':'Leave party';\n        g('partyEnable').hidden=host;g('partyEnable').textContent='Enable synchronized playback';g('partySuspend').hidden=true;\n        video.controls=host;video.src=s.movie.source;video.load();\n        message(host?'Private party created. Press Play to start.':'Joined. Enable sync to follow the host.');\n        playMsg.textContent=host?'You control the timeline.':'Sync is off until you enable playback.';\n        describe(s);poll(tag);\n        updateTimer=setInterval(()=>{if(host)publish();},5000);\n    }\n    async function start(action,data){\n        g('partyCreate').disabled=true;g('partyJoin').querySelector('button').disabled=true;message('Connecting…');\n        try{enter(await mucyoLive.post(action,data));}catch(e){message(e.message);g('partyCreate').disabled=!g('partyMovie').options.length;}\n        finally{g('partyJoin').querySelector('button').disabled=false;}\n    }\n    g('partyCreate').onclick=()=>start('party_start',{key:g('partyMovie').value});\n    g('partyJoin').onsubmit=e=>{e.preventDefault();start('party_join',{code:g('partyInvite').value.replace(/\\s/g,'').toUpperCase()});};\n    g('partyLeave').onclick=async()=>{\n        if(!room)return;\n        const old=room;g('partyLeave').disabled=true;\n        try{await mucyoLive.post('party_leave',{room:old});reset('You left the party.');}\n        catch(e){reset('Left this device. The connection may take up to 90 seconds to expire.');}\n        finally{g('partyLeave').disabled=false;}\n    };\n    g('partyEnable').onclick=()=>{\n        if(!room||host)return;enabled=true;g('partyEnable').hidden=true;g('partySuspend').hidden=false;\n        if(latest&&video.readyState>=1){align(latest,true);}\n        // A real user gesture can unlock the media element. Never keep playing\n        // if the host is paused; do not manufacture a playback gesture.\n        if(latest&&!latest.playing){playMsg.textContent='Sync enabled. Waiting for the host to play.';}\n    };\n    g('partySuspend').onclick=()=>{enabled=false;video.pause();g('partySuspend').hidden=true;g('partyEnable').hidden=false;playMsg.textContent='Sync paused on this device.';};\n    for(const name of ['play','pause','seeked','ended','loadedmetadata']){\n        video.addEventListener(name,()=>{if(host)publish(true);else if(name==='loadedmetadata'&&latest)align(latest,true);});\n    }\n    video.addEventListener('error',()=>{if(!joined)return;unavailable=true;playMsg.textContent='The original video could not play on this device. Leave the party and try another supported video.';if(host)publish(true);});\n    window.addEventListener('pagehide',()=>{if(!room)return;const old=room;room=null;generation++;clearTimeout(timer);clearInterval(updateTimer);video.pause();mucyoLive.post('party_leave',{room:old}).catch(()=>{});});\n    window.addEventListener('pageshow',e=>{if(e.persisted)reset('Session ended when you left the page.');});\n    mucyoLive.auth(true).then(ok=>{g('partySignin').hidden=ok;g('partyLobby').hidden=!ok;g('partyCreate').disabled=!g('partyMovie').options.length;message(ok?'Create a party or enter a private invitation.':'Sign in to use private movie parties.');});\n})();\n"
+
+LIVE_REMOTE_HTML = '<div class="page-top"><div><h1>Phone remote</h1><p class="lead">Control the MUCYO MOVIES catalog and supported playback on your TV.</p></div><a href="/tv" class="secondary">TV catalog</a></div>\n<p id="remotePhoneStatus" role="status" class="notice">Checking sign-in…</p><a href="/tv/signin" class="secondary" id="remotePhoneSignin" hidden>Sign in</a>\n<section class="tv-personal-panel" id="remoteJoinPanel" hidden><h2>Connect to your TV</h2><p>Sign in to the same account on your TV and phone. Open TV catalog → Phone remote → Generate code.</p><form id="remoteJoinForm"><label for="remotePhoneCode">TV connection code</label><input id="remotePhoneCode" maxlength="9" autocomplete="off" required placeholder="ABCD 1234"><button type="submit" id="remoteJoinBtn" class="primary">Connect</button></form></section>\n<section class="tv-personal-panel" id="remoteControlPanel" hidden><form id="remoteSearchForm"><label for="remoteSearch">Search TV catalog</label><div class="seg"><input id="remoteSearch" maxlength="100" placeholder="Movie or series title"><button type="submit" class="primary">Search</button></div></form>\n<div class="live-remote-grid"><button type="button" data-remote="previous">Previous page</button><button type="button" data-remote="next">Next page</button><button type="button" data-remote="left">◀ Previous title</button><button type="button" data-remote="right">Next title ▶</button><button type="button" data-remote="open" class="primary">Open selected</button><button type="button" data-remote="home">TV home</button><button type="button" data-remote="play">▶ Play</button><button type="button" data-remote="pause">Ⅱ Pause</button></div><p>Play and pause work on the direct player and ready official TV episode player. Some embedded players require their own controls.</p><button id="remotePhoneStop" type="button">Disconnect</button></section>\n'
+
+LIVE_REMOTE_PHONE_JS = "(function(){\n    const g=id=>document.getElementById(id),status=g('remotePhoneStatus');let room='',busy=false;\n    function reset(text){room='';g('remoteControlPanel').hidden=true;g('remoteJoinPanel').hidden=false;status.textContent=text;}\n    g('remoteJoinForm').onsubmit=async e=>{\n        e.preventDefault();g('remoteJoinBtn').disabled=true;\n        try{const d=await mucyoLive.post('remote_join',{code:g('remotePhoneCode').value.replace(/\\s/g,'').toUpperCase()});room=d.room;g('remoteJoinPanel').hidden=true;g('remoteControlPanel').hidden=false;status.textContent='Connected. Commands are sent to your TV.';g('remotePhoneCode').value='';}\n        catch(e){status.textContent=e.message;}finally{g('remoteJoinBtn').disabled=false;}\n    };\n    async function send(command,value=''){\n        if(!room||busy)return;busy=true;\n        try{await mucyoLive.post('remote_command',{room,command,value});status.textContent='Command sent. Check the TV.';}\n        catch(e){if(/expired|authorized|Sign in/.test(e.message))reset(e.message);else status.textContent=e.message;}\n        finally{busy=false;}\n    }\n    g('remoteSearchForm').onsubmit=e=>{e.preventDefault();send('search',g('remoteSearch').value);};\n    document.querySelectorAll('[data-remote]').forEach(b=>b.onclick=()=>send(b.dataset.remote));\n    g('remotePhoneStop').onclick=async()=>{try{await mucyoLive.post('remote_stop',{room});}catch(_){}reset('Disconnected.');};\n    mucyoLive.auth(true).then(ok=>{g('remotePhoneSignin').hidden=ok;g('remoteJoinPanel').hidden=!ok;status.textContent=ok?'Enter your own TV’s connection code.':'Sign in to the same account as your TV.';});\n})();\n"
+
+APP_CLIENT_JS += "(function(){\n    let csrf='',authPromise=null;\n    function auth(force=false){\n        if(!force&&authPromise)return authPromise;\n        authPromise=fetch('/api/tv-pair/account',{credentials:'same-origin',cache:'no-store'}).then(r=>{\n            if(!r.ok)throw Error('Sign in again.');return r.json();\n        }).then(s=>{\n            csrf=s.authenticated?s.csrf:'';return !!csrf;\n        }).catch(()=>{csrf='';return false;});\n        return authPromise;\n    }\n    async function post(action,data={}){\n        if(!await auth())throw Error('Sign in first.');\n        const r=await fetch('/api/cinema-live',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-Mucyo-CSRF':csrf},body:JSON.stringify(Object.assign({action},data))});\n        const s=await r.json();if(!r.ok)throw Error(s.error||'Connection failed.');return s;\n    }\n    window.mucyoLive={auth,post};\n})();\n(function(){\n    const allowed=['/','/series','/tv','/tv/party'];\n    if(allowed.indexOf(location.pathname)<0)return;\n    let sent=false;\n    function sample(){\n        if(sent)return;sent=true;\n        try{\n            const nav=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];\n            const old=performance.timing;\n            const ms=nav?nav.domContentLoadedEventEnd:(old?old.domContentLoadedEventEnd-old.navigationStart:0);\n            if(!Number.isFinite(ms)||ms<1||ms>120000)return;\n            fetch('/api/performance-sample',{method:'POST',credentials:'omit',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({page:location.pathname,ms:Math.round(ms/10)*10||1})}).catch(()=>{});\n        }catch(_){}\n    }\n    if(document.readyState==='complete')setTimeout(sample,0);else window.addEventListener('load',()=>setTimeout(sample,0),{once:true});\n})();\n"
+APP_PAGE_HEAD=APP_PAGE_HEAD.replace('</style>','\n.live-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:30px}\n.live-grid select,.live-grid input{display:block;width:100%;margin:10px 0 16px}\n.live-code{font-size:clamp(22px,4vw,42px);font-weight:800;letter-spacing:.12em;color:#a9d6ff;overflow-wrap:anywhere}\n.live-remote-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0}\n.live-remote-grid button{min-height:54px}\nbutton[data-channel][aria-pressed=true]{background:#a9d6ff;color:#0d1625;border-color:#a9d6ff}\n#remotePanel summary{cursor:pointer;font-size:19px;font-weight:750}\n#partyRoom video{margin:12px 0}\n\n</style>')
+TV_HUB_JS=TV_HUB_JS.replace("    var stateKey='mucyo_tv_cinema_ui_v1';","    var stateKey='mucyo_tv_cinema_ui_v1';\n    var channel='all',personalKeys=[],savedKeys=[];\n    var channelButtons=Array.prototype.slice.call(document.querySelectorAll('[data-channel]'));\n    window.mucyoLiveChannelState=function(state){\n        personalKeys=[];savedKeys=[];\n        if(state&&state.authenticated){\n            personalKeys=(state.movie_recommendations||[]).map(function(id){return 'movie:'+id;}).concat((state.series_recommendations||[]).map(function(s){return 'series:'+s.id;}));\n            savedKeys=(state.movie_preferences||[]).filter(function(p){return p.favourite;}).map(function(p){return 'movie:'+p.key;}).concat((state.tv_saved||[]).map(function(id){return 'series:'+id;}));\n        }\n        channelButtons.forEach(function(b){if(b.dataset.channel==='recommended')b.disabled=!personalKeys.length;if(b.dataset.channel==='saved')b.disabled=!savedKeys.length;});\n        if((channel==='recommended'&&!personalKeys.length)||(channel==='saved'&&!savedKeys.length)){channel='all';page=0;render();}\n    };\n    channelButtons.forEach(function(b){b.onclick=function(){channel=b.dataset.channel;kind='all';page=0;search.value='';render();};});\n    window.addEventListener('pageshow',function(e){if(e.persisted){channel='all';page=0;window.mucyoLiveChannelState(null);render();}});")
+TV_HUB_JS=TV_HUB_JS.replace("            return (kind==='all'||card.getAttribute('data-kind')===kind)&&card.textContent.toLowerCase().indexOf(q)>=0;","            var key=card.dataset.recKey;\n            var channelOK=channel==='all'||(channel==='recommended'?personalKeys.indexOf(key)>=0:channel==='saved'?savedKeys.indexOf(key)>=0:card.dataset.genre===channel);\n            return channelOK&&(kind==='all'||card.getAttribute('data-kind')===kind)&&card.textContent.toLowerCase().indexOf(q)>=0;")
+TV_HUB_JS=TV_HUB_JS.replace("        buttons.forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-hub-filter')===kind));});","        buttons.forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-hub-filter')===kind));});\n        channelButtons.forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.channel===channel));});")
+TV_HUB_JS=TV_HUB_JS.replace('            if(tag!==revision||!state.authenticated)return;','            if(tag!==revision)return;\n            if(window.mucyoLiveChannelState)window.mucyoLiveChannelState(state);\n            if(!state.authenticated)return;')
+TV_HUB_JS=TV_HUB_JS.replace("speech.onresult=function(e){search.value=String(e.results[0][0].transcript).slice(0,100);search.dispatchEvent(new Event('input',{bubbles:true}));msg.textContent='Search updated.';};",'speech.onresult=function(e){liveVoiceCommand(e.results[0][0].transcript,search,msg);};')
+TV_HUB_JS=TV_HUB_JS.replace("voice.textContent='Voice search';","voice.textContent='Voice commands';")
+TV_HUB_JS += 'function liveVoiceCommand(phrase,search,msg){\n    const raw=String(phrase||\'\').trim().slice(0,100),q=raw.toLowerCase().replace(/[.!?]+$/,\'\').trim();\n    const paths={\'open library\':\'/tv/library\',\'open my library\':\'/tv/library\',\'open settings\':\'/tv/settings\',\'open movie parties\':\'/tv/party\',\'open tv home\':\'/tv\'};\n    if(Object.prototype.hasOwnProperty.call(paths,q)){location.assign(paths[q]);return;}\n    if(q===\'next page\'||q===\'previous page\'){\n        const b=document.getElementById(q===\'next page\'?\'hubNext\':\'hubPrev\');if(b&&!b.disabled){b.click();msg.textContent=\'Page changed.\';}else msg.textContent=\'No more pages.\';return;\n    }\n    const channel=q.match(/^show (all|adventure|comedy|animation|action|family|recommended|saved)$/);\n    if(channel){\n        const b=Array.from(document.querySelectorAll(\'[data-channel]\')).find(x=>x.dataset.channel===channel[1]);\n        if(b&&!b.disabled){b.click();msg.textContent=\'Channel selected.\';}else msg.textContent=\'That channel is not available.\';return;\n    }\n    if(q.startsWith(\'open \')){\n        const wanted=q.slice(5).trim(),matches=Array.from(document.querySelectorAll(\'.hub-card\')).filter(c=>c.querySelector(\'strong\').textContent.trim().toLowerCase()===wanted);\n        if(matches.length===1){\n            const link=matches[0].getAttribute(\'href\');\n            if(/^\\/(?:\\?movie=|series\\?show=)/.test(link)){location.assign(link);return;}\n        }\n        search.value=raw.slice(5);msg.textContent=\'Choose the title from the search results.\';\n    }else{search.value=q.startsWith(\'search for \')?raw.slice(11):raw;msg.textContent=\'Search updated.\';}\n    const all=document.querySelector(\'[data-channel="all"]\');if(all)all.click();\n    const types=document.querySelector(\'[data-hub-filter="all"]\');if(types)types.click();\n    // All-channel selection clears the field; restore the spoken search.\n    search.value=q.startsWith(\'open \')?raw.slice(5):q.startsWith(\'search for \')?raw.slice(11):raw;\n    search.dispatchEvent(new Event(\'input\',{bubbles:true}));\n}\n(function(){\n    const k=\'mucyo_title_alerts_v1\',g=id=>document.getElementById(id),button=g(\'titleAlerts\'),status=g(\'titleAlertsStatus\'),list=g(\'titleAlertsList\'),seen=g(\'titleAlertsSeen\');\n    const cards=Array.from(document.querySelectorAll(\'.hub-card\')),keys=cards.map(c=>c.dataset.recKey).filter(Boolean).slice(0,2000);\n    let known=null;\n    function read(){try{const s=JSON.parse(localStorage.getItem(k)||\'null\');return Array.isArray(s)&&s.length<=2000?s.filter(x=>typeof x===\'string\'):null;}catch(_){return null;}}\n    function write(value){\n        try{if(value===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(value));known=value;return true;}\n        catch(_){status.textContent=\'Browser storage unavailable. Alerts cannot be saved.\';return false;}\n    }\n    function paint(){\n        list.replaceChildren();seen.hidden=true;g(\'titleAlertsSummary\').textContent=\'New title alerts\';button.textContent=known?\'Disable new title alerts\':\'Enable new title alerts\';\n        if(!known){status.textContent=\'Alerts are off.\';return;}\n        const old=new Set(known),added=cards.filter(c=>c.dataset.recKey&&!old.has(c.dataset.recKey));\n        g(\'titleAlertsSummary\').textContent=added.length?\'New title alerts · \'+added.length+\' new\':\'New title alerts\';\n        status.textContent=added.length?added.length+\' newly available \'+(added.length===1?\'title\':\'titles\')+\'.\':\'You’re caught up. No new titles.\';\n        added.slice(0,12).forEach(c=>{const a=document.createElement(\'a\');a.className=\'secondary\';a.href=c.getAttribute(\'href\');a.textContent=c.querySelector(\'strong\').textContent;list.appendChild(a);});\n        seen.hidden=!added.length;\n    }\n    known=read();paint();\n    button.onclick=()=>{if(write(known?null:keys))paint();};\n    seen.onclick=()=>{if(write(keys))paint();};\n    window.addEventListener(\'pageshow\',e=>{if(e.persisted){known=read();paint();}});\n})();\n(function(){\n    const key=\'mucyo_remote_room_v1\',g=id=>document.getElementById(id);\n    let room=\'\',timer=null,revision=0;\n    try{room=sessionStorage.getItem(key)||\'\';}catch(_){}\n    const start=g(\'tvRemoteStart\'),stop=g(\'tvRemoteStop\'),status=g(\'tvRemoteStatus\'),code=g(\'tvRemoteCode\');\n    // A connection survives TV catalog -> selected movie/series on the same TV tab,\n    // but is never activated on admin, account or unrelated pages.\n    const path=location.pathname;\n    if(![\'/tv\',\'/\',\'/series\'].includes(path))return;\n    if(path!==\'/tv\'&&!room)return;\n    let disconnect=null;\n    if(path!==\'/tv\'&&room){\n        disconnect=document.createElement(\'button\');disconnect.type=\'button\';disconnect.textContent=\'Disconnect phone remote\';\n        disconnect.style.cssText=\'position:fixed;left:12px;bottom:12px;z-index:1000;padding:8px 12px;border-radius:8px;background:#17304d;color:#fff;border:1px solid #80acd7\';\n        document.body.appendChild(disconnect);\n    }\n    function save(){try{if(room)sessionStorage.setItem(key,room);else sessionStorage.removeItem(key);}catch(_){}}\n    function note(text){if(status)status.textContent=text;}\n    function clear(text){revision++;clearTimeout(timer);room=\'\';save();if(start)start.disabled=false;if(stop)stop.hidden=true;if(code)code.textContent=\'\';if(disconnect)disconnect.remove();note(text);}\n    function navigate(command,value){\n        if(command===\'home\'){if(path!==\'/tv\')location.assign(\'/tv\');return;}\n        if(path===\'/tv\'){\n            if(command===\'search\'){\n                const all=document.querySelector(\'[data-channel=all]\');if(all)all.click();const type=document.querySelector(\'[data-hub-filter=all]\');if(type)type.click();const search=g(\'hubSearch\');search.value=value.slice(0,100);search.dispatchEvent(new Event(\'input\',{bubbles:true}));return;\n            }\n            if(command===\'next\'||command===\'previous\'){const b=g(command===\'next\'?\'hubNext\':\'hubPrev\');if(b&&!b.disabled)b.click();return;}\n            if(command===\'left\'||command===\'right\'){\n                const cards=Array.from(document.querySelectorAll(\'.hub-card:not([hidden])\'));if(!cards.length)return;\n                const a=g(\'hubSpotOpen\'),idx=cards.findIndex(c=>a&&c.getAttribute(\'href\')===a.getAttribute(\'href\'));\n                const next=cards[Math.max(0,Math.min(cards.length-1,idx+(command===\'right\'?1:-1)))];\n                if(next){next.focus();next.scrollIntoView({block:\'nearest\'});}return;\n            }\n            if(command===\'open\'){\n                const a=g(\'hubSpotOpen\'),href=a&&!a.hidden?a.getAttribute(\'href\'):\'\';\n                if(href&&/^\\/(?:\\?movie=|series\\?show=)/.test(href))location.assign(href);\n            }\n            return;\n        }\n        if(command===\'search\'){try{sessionStorage.setItem(\'mucyo_remote_search_pending\',value.slice(0,100));}catch(_){}location.assign(\'/tv\');return;}\n        if(command===\'play\'||command===\'pause\'){\n            if(path===\'/\'&&typeof activeVideoMovie!==\'undefined\'){\n                const video=g(\'videoPlayer\');\n                if(activeVideoMovie&&video&&video.currentSrc){if(command===\'play\')video.play().catch(()=>{});else video.pause();}\n                else if(command===\'play\'&&typeof catalogByTitle!==\'undefined\'&&typeof selectedDetailTitle!==\'undefined\'&&typeof startDirectPlayback===\'function\'){\n                    const m=catalogByTitle.get(selectedDetailTitle),modal=g(\'movieDetails\');\n                    if(m&&m.full_video&&m.video_available&&!m.youtube_movie_id&&!m.archive_movie_id&&modal&&modal.style.display===\'block\')startDirectPlayback(m);\n                }\n            }else if(path===\'/series\'&&typeof active!==\'undefined\'){\n                if(active&&active.ready&&active.player){\n                    try{if(command===\'play\')active.player.playVideo();else{active.player.pauseVideo();if(typeof cancelAutoNext===\'function\')cancelAutoNext();}}catch(_){}\n                }else if(!active&&command===\'play\'){\n                    const screen=g(\'screen\'),button=screen&&screen.querySelector(\'.play-start\');\n                    if(button&&!button.disabled)button.click();\n                }\n            }\n        }\n    }\n    async function poll(tag){\n        if(!room||tag!==revision)return;\n        if(document.hidden){timer=setTimeout(()=>poll(tag),1800);return;}\n        try{\n            const d=await mucyoLive.post(\'remote_poll\',{room});if(tag!==revision)return;\n            if(code)code.textContent=d.code?d.code.slice(0,4)+\' \'+d.code.slice(4):\'\';\n            note(d.paired?\'Phone remote connected.\':d.code?\'Enter this code on your phone within 5 minutes.\':\'Code expired. Disconnect and generate another.\');\n            for(const c of d.commands||[]){if(tag!==revision)break;navigate(c.command,c.value||\'\');}\n        }catch(e){if(tag!==revision)return;if(/expired|authorized|Sign in/.test(e.message)){clear(\'Remote disconnected.\');return;}note(\'Remote connection interrupted. Retrying…\');}\n        timer=setTimeout(()=>poll(tag),1200);\n    }\n    async function end(){\n        if(room)try{await mucyoLive.post(\'remote_stop\',{room});}catch(_){}\n        clear(\'Remote disconnected.\');\n    }\n    if(stop)stop.onclick=end;if(disconnect)disconnect.onclick=end;\n    if(start)start.onclick=async()=>{\n        if(room)return;start.disabled=true;\n        try{const d=await mucyoLive.post(\'remote_start\');room=d.room;save();if(stop)stop.hidden=false;revision++;poll(revision);}\n        catch(e){note(e.message);start.disabled=false;}\n    };\n    if(room){if(start)start.disabled=true;if(stop)stop.hidden=false;revision++;poll(revision);}\n    window.addEventListener(\'pagehide\',()=>{revision++;clearTimeout(timer);});\n    window.addEventListener(\'pageshow\',e=>{if(e.persisted&&room){revision++;poll(revision);}});\n    if(path===\'/tv\'){\n        let value=null;try{value=sessionStorage.getItem(\'mucyo_remote_search_pending\');sessionStorage.removeItem(\'mucyo_remote_search_pending\');}catch(_){}\n        if(value!==null){g(\'hubSearch\').value=value.slice(0,100);g(\'hubSearch\').dispatchEvent(new Event(\'input\',{bubbles:true}));}\n    }\n})();\n'
+
 class Website(BaseHTTPRequestHandler):
     def admin_send(self, title, content, status=200, cookie=None, media_page=False, health_page=False):
         page = admin_document(title, content).encode("utf-8")
@@ -11184,6 +11662,10 @@ class Website(BaseHTTPRequestHandler):
         token, session = self.admin_session()
         if not session:
             self.admin_login_page()
+            return
+        if parsed.path == "/admin/performance":
+            try:self.admin_send("Performance dashboard",live_performance_content())
+            except Exception:self.admin_send("Performance unavailable",'<p>Performance dashboard is unavailable.</p><a href="/admin">Back</a>',503)
             return
         if parsed.path == "/admin/studio":
             try:self.admin_send("Studio dashboard",studio_admin_page())
@@ -11908,6 +12390,11 @@ p{margin:0;color:#adbed3}
             reply(503)
 
     def do_POST(self):
+        live_path=urlparse(self.path).path
+        if live_path=="/api/cinema-live":
+            live_api(self);return
+        if live_path=="/api/performance-sample":
+            live_timing_post(self);return
         connected_path=urlparse(self.path).path
         if connected_path=="/api/cloud-progress":
             connected_cloud(self,post=True);return
@@ -12209,6 +12696,12 @@ p{margin:0;color:#adbed3}
 
     def do_HEAD(self):
         app_path=urlparse(self.path).path
+        if app_path in ("/tv/party","/tv/remote"):
+            try:
+                page=live_party_page() if app_path=="/tv/party" else live_remote_page()
+                mucyo_send_page(self,page,head=True)
+            except Exception:self.send_error(503,"Page temporarily unavailable")
+            return
         if app_path in ("/tv/pair","/tv/activate"):
             page=connected_pair_page() if app_path=="/tv/pair" else connected_activate_page()
             mucyo_send_page(self,page,head=True);return
@@ -12249,6 +12742,12 @@ p{margin:0;color:#adbed3}
 
     def do_GET(self):
         app_path=urlparse(self.path).path
+        if app_path in ("/tv/party","/tv/remote"):
+            try:
+                page=live_party_page() if app_path=="/tv/party" else live_remote_page()
+                mucyo_send_page(self,page,head=False)
+            except Exception:self.send_error(503,"Page temporarily unavailable")
+            return
         if app_path in ("/tv/pair","/tv/activate"):
             page=connected_pair_page() if app_path=="/tv/pair" else connected_activate_page()
             mucyo_send_page(self,page,head=False);return
