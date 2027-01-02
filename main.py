@@ -1951,6 +1951,7 @@ def initialize_catalog(seed=True):
             mucyo2_seed_movies(db)
             reliable_seed_movies(db)
             premiere_seed_movies(db)
+            club_seed_movies(db)
 
 
 def launch_cutoff(days):
@@ -2375,6 +2376,16 @@ for _premiere_row in PREMIERE_NEW_FILMS:
 FEATURE_FILM_TITLES = FEATURE_FILM_TITLES | {r[0] for r in PREMIERE_NEW_FILMS if r[7]=="feature"}
 SHORT_FILM_TITLES = SHORT_FILM_TITLES | {r[0] for r in PREMIERE_NEW_FILMS if r[7]=="short"}
 
+CLUB_NEW_FILMS=[('The Cat Came Back', 'comedy', 'A stubborn little cat keeps returning to the home of a man who needs to learn patience.', '1988', '7 min', 'FJl_4IsQJ2g', 'National Film Board of Canada'), ('The Girl Who Hated Books', 'animation', 'A girl discovers the imaginative worlds hidden inside books.', '2006', '7 min', '1Efrg23Sqe8', 'National Film Board of Canada'), ('Ludovic: A Crocodile in My Garden', 'animation', "A bear cub's imaginary paper-animal kingdom teaches him about sharing.", '2000', '10 min', 'fEIxVsg_DPU', 'National Film Board of Canada'), ('Ludovic: A Snow Gift', 'animation', 'A young teddy bear creates winter games with a special toy.', '1998', '14 min', 'jrEA04Nnnkk', 'National Film Board of Canada'), ('The Basketball Game', 'animation', 'A young camper learns about understanding and overcoming prejudice through a shared game.', '2011', '5 min', 'IyrHOKhpmIs', 'National Film Board of Canada')]
+
+for _club_row in CLUB_NEW_FILMS:
+    _title,_,_,_,_,_video,_publisher=_club_row
+    YOUTUBE_FULL_MOVIES.setdefault(_title,_video)
+    COMPLETE_RELEASE_CREDITS.setdefault(_title,"Official full short from "+_publisher+". Original YouTube player only; availability varies by country.")
+    BATCH_THUMBNAILS.setdefault(_title,"https://i.ytimg.com/vi/"+_video+"/hqdefault.jpg")
+    BATCH_VIDEO_IDS.setdefault(_title,_video)
+SHORT_FILM_TITLES = SHORT_FILM_TITLES | {r[0] for r in CLUB_NEW_FILMS}
+
 def youtube_full_movie_id(movie):
     video_id = YOUTUBE_FULL_MOVIES.get(movie.get("title"))
     if video_id and movie.get("video") == "https://www.youtube.com/watch?v=" + video_id:
@@ -2459,6 +2470,7 @@ def homepage_html():
         movie["youtube_movie_id"] = youtube_full_movie_id(movie)
         movie["publisher_page"] = reliable_publisher_page(movie)
         movie["collection"] = discovery_collection(movie["title"])
+        movie["club_captions"] = club_caption_options(movie)
         movie["archive_movie_id"] = archive_movie_id(movie)
         movie["non_youtube_release"] = is_curated_non_youtube(movie)
         movie["video_mime"] = "video/webm" if movie["non_youtube_release"] and movie["title"] == HERO_TITLE else "video/mp4"
@@ -3995,6 +4007,10 @@ body{background:#0a101b;color:#eef3f9}
 }
 @media(prefers-reduced-motion:reduce){#premiereQuickNav *,#featuredMovie *{transition:none!important}}
 
+#clubSubtitleNote{font-size:12px;color:#b8cde3;flex:1 0 100%;line-height:1.5}
+#clubDiscoveryLinks{display:flex;gap:12px;flex-wrap:wrap;margin:0 auto 20px;width:88%;max-width:1500px}
+#clubDiscoveryLinks a{color:#e9f2fd;background:#1a3049;border:1px solid #506e8d;border-radius:8px;padding:10px 15px;text-decoration:none;font:600 14px system-ui}
+#clubDiscoveryLinks a:hover{background:#2d4966}
 </style>
 </head>
 
@@ -4030,7 +4046,7 @@ body{background:#0a101b;color:#eef3f9}
         <a href="#recentlyAdded">Recently Added</a>
         <a href="/history">History</a>
         <a href="/favourites">Favourites</a>
-        <a href="/releases">Releases</a>
+        <a href="/releases">Releases</a><a href="/clubs">Cinema clubs</a>
         <a href="/tv">TV mode</a>
         <button type="button" id="mucyoInstallApp" hidden>Install app</button>
         <a href="#trendingMovies">Trending</a>
@@ -4083,6 +4099,7 @@ body{background:#0a101b;color:#eef3f9}
   <a href="/series"><strong>TV series</strong><small id="premiereSeriesCount">Browse episodes</small></a>
   <a href="#discoveryPlaylists"><strong>My playlists</strong><small>Your private library</small></a>
 </nav>
+<nav id="clubDiscoveryLinks" aria-label="Explore and request"><a href="/clubs">Cinema clubs</a><a href="/requests">Request a movie or TV series</a></nav>
 <section id="mucyoUpdates" class="mucyo2-updates" aria-labelledby="mucyoUpdateHeading">
 <details id="mucyo2Notifications"><summary><div><h2 id="mucyoUpdateHeading">Notifications</h2><span id="mucyo2Unread" aria-live="polite"></span></div><span aria-hidden="true">⌄</span></summary>
 <div class="mucyo2-note-tools"><button id="mucyo2MarkRead" type="button">Mark all read</button><a href="/releases">Releases</a></div>
@@ -4260,7 +4277,7 @@ body{background:#0a101b;color:#eef3f9}
       <button type="button" id="movieResetFilters">Reset filters</button>
       <span id="movieFilterCount" role="status"></span>
     </div>
-    <p id="catalogEmpty" role="status" hidden>No movies match your search.</p>
+    <p id="catalogEmpty" role="status" hidden>No movies match your search. <a href="/requests">Request a title</a>.</p>
     <div id="movies" class="catalog-rows"></div>
 </section>
 
@@ -4346,7 +4363,7 @@ body{background:#0a101b;color:#eef3f9}
  <button type="button" id="premiereRestart" hidden disabled>Restart video</button>
  <button type="button" id="premierePip" hidden disabled>Picture in picture</button>
  <label id="premiereFitLabel" hidden>Picture <select id="premiereFit"><option value="fit">Fit screen</option><option value="fill">Fill screen (crop)</option></select></label>
- <span id="premierePlayerInfo">Original provider player</span><p id="premierePlayerStatus" role="status"></p>
+ <label id="clubSubtitleLabel" hidden>Subtitles <select id="clubSubtitleSelect"><option value="off">Off</option></select></label><span id="clubSubtitleNote" role="status"></span><span id="premierePlayerInfo">Original provider player</span><p id="premierePlayerStatus" role="status"></p>
 </div>
         <div id="trailerContainer" style="display:none">
             <iframe id="trailerFrame" title="Movie trailer" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
@@ -4629,7 +4646,7 @@ function mucyo2YTUrl(id,extra){
 }
 function mucyo2HomeInit(){
     mucyo2InitLanguage();mucyo2RenderTop();mucyo2Updates();mucyo2NavState();
-    mucyo2SetupSearch(document.getElementById("search"),catalog,item=>openMovieDetails(item.title,item.video,item.genre));
+    mucyo2SetupSearch(document.getElementById("search"),[...catalog,...discoverySeries.map(s=>({...s,club_kind:"series"}))],item=>{if(item.club_kind==="series")location.href="/series?show="+encodeURIComponent(item.id);else openMovieDetails(item.title,item.video,item.genre);});
     const details=document.getElementById("movieDetails");
     const sync=()=>document.documentElement.classList.toggle("mucyo2-player-open",details.style.display==="block");
     new MutationObserver(sync).observe(details,{attributes:true,attributeFilter:["style"]});sync();
@@ -4886,23 +4903,45 @@ syncTheaterMode();
 
 // Smart search: local title indexes only. No text queries sent to the server.
 function mucyo2Normalize(v){return String(v||"").normalize("NFD").toLowerCase().replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim();}
+
 function mucyo2Distance(a,b){
-    if(Math.abs(a.length-b.length)>2)return 99;
-    let prev=Array.from({length:b.length+1},(_,i)=>i);
-    for(let i=1;i<=a.length;i++){let next=[i];for(let j=1;j<=b.length;j++)next[j]=Math.min(next[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=next;}return prev[b.length];
+    if(Math.abs(a.length-b.length)>2||a.length>60||b.length>60)return 99;
+    const dp=Array.from({length:a.length+1},()=>Array(b.length+1).fill(0));
+    for(let i=0;i<=a.length;i++)dp[i][0]=i;
+    for(let j=0;j<=b.length;j++)dp[0][j]=j;
+    for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){
+        dp[i][j]=Math.min(dp[i-1][j]+1,dp[i][j-1]+1,dp[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+        if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])dp[i][j]=Math.min(dp[i][j],dp[i-2][j-2]+1);
+    }
+    return dp[a.length][b.length];
 }
 function mucyo2Score(title,query){
     const t=mucyo2Normalize(title),q=mucyo2Normalize(query);
-    if(!q||q.length>100)return 0;
-    if(t===q)return 300;
-    if(t.startsWith(q))return 200;
-    if(t.includes(q))return 150;
+    if(!q||q.length>100||!t)return 0;
+    if(t===q)return 400;
+    if(t.startsWith(q))return 300;
+    if(t.includes(q))return 240;
     const terms=q.split(" "),words=t.split(" ");
-    if(terms.every(term=>words.some(w=>w.startsWith(term))))return 100;
-    if(q.length<3||terms.length>8)return 0;
-    const scores=terms.map(term=>Math.min(...words.map(w=>term.length>2&&term.length<40?mucyo2Distance(term,w):term===w?0:99)));
-    return scores.every((d,i)=>d<=(terms[i].length>=7?2:terms[i].length>=3?1:0))?80-scores.reduce((a,b)=>a+b,0)*8:0;
+    if(terms.length>8)return 0;
+    if(terms.every(term=>words.some(w=>w.startsWith(term))))return 180;
+    const compact=q.split(" ").join(""),combined=t.split(" ").join("");
+    if(compact.length>=4 && combined.includes(compact))return 170;
+    if(q.length<3)return 0;
+    const scores=terms.map(term=>Math.min(...words.map(w=>w.startsWith(term)?0:term.length>2&&term.length<40?mucyo2Distance(term,w):99)));
+    if(scores.every((d,i)=>d<=(terms[i].length>=7?2:terms[i].length>=3?1:0)))return Math.max(1,90-scores.reduce((a,b)=>a+b,0)*12);
+    const distance=mucyo2Distance(compact,combined);
+    return compact.length>=4&&distance<=(compact.length>=8?2:1)?70-distance*10:0;
 }
+function clubItemScore(item,query){
+    const terms=mucyo2Normalize(query).split(" "),year=terms.find(t=>t.length===4&&Number(t)>=1800&&Number(t)<=2099);
+    if(year&&terms.length>1){
+        if(!String(item.date||"").includes(year))return 0;
+        const remaining=terms.filter(t=>t!==year).join(" ");
+        const s=mucyo2Score(item.title,remaining);return s?s+20:0;
+    }
+    return mucyo2Score(item.title,query);
+}
+
 const MUCYO2_LABELS={"Home":["Accueil","Ahabanza"],"Movies":["Films","Filimi"],"Full movies":["Films complets","Filimi zuzuye"],"TV Series":["Séries TV","Seri za televiziyo"],"My TV List":["Ma liste TV","Urutonde rwa seri"],"Recently Added":["Ajouts récents","Ibyongeweho vuba"],"History":["Historique","Amateka yo kureba"],"Favourites":["Favoris","Ibyo nkunda"],"Releases":["Sorties","Filimi zizasohoka"],"TV mode":["Mode TV","Uburyo bwa TV"],"Profile":["Profil","Umwirondoro"],"Trending":["Tendances","Ibikunzwe"],"Ad-free":["Sans publicité","Nta matangazo"],"Menu":["Menu","Ibikubiyemo"],"Install app":["Installer l’application","Shyiramo porogaramu"],"Low data: on":["Économie de données : oui","Kuzigama interineti: yego"],"Low data: off":["Économie de données : non","Kuzigama interineti: oya"],"Language":["Langue","Ururimi"],"Search":["Rechercher","Shakisha"],"Updates":["Actualités","Amakuru mashya"],"Notifications":["Notifications","Amakuru mashya"],"Mark all read":["Tout marquer comme lu","Shyira byose ku byasomwe"],"New movies":["Nouveaux films","Filimi nshya"],"New TV series":["Nouvelles séries","Seri nshya"],"Upcoming cinema releases":["Prochaines sorties cinéma","Filimi zitegerejwe muri sinema"],"Site announcement":["Annonce du site","Itangazo ry'urubuga"],"MUCYO MOVIES 2.0 is here":["MUCYO MOVIES 2.0 est arrivé","MUCYO MOVIES 2.0 irahari"],"Featured movie":["Film à la une","Filimi yatoranyijwe"],"Featured series":["Série à la une","Seri yatoranyijwe"],"Explore movies":["Explorer les films","Reba filimi"],"More info":["Plus d’infos","Andi makuru"],"Play preview":["Lire l’extrait","Reba incamake"],"Pause preview":["Pause de l’extrait","Hagarika incamake"],"Preview off (low data)":["Extrait désactivé (économie)","Incamake yazimijwe (kuzigama interineti)"],"Browse all movies":["Voir tous les films","Reba filimi zose"],"Browse all series":["Voir toutes les séries","Reba seri zose"],"Recommended for you":["Recommandé pour vous","Ibyo ushobora gukunda"],"Manage history":["Gérer l’historique","Cunga amateka"],"Based on your saved titles, favourites, ratings and optional viewing history.":["Selon vos favoris, notes, listes et historique facultatif.","Bishingiye ku byo wabitse, ukunda, wahaye amanota n'amateka wahisemo kubika."],"Watch Full Movies":["Regarder des films complets","Reba filimi zuzuye"],"Ad-Free Movies":["Films sans publicité","Filimi zitagira amatangazo"],"Continue Watching":["Continuer à regarder","Komeza kureba"],"Saved on this browser":["Enregistré sur ce navigateur","Byabitswe muri iyi mushakisha"],"Saved in this browser":["Enregistré sur ce navigateur","Byabitswe muri iyi mushakisha"],"Trending Movies":["Films populaires","Filimi zikunzwe"],"Trailer launches · last 7 days":["Lancements de bandes-annonces · 7 jours","Incamake zafunguwe · iminsi 7"],"Top 10 today":["Top 10 aujourd’hui","Izikunzwe 10 uyu munsi"],"Movie play requests · UTC day":["Demandes de lecture · jour UTC","Filimi zasabwe kurebwa · umunsi UTC"],"No play requests recorded today yet.":["Aucune demande de lecture aujourd’hui.","Nta filimi yasabwe kurebwa uyu munsi."],"Browse movies":["Parcourir les films","Shakisha filimi"],"Search movies...":["Rechercher un film…","Shakisha filimi…"],"Search series or episodes…":["Rechercher une série ou un épisode…","Shakisha seri cyangwa igice…"],"Clear":["Effacer","Siba"],"Voice search":["Recherche vocale","Shakisha ukoresheje ijwi"],"Suggestions":["Suggestions","Ibyo ushobora gushakisha"],"All":["Tous","Zose"],"Action":["Action","Ibikorwa"],"Comedy":["Comédie","Urwenya"],"Adventure":["Aventure","Urugendo"],"Animation":["Animation","Amashusho ashushanyije"],"Family":["Famille","Umuryango"],"Release year":["Année de sortie","Umwaka yasohokeyemo"],"All years":["Toutes les années","Imyaka yose"],"Year not set":["Année inconnue","Umwaka utazwi"],"Duration":["Durée","Igihe imara"],"Any duration":["Toutes les durées","Igihe cyose"],"Availability":["Disponibilité","Kuboneka"],"All movies":["Tous les films","Filimi zose"],"Full movie available":["Film complet disponible","Filimi yuzuye iraboneka"],"Trailer only":["Bande-annonce uniquement","Incamake gusa"],"Reset filters":["Réinitialiser","Subiza akayunguruzo ku ntangiriro"],"No movies match your search.":["Aucun film ne correspond.","Nta filimi ihuye n'ibyo washakishije."],"No matching series. Try a different title.":["Aucune série trouvée. Essayez un autre titre.","Nta seri yabonetse. Gerageza irindi zina."],"Under 30 minutes":["Moins de 30 minutes","Munsi y’iminota 30"],"30–89 minutes":["30–89 minutes","Iminota 30–89"],"90 minutes or more":["90 minutes ou plus","Iminota 90 cyangwa irenga"],"Duration not set":["Durée inconnue","Igihe kitazwi"],"Details only":["Informations uniquement","Amakuru gusa"],"Genre":["Genre","Ubwoko"],"All genres":["Tous les genres","Ubwoko bwose"],"Selections":["Sélections","Ibyatoranyijwe"],"Any number":["Tout nombre","Umubare wose"],"1–4 videos":["1–4 vidéos","Videwo 1–4"],"5 or more videos":["5 vidéos ou plus","Videwo 5 cyangwa zirenga"],"Season or collection":["Saison ou collection","Igihe cyangwa icyegeranyo"],"▶ Browse episodes":["▶ Voir les épisodes","▶ Reba ibice"],"＋ Add to TV Watchlist":["＋ Ajouter à ma liste TV","＋ Ongeraho ku rutonde rwa seri"],"✓ Saved in TV Watchlist":["✓ Enregistré dans ma liste TV","✓ Yabitswe ku rutonde rwa seri"],"Other animation":["Autres animations","Andi mashusho ashushanyije"],"My TV Watchlist":["Ma liste TV","Urutonde rwa seri"],"Seasons & collections":["Saisons et collections","Ibihe n'ibyegeranyo"],"Episodes":["Épisodes","Ibice"],"Previous":["Précédent","Icyabanje"],"Next episode":["Épisode suivant","Igice gikurikira"],"Start over":["Recommencer","Tangira bundi bushya"],"Auto-play next available episode":["Lire automatiquement l’épisode suivant","Fungura igice gikurikira ku buryo bwikora"],"Play now":["Lire maintenant","Reba ubu"],"Cancel":["Annuler","Reka"],"Within the selected season":["Dans la saison sélectionnée","Mu gihe cyatoranyijwe"],"My favourites":["Mes favoris","Ibyo nkunda"],"Your rating":["Votre note","Amanota yawe"],"Clear rating":["Effacer la note","Siba amanota"],"♡ Add favourite":["♡ Ajouter aux favoris","♡ Ongeraho ibyo ukunda"],"← Back to movies":["← Retour aux films","← Subira kuri filimi"],"Released":["Sortie","Yasohotse"],"Runtime":["Durée","Igihe imara"],"Quality":["Qualité","Ubwiza"],"Now playing":["Lecture en cours","Iri kurebwa"],"Trailer":["Bande-annonce","Incamake"],"Watch trailer":["Voir la bande-annonce","Reba incamake"],"▶ Watch movie":["▶ Regarder le film","▶ Reba filimi"],"▶ Watch trailer":["▶ Voir la bande-annonce","▶ Reba incamake"],"▶ Play video":["▶ Lire la vidéo","▶ Reba videwo"],"▶ Resume video":["▶ Reprendre","▶ Komeza kureba"],"WATCH MOVIE":["REGARDER LE FILM","REBA FILIMI"],"WATCH TRAILER":["VOIR LA BANDE-ANNONCE","REBA INCAMAKE"],"PLAY VIDEO":["LIRE LA VIDÉO","REBA VIDEWO"],"MORE INFO":["PLUS D’INFOS","ANDI MAKURU"],"+ Watchlist":["+ Ma liste","+ Urutonde"],"VIEW DETAILS":["VOIR DÉTAILS","REBA AMAKURU"],"You may also like":["Vous aimerez peut-être","Ibyo ushobora gukunda"],"Theater mode":["Mode cinéma","Uburyo bwa sinema"],"Fullscreen":["Plein écran","Ecran yose"],"Close player":["Fermer le lecteur","Funga ahareberwa"],"▶ Play":["▶ Lecture","▶ Reba"],"Ⅱ Pause":["Ⅱ Pause","Ⅱ Hagarika"],"↻ Replay":["↻ Rejouer","↻ Ongera urebe"],"Mute":["Couper le son","Zimya amajwi"],"Unmute":["Rétablir le son","Fungura amajwi"],"⛶ Fullscreen":["⛶ Plein écran","⛶ Ecran yose"],"Keyboard shortcuts":["Raccourcis clavier","Amabuto yihuse"],"Open official video ↗":["Ouvrir la vidéo officielle ↗","Fungura videwo yemewe ↗"],"Cinema fullscreen":["Cinéma plein écran","Sinema kuri ecran yose"],"Exit fullscreen":["Quitter le plein écran","Va kuri ecran yose"],"⛶ Exit fullscreen":["⛶ Quitter le plein écran","⛶ Va kuri ecran yose"],"Choose an episode":["Choisir un épisode","Hitamo igice"],"Preview unavailable":["Aperçu indisponible","Incamake ntiboneka"],"Poster unavailable":["Affiche indisponible","Ifoto ntiboneka"],"Sign in to rate and save favourites":["Connectez-vous pour noter et enregistrer","Injira utange amanota kandi ubike ibyo ukunda"],"Voice search is unavailable in this browser.":["Recherche vocale indisponible ici.","Gushakisha n'ijwi ntibiboneka hano."],"Listening…":["Écoute…","Ndumva…"],"No speech recognised. Try typing.":["Aucune parole reconnue. Essayez de taper.","Nta jambo ryumvikanye. Andika ibyo ushaka."]};
 let mucyo2Language="en";
 try{const stored=localStorage.getItem("mucyo2_language");if(["en","fr","rw"].includes(stored))mucyo2Language=stored;}catch(_){}
@@ -4954,10 +4993,10 @@ function mucyo2SetupSearch(input,items,open){
         input.value=item.title;input.dispatchEvent(new Event("input",{bubbles:true}));close();open(item);
     }
     function update(){
-        entries=items.map(item=>({item,score:mucyo2Score(item.title,input.value)})).filter(x=>x.score>0)
+        entries=items.map(item=>({item,score:clubItemScore(item,input.value)})).filter(x=>x.score>0)
             .sort((a,b)=>b.score-a.score||a.item.title.localeCompare(b.item.title)).slice(0,6).map(x=>x.item);
         list.replaceChildren();active=-1;input.removeAttribute("aria-activedescendant");
-        entries.forEach((item,i)=>{const b=document.createElement("button");b.type="button";b.id="mucyo2Suggestion"+i;b.setAttribute("role","option");b.setAttribute("aria-selected","false");b.textContent=item.title;b.addEventListener("click",()=>select(i));list.appendChild(b);});
+        entries.forEach((item,i)=>{const b=document.createElement("button");b.type="button";b.id="mucyo2Suggestion"+i;b.setAttribute("role","option");b.setAttribute("aria-selected","false");const estimated=clubItemScore(item,input.value);b.textContent=(estimated<100?"Did you mean: ":"")+item.title+(item.club_kind==="series"?" · TV series":item.date?" · "+item.date:"");b.addEventListener("click",()=>select(i));list.appendChild(b);});
         list.hidden=!entries.length;input.setAttribute("aria-expanded",String(!list.hidden));
     }
     input.addEventListener("input",update);input.addEventListener("focus",update);
@@ -4965,7 +5004,7 @@ function mucyo2SetupSearch(input,items,open){
         if(event.key==="Escape"){close();return;}
         if(list.hidden)return;
         if(["ArrowDown","ArrowUp"].includes(event.key)){
-            event.preventDefault();active=(active+(event.key==="ArrowDown"?1:-1)+entries.length)%entries.length;
+            event.preventDefault();active=active<0?(event.key==="ArrowDown"?0:entries.length-1):(active+(event.key==="ArrowDown"?1:-1)+entries.length)%entries.length;
             [...list.children].forEach((b,i)=>b.setAttribute("aria-selected",String(i===active)));
             input.setAttribute("aria-activedescendant",list.children[active].id);
         }else if(event.key==="Enter"&&active>=0){event.preventDefault();select(active);}
@@ -5150,6 +5189,42 @@ function premiereResetDim(){
     const button=document.getElementById("premiereDim");
     button.setAttribute("aria-pressed","false");button.textContent="Lights down";
 }
+
+function clubResetCaptions(){
+    const select=document.getElementById("clubSubtitleSelect"),label=document.getElementById("clubSubtitleLabel");
+    for(const tag of player.querySelectorAll("track[data-club-caption]")){
+        if(tag.track)tag.track.mode="disabled";tag.remove();
+    }
+    select.replaceChildren(new Option("Off","off"));label.hidden=true;
+    document.getElementById("clubSubtitleNote").textContent="";
+}
+function clubCaptionMode(movie,kind){
+    clubResetCaptions();
+    const select=document.getElementById("clubSubtitleSelect"),label=document.getElementById("clubSubtitleLabel"),note=document.getElementById("clubSubtitleNote");
+    if(kind!=="video"){
+        note.textContent="Captions: use the original player's CC control if available.";return;
+    }
+    const options=Array.isArray(movie?.club_captions)?movie.club_captions:[];
+    for(const entry of options){
+        if(!["en","fr","rw"].includes(entry.lang))continue;
+        const expected="/subtitles/movie-"+String(movie.id)+"."+entry.lang+".vtt";
+        if(entry.src!==expected)continue;
+        const tag=document.createElement("track");tag.kind="subtitles";tag.srclang=entry.lang;tag.label=entry.label;
+        tag.dataset.clubCaption=entry.lang;tag.src=entry.src;
+        tag.addEventListener("error",()=>{if(currentDirectMovie===movie)note.textContent="This subtitle file could not be loaded.";});
+        player.append(tag);if(!tag.track){tag.remove();continue;}tag.track.mode="disabled";
+        select.append(new Option(entry.label,entry.lang));
+    }
+    label.hidden=select.options.length<=1;
+    note.textContent=label.hidden?"No subtitle files have been supplied for this video.":"Choose a subtitle language before entering fullscreen.";
+}
+function clubInit(){
+    const select=document.getElementById("clubSubtitleSelect");
+    select.addEventListener("change",()=>{
+        for(const tag of player.querySelectorAll("track[data-club-caption]"))if(tag.track)tag.track.mode=tag.dataset.clubCaption===select.value?"showing":"disabled";
+    });
+}
+
 function premiereInit(){
     document.getElementById("premiereFullCount").textContent=catalog.filter(m=>m.full_video&&m.video_available).length+" configured sources";
     document.getElementById("premiereSeriesCount").textContent=discoverySeries.length+" series · "+discoverySeries.reduce((n,s)=>n+s.episodes.length,0)+" selections";
@@ -5231,7 +5306,7 @@ function discoverySurprise(){
 }
 function discoverySearchMatches(movie,value){
     if(!value)return true;
-    return mucyo2Score(movie.title,value)>0 ||
+    return clubItemScore(movie,value)>0 ||
         mucyo2Normalize([movie.title,movie.summary,movie.date,movie.genre,movie.collection].filter(Boolean).join(" ")).includes(mucyo2Normalize(value));
 }
 function discoverySortMovies(){
@@ -6044,6 +6119,7 @@ function stopTrailers() {
 }
 function stopDirectPlayback() {
     premiereExitPip();
+    clubResetCaptions();
     saveActiveVideoProgress(true);
     activeVideoMovie = null;
     currentDirectMovie = null;
@@ -6063,6 +6139,7 @@ function stopDirectPlayback() {
 function showDetailsPlayer(movie, kind) {
     document.getElementById("player").hidden = false;
     premierePlayerMode(kind);
+    clubCaptionMode(movie,kind);
     movieReliability.attach(()=>{if(kind==="trailer")startTrailerPlayback(movie);else startDirectPlayback(movie,false);},kind==="trailer"?"":movie.publisher_page||"");
     if(kind==="archive")movieReliability.unknown();
     document.getElementById("playerHeading").textContent = kind === "trailer" ? "Trailer" : "Now playing";
@@ -6810,6 +6887,7 @@ if (linkedTitle && catalogByTitle.has(linkedTitle)) {
 mucyo2HomeInit();
 discoveryInit();
 premiereInit();
+clubInit();
 </script>
 
 </body>
@@ -7287,6 +7365,27 @@ for _show_id,_group in PREMIERE_EXTRA_SEASONS:
         _new_group=_premiere_new_group(_group)
         if _new_group["episodes"]:_show["seasons"].append(_new_group)
 
+CLUB_NEW_SERIES=[{'id': 'boonie-forest-frenzy', 'title': 'Boonie Bears: Forest Frenzy', 'publisher': 'Boonie Bears - Official Channel', 'description': 'The bear brothers return to the forest and reunite with their friends.', 'theme': 'comedy', 'seasons': [{'label': 'Selected episodes', 'episodes': [{'label': 'Episode 1', 'title': 'Going Home', 'video': 'tnhRtofkbf0'}, {'label': 'Episode 2', 'title': 'Back to the Forest (Part A)', 'video': 'Z4UDLkYZyGo'}, {'label': 'Episode 3', 'title': 'Back to the Forest (Part B)', 'video': 'ja5zV6m_7cA'}, {'label': 'Episode 4', 'title': 'The Boss is Back', 'video': 'wTk1yejTWvM'}, {'label': 'Episode 5', 'title': "I'm Feline Fine", 'video': 'CU03tUsD4G8'}]}]}, {'id': 'franklin-and-friends', 'title': 'Franklin and Friends', 'publisher': 'Treehouse Direct', 'description': 'Franklin the turtle and his friends discover friendship and solve everyday problems.', 'theme': 'family', 'seasons': [{'label': 'Selected episodes', 'episodes': [{'label': 'Episode 1', 'title': "Franklin and the Gecko Games / Franklin's All Ears", 'video': '6lULapoJEqo'}, {'label': 'Episode 3', 'title': 'Franklin and the Wonder / The Little Bubble', 'video': 'y-9yXwl3xDo'}]}]}]
+CLUB_EXTRA_SEASONS=[('boonie-cubs', {'label': 'Season 2', 'episodes': [{'label': 'Episode 1', 'title': 'Babu Returns', 'video': 'wNUskUXmmYI'}, {'label': 'Episode 29', 'title': 'Who Ate the Moon?', 'video': 'buIYsn1icL4'}]})]
+
+_club_seen={e["video"] for s in TV_SERIES for g in s["seasons"] for e in g["episodes"]}
+def _club_group(group):
+    eps=[]
+    for ep in group["episodes"]:
+        if ep["video"] not in _club_seen:
+            _club_seen.add(ep["video"]);eps.append(dict(ep))
+    return {"label":group["label"],"episodes":eps}
+for _s in CLUB_NEW_SERIES:
+    if any(s["id"]==_s["id"] or s["title"]==_s["title"] for s in TV_SERIES):continue
+    _groups=[_club_group(g) for g in _s["seasons"]]
+    _groups=[g for g in _groups if g["episodes"]]
+    if _groups:TV_SERIES.append(dict(_s,seasons=_groups))
+for _sid,_g in CLUB_EXTRA_SEASONS:
+    _s=next((s for s in TV_SERIES if s["id"]==_sid),None)
+    if _s and not any(g["label"]==_g["label"] for g in _s["seasons"]):
+        _group=_club_group(_g)
+        if _group["episodes"]:_s["seasons"].append(_group)
+
 TV_SERIES_HTML = r"""<!doctype html>
 <html lang="en">
 <head>
@@ -7434,7 +7533,7 @@ html.mucyo2-player-open .mucyo2-bottom,html:fullscreen .mucyo2-bottom{display:no
 </nav>
 <header class="site-header"><div class="header-inner">
 <a href="/" class="logo">MUCYO <span>MOVIES</span></a>
-<button type="button" id="mucyoMenuToggle" class="mucyo-menu-toggle" aria-controls="mucyoNav" aria-expanded="false"><span class="menu-glyph" aria-hidden="true">☰</span><span class="menu-label">Menu</span></button><nav id="mucyoNav" aria-label="Main navigation"><a href="/">Home</a><a href="/#fullMovies">Movies</a><a href="/series" aria-current="page">TV Series</a><a href="#tvWatchlist">My TV List</a><a href="/#recentlyAdded">Recently Added</a><a href="/history">History</a><a href="/favourites">Favourites</a><a href="/releases">Releases</a><a href="/tv">TV mode</a><a href="/#mucyoUpdates">Updates</a><label class="mucyo2-lang"><span>Language</span><select id="mucyo2Language" aria-label="Language"><option value="en">English</option><option value="fr">Français</option><option value="rw">Kinyarwanda</option></select></label><a href="/profiles">Profile</a></nav>
+<button type="button" id="mucyoMenuToggle" class="mucyo-menu-toggle" aria-controls="mucyoNav" aria-expanded="false"><span class="menu-glyph" aria-hidden="true">☰</span><span class="menu-label">Menu</span></button><nav id="mucyoNav" aria-label="Main navigation"><a href="/">Home</a><a href="/#fullMovies">Movies</a><a href="/series" aria-current="page">TV Series</a><a href="#tvWatchlist">My TV List</a><a href="/#recentlyAdded">Recently Added</a><a href="/history">History</a><a href="/favourites">Favourites</a><a href="/releases">Releases</a><a href="/clubs">Cinema clubs</a><a href="/tv">TV mode</a><a href="/#mucyoUpdates">Updates</a><label class="mucyo2-lang"><span>Language</span><select id="mucyo2Language" aria-label="Language"><option value="en">English</option><option value="fr">Français</option><option value="rw">Kinyarwanda</option></select></label><a href="/profiles">Profile</a></nav>
 </div></header>
 <main>
 <section class="hero" aria-labelledby="heroTitle">
@@ -7501,23 +7600,45 @@ html.mucyo2-player-open .mucyo2-bottom,html:fullscreen .mucyo2-bottom{display:no
 
 // Smart search: local title indexes only. No text queries sent to the server.
 function mucyo2Normalize(v){return String(v||"").normalize("NFD").toLowerCase().replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim();}
+
 function mucyo2Distance(a,b){
-    if(Math.abs(a.length-b.length)>2)return 99;
-    let prev=Array.from({length:b.length+1},(_,i)=>i);
-    for(let i=1;i<=a.length;i++){let next=[i];for(let j=1;j<=b.length;j++)next[j]=Math.min(next[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=next;}return prev[b.length];
+    if(Math.abs(a.length-b.length)>2||a.length>60||b.length>60)return 99;
+    const dp=Array.from({length:a.length+1},()=>Array(b.length+1).fill(0));
+    for(let i=0;i<=a.length;i++)dp[i][0]=i;
+    for(let j=0;j<=b.length;j++)dp[0][j]=j;
+    for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){
+        dp[i][j]=Math.min(dp[i-1][j]+1,dp[i][j-1]+1,dp[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+        if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])dp[i][j]=Math.min(dp[i][j],dp[i-2][j-2]+1);
+    }
+    return dp[a.length][b.length];
 }
 function mucyo2Score(title,query){
     const t=mucyo2Normalize(title),q=mucyo2Normalize(query);
-    if(!q||q.length>100)return 0;
-    if(t===q)return 300;
-    if(t.startsWith(q))return 200;
-    if(t.includes(q))return 150;
+    if(!q||q.length>100||!t)return 0;
+    if(t===q)return 400;
+    if(t.startsWith(q))return 300;
+    if(t.includes(q))return 240;
     const terms=q.split(" "),words=t.split(" ");
-    if(terms.every(term=>words.some(w=>w.startsWith(term))))return 100;
-    if(q.length<3||terms.length>8)return 0;
-    const scores=terms.map(term=>Math.min(...words.map(w=>term.length>2&&term.length<40?mucyo2Distance(term,w):term===w?0:99)));
-    return scores.every((d,i)=>d<=(terms[i].length>=7?2:terms[i].length>=3?1:0))?80-scores.reduce((a,b)=>a+b,0)*8:0;
+    if(terms.length>8)return 0;
+    if(terms.every(term=>words.some(w=>w.startsWith(term))))return 180;
+    const compact=q.split(" ").join(""),combined=t.split(" ").join("");
+    if(compact.length>=4 && combined.includes(compact))return 170;
+    if(q.length<3)return 0;
+    const scores=terms.map(term=>Math.min(...words.map(w=>w.startsWith(term)?0:term.length>2&&term.length<40?mucyo2Distance(term,w):99)));
+    if(scores.every((d,i)=>d<=(terms[i].length>=7?2:terms[i].length>=3?1:0)))return Math.max(1,90-scores.reduce((a,b)=>a+b,0)*12);
+    const distance=mucyo2Distance(compact,combined);
+    return compact.length>=4&&distance<=(compact.length>=8?2:1)?70-distance*10:0;
 }
+function clubItemScore(item,query){
+    const terms=mucyo2Normalize(query).split(" "),year=terms.find(t=>t.length===4&&Number(t)>=1800&&Number(t)<=2099);
+    if(year&&terms.length>1){
+        if(!String(item.date||"").includes(year))return 0;
+        const remaining=terms.filter(t=>t!==year).join(" ");
+        const s=mucyo2Score(item.title,remaining);return s?s+20:0;
+    }
+    return mucyo2Score(item.title,query);
+}
+
 const MUCYO2_LABELS={"Home":["Accueil","Ahabanza"],"Movies":["Films","Filimi"],"Full movies":["Films complets","Filimi zuzuye"],"TV Series":["Séries TV","Seri za televiziyo"],"My TV List":["Ma liste TV","Urutonde rwa seri"],"Recently Added":["Ajouts récents","Ibyongeweho vuba"],"History":["Historique","Amateka yo kureba"],"Favourites":["Favoris","Ibyo nkunda"],"Releases":["Sorties","Filimi zizasohoka"],"TV mode":["Mode TV","Uburyo bwa TV"],"Profile":["Profil","Umwirondoro"],"Trending":["Tendances","Ibikunzwe"],"Ad-free":["Sans publicité","Nta matangazo"],"Menu":["Menu","Ibikubiyemo"],"Install app":["Installer l’application","Shyiramo porogaramu"],"Low data: on":["Économie de données : oui","Kuzigama interineti: yego"],"Low data: off":["Économie de données : non","Kuzigama interineti: oya"],"Language":["Langue","Ururimi"],"Search":["Rechercher","Shakisha"],"Updates":["Actualités","Amakuru mashya"],"Notifications":["Notifications","Amakuru mashya"],"Mark all read":["Tout marquer comme lu","Shyira byose ku byasomwe"],"New movies":["Nouveaux films","Filimi nshya"],"New TV series":["Nouvelles séries","Seri nshya"],"Upcoming cinema releases":["Prochaines sorties cinéma","Filimi zitegerejwe muri sinema"],"Site announcement":["Annonce du site","Itangazo ry'urubuga"],"MUCYO MOVIES 2.0 is here":["MUCYO MOVIES 2.0 est arrivé","MUCYO MOVIES 2.0 irahari"],"Featured movie":["Film à la une","Filimi yatoranyijwe"],"Featured series":["Série à la une","Seri yatoranyijwe"],"Explore movies":["Explorer les films","Reba filimi"],"More info":["Plus d’infos","Andi makuru"],"Play preview":["Lire l’extrait","Reba incamake"],"Pause preview":["Pause de l’extrait","Hagarika incamake"],"Preview off (low data)":["Extrait désactivé (économie)","Incamake yazimijwe (kuzigama interineti)"],"Browse all movies":["Voir tous les films","Reba filimi zose"],"Browse all series":["Voir toutes les séries","Reba seri zose"],"Recommended for you":["Recommandé pour vous","Ibyo ushobora gukunda"],"Manage history":["Gérer l’historique","Cunga amateka"],"Based on your saved titles, favourites, ratings and optional viewing history.":["Selon vos favoris, notes, listes et historique facultatif.","Bishingiye ku byo wabitse, ukunda, wahaye amanota n'amateka wahisemo kubika."],"Watch Full Movies":["Regarder des films complets","Reba filimi zuzuye"],"Ad-Free Movies":["Films sans publicité","Filimi zitagira amatangazo"],"Continue Watching":["Continuer à regarder","Komeza kureba"],"Saved on this browser":["Enregistré sur ce navigateur","Byabitswe muri iyi mushakisha"],"Saved in this browser":["Enregistré sur ce navigateur","Byabitswe muri iyi mushakisha"],"Trending Movies":["Films populaires","Filimi zikunzwe"],"Trailer launches · last 7 days":["Lancements de bandes-annonces · 7 jours","Incamake zafunguwe · iminsi 7"],"Top 10 today":["Top 10 aujourd’hui","Izikunzwe 10 uyu munsi"],"Movie play requests · UTC day":["Demandes de lecture · jour UTC","Filimi zasabwe kurebwa · umunsi UTC"],"No play requests recorded today yet.":["Aucune demande de lecture aujourd’hui.","Nta filimi yasabwe kurebwa uyu munsi."],"Browse movies":["Parcourir les films","Shakisha filimi"],"Search movies...":["Rechercher un film…","Shakisha filimi…"],"Search series or episodes…":["Rechercher une série ou un épisode…","Shakisha seri cyangwa igice…"],"Clear":["Effacer","Siba"],"Voice search":["Recherche vocale","Shakisha ukoresheje ijwi"],"Suggestions":["Suggestions","Ibyo ushobora gushakisha"],"All":["Tous","Zose"],"Action":["Action","Ibikorwa"],"Comedy":["Comédie","Urwenya"],"Adventure":["Aventure","Urugendo"],"Animation":["Animation","Amashusho ashushanyije"],"Family":["Famille","Umuryango"],"Release year":["Année de sortie","Umwaka yasohokeyemo"],"All years":["Toutes les années","Imyaka yose"],"Year not set":["Année inconnue","Umwaka utazwi"],"Duration":["Durée","Igihe imara"],"Any duration":["Toutes les durées","Igihe cyose"],"Availability":["Disponibilité","Kuboneka"],"All movies":["Tous les films","Filimi zose"],"Full movie available":["Film complet disponible","Filimi yuzuye iraboneka"],"Trailer only":["Bande-annonce uniquement","Incamake gusa"],"Reset filters":["Réinitialiser","Subiza akayunguruzo ku ntangiriro"],"No movies match your search.":["Aucun film ne correspond.","Nta filimi ihuye n'ibyo washakishije."],"No matching series. Try a different title.":["Aucune série trouvée. Essayez un autre titre.","Nta seri yabonetse. Gerageza irindi zina."],"Under 30 minutes":["Moins de 30 minutes","Munsi y’iminota 30"],"30–89 minutes":["30–89 minutes","Iminota 30–89"],"90 minutes or more":["90 minutes ou plus","Iminota 90 cyangwa irenga"],"Duration not set":["Durée inconnue","Igihe kitazwi"],"Details only":["Informations uniquement","Amakuru gusa"],"Genre":["Genre","Ubwoko"],"All genres":["Tous les genres","Ubwoko bwose"],"Selections":["Sélections","Ibyatoranyijwe"],"Any number":["Tout nombre","Umubare wose"],"1–4 videos":["1–4 vidéos","Videwo 1–4"],"5 or more videos":["5 vidéos ou plus","Videwo 5 cyangwa zirenga"],"Season or collection":["Saison ou collection","Igihe cyangwa icyegeranyo"],"▶ Browse episodes":["▶ Voir les épisodes","▶ Reba ibice"],"＋ Add to TV Watchlist":["＋ Ajouter à ma liste TV","＋ Ongeraho ku rutonde rwa seri"],"✓ Saved in TV Watchlist":["✓ Enregistré dans ma liste TV","✓ Yabitswe ku rutonde rwa seri"],"Other animation":["Autres animations","Andi mashusho ashushanyije"],"My TV Watchlist":["Ma liste TV","Urutonde rwa seri"],"Seasons & collections":["Saisons et collections","Ibihe n'ibyegeranyo"],"Episodes":["Épisodes","Ibice"],"Previous":["Précédent","Icyabanje"],"Next episode":["Épisode suivant","Igice gikurikira"],"Start over":["Recommencer","Tangira bundi bushya"],"Auto-play next available episode":["Lire automatiquement l’épisode suivant","Fungura igice gikurikira ku buryo bwikora"],"Play now":["Lire maintenant","Reba ubu"],"Cancel":["Annuler","Reka"],"Within the selected season":["Dans la saison sélectionnée","Mu gihe cyatoranyijwe"],"My favourites":["Mes favoris","Ibyo nkunda"],"Your rating":["Votre note","Amanota yawe"],"Clear rating":["Effacer la note","Siba amanota"],"♡ Add favourite":["♡ Ajouter aux favoris","♡ Ongeraho ibyo ukunda"],"← Back to movies":["← Retour aux films","← Subira kuri filimi"],"Released":["Sortie","Yasohotse"],"Runtime":["Durée","Igihe imara"],"Quality":["Qualité","Ubwiza"],"Now playing":["Lecture en cours","Iri kurebwa"],"Trailer":["Bande-annonce","Incamake"],"Watch trailer":["Voir la bande-annonce","Reba incamake"],"▶ Watch movie":["▶ Regarder le film","▶ Reba filimi"],"▶ Watch trailer":["▶ Voir la bande-annonce","▶ Reba incamake"],"▶ Play video":["▶ Lire la vidéo","▶ Reba videwo"],"▶ Resume video":["▶ Reprendre","▶ Komeza kureba"],"WATCH MOVIE":["REGARDER LE FILM","REBA FILIMI"],"WATCH TRAILER":["VOIR LA BANDE-ANNONCE","REBA INCAMAKE"],"PLAY VIDEO":["LIRE LA VIDÉO","REBA VIDEWO"],"MORE INFO":["PLUS D’INFOS","ANDI MAKURU"],"+ Watchlist":["+ Ma liste","+ Urutonde"],"VIEW DETAILS":["VOIR DÉTAILS","REBA AMAKURU"],"You may also like":["Vous aimerez peut-être","Ibyo ushobora gukunda"],"Theater mode":["Mode cinéma","Uburyo bwa sinema"],"Fullscreen":["Plein écran","Ecran yose"],"Close player":["Fermer le lecteur","Funga ahareberwa"],"▶ Play":["▶ Lecture","▶ Reba"],"Ⅱ Pause":["Ⅱ Pause","Ⅱ Hagarika"],"↻ Replay":["↻ Rejouer","↻ Ongera urebe"],"Mute":["Couper le son","Zimya amajwi"],"Unmute":["Rétablir le son","Fungura amajwi"],"⛶ Fullscreen":["⛶ Plein écran","⛶ Ecran yose"],"Keyboard shortcuts":["Raccourcis clavier","Amabuto yihuse"],"Open official video ↗":["Ouvrir la vidéo officielle ↗","Fungura videwo yemewe ↗"],"Cinema fullscreen":["Cinéma plein écran","Sinema kuri ecran yose"],"Exit fullscreen":["Quitter le plein écran","Va kuri ecran yose"],"⛶ Exit fullscreen":["⛶ Quitter le plein écran","⛶ Va kuri ecran yose"],"Choose an episode":["Choisir un épisode","Hitamo igice"],"Preview unavailable":["Aperçu indisponible","Incamake ntiboneka"],"Poster unavailable":["Affiche indisponible","Ifoto ntiboneka"],"Sign in to rate and save favourites":["Connectez-vous pour noter et enregistrer","Injira utange amanota kandi ubike ibyo ukunda"],"Voice search is unavailable in this browser.":["Recherche vocale indisponible ici.","Gushakisha n'ijwi ntibiboneka hano."],"Listening…":["Écoute…","Ndumva…"],"No speech recognised. Try typing.":["Aucune parole reconnue. Essayez de taper.","Nta jambo ryumvikanye. Andika ibyo ushaka."]};
 let mucyo2Language="en";
 try{const stored=localStorage.getItem("mucyo2_language");if(["en","fr","rw"].includes(stored))mucyo2Language=stored;}catch(_){}
@@ -7569,10 +7690,10 @@ function mucyo2SetupSearch(input,items,open){
         input.value=item.title;input.dispatchEvent(new Event("input",{bubbles:true}));close();open(item);
     }
     function update(){
-        entries=items.map(item=>({item,score:mucyo2Score(item.title,input.value)})).filter(x=>x.score>0)
+        entries=items.map(item=>({item,score:clubItemScore(item,input.value)})).filter(x=>x.score>0)
             .sort((a,b)=>b.score-a.score||a.item.title.localeCompare(b.item.title)).slice(0,6).map(x=>x.item);
         list.replaceChildren();active=-1;input.removeAttribute("aria-activedescendant");
-        entries.forEach((item,i)=>{const b=document.createElement("button");b.type="button";b.id="mucyo2Suggestion"+i;b.setAttribute("role","option");b.setAttribute("aria-selected","false");b.textContent=item.title;b.addEventListener("click",()=>select(i));list.appendChild(b);});
+        entries.forEach((item,i)=>{const b=document.createElement("button");b.type="button";b.id="mucyo2Suggestion"+i;b.setAttribute("role","option");b.setAttribute("aria-selected","false");const estimated=clubItemScore(item,input.value);b.textContent=(estimated<100?"Did you mean: ":"")+item.title+(item.club_kind==="series"?" · TV series":item.date?" · "+item.date:"");b.addEventListener("click",()=>select(i));list.appendChild(b);});
         list.hidden=!entries.length;input.setAttribute("aria-expanded",String(!list.hidden));
     }
     input.addEventListener("input",update);input.addEventListener("focus",update);
@@ -7580,7 +7701,7 @@ function mucyo2SetupSearch(input,items,open){
         if(event.key==="Escape"){close();return;}
         if(list.hidden)return;
         if(["ArrowDown","ArrowUp"].includes(event.key)){
-            event.preventDefault();active=(active+(event.key==="ArrowDown"?1:-1)+entries.length)%entries.length;
+            event.preventDefault();active=active<0?(event.key==="ArrowDown"?0:entries.length-1):(active+(event.key==="ArrowDown"?1:-1)+entries.length)%entries.length;
             [...list.children].forEach((b,i)=>b.setAttribute("aria-selected",String(i===active)));
             input.setAttribute("aria-activedescendant",list.children[active].id);
         }else if(event.key==="Enter"&&active>=0){event.preventDefault();select(active);}
@@ -8293,6 +8414,7 @@ def create_viewer_tables(db):
     create_media_metrics(db)
     create_movie_preferences(db)
     create_discovery_tables(db)
+    club_create_tables(db)
 
 def viewer_seed_movies(db):
     if db.execute("INSERT INTO admin_catalog_meta (key) VALUES (?) ON CONFLICT DO NOTHING RETURNING key",
@@ -8947,7 +9069,7 @@ def cinematic_admin_dashboard(movies, rows, notice, session):
     genres="".join(f'<option value="{html_escape(g,quote=True)}">{html_escape(g)}</option>' for g in sorted(groups))
     return f"""<nav class="admin-nav" aria-label="Admin navigation">
       <a class="active" href="/admin" aria-current="page">Overview</a>
-      <a href="/admin/media">Posters &amp; trailers</a><a href="/admin/health">Media health</a><a href="/admin/library">Library diagnostics</a><a href="/admin/analytics">Analytics</a>
+      <a href="/admin/media">Posters &amp; trailers</a><a href="/admin/health">Media health</a><a href="/admin/library">Library diagnostics</a><a href="/admin/operations">Operations center</a><a href="/admin/analytics">Analytics</a>
       <a href="/admin/new">Add movie</a><form method="post" action="/admin/logout" class="inline">
       <input type="hidden" name="csrf" value="{session['csrf']}"><button type="submit" class="secondary">Sign out</button></form></nav>
       <div class="toolbar"><div><h1>Catalog overview</h1><p class="muted">Manage movies, artwork and playback sources.</p></div><a class="btn" href="/admin/new">+ Add movie</a></div>
@@ -9306,6 +9428,285 @@ _premiere_manifest["shortcuts"]=[
 ]
 APP_MANIFEST=json.dumps(_premiere_manifest,ensure_ascii=True,separators=(",",":"))
 
+
+# MUCYO_CINEMA_CLUB_V1
+import unicodedata as _club_unicode
+from pathlib import Path as _ClubPath
+
+CLUB_REQUEST_STATES={"pending":"Pending review","reviewing":"Under review","added":"Added to catalog","declined":"Not available"}
+CLUB_REQUEST_KINDS={"movie":"Movie","series":"TV series"}
+CLUB_CAPTION_LANGUAGES={"en":"English","fr":"Français","rw":"Kinyarwanda"}
+
+def club_create_tables(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS movie_requests (
+        request_id TEXT PRIMARY KEY,
+        username TEXT NOT NULL REFERENCES users(username) ON DELETE CASCADE,
+        title TEXT NOT NULL, title_key TEXT NOT NULL,
+        kind TEXT NOT NULL CHECK(kind IN ('movie','series')),
+        year TEXT NOT NULL DEFAULT '',
+        state TEXT NOT NULL DEFAULT 'pending' CHECK(state IN ('pending','reviewing','added','declined')),
+        created_at TEXT NOT NULL,
+        UNIQUE(username,title_key,kind,year)
+    )""")
+    db.execute("CREATE INDEX IF NOT EXISTS movie_requests_state_index ON movie_requests(state,created_at)")
+
+def club_seed_movies(db):
+    if db.execute("INSERT INTO admin_catalog_meta(key) VALUES (?) ON CONFLICT DO NOTHING RETURNING key",
+                  ("mucyo_cinema_club_batch_v1",)).fetchone():
+        for title,genre,summary,year,duration,video,publisher in CLUB_NEW_FILMS:
+            db.execute("""INSERT INTO admin_catalog
+                (title,genre,summary,poster,trailer,video,date,duration,featured_rank)
+                VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING""",
+                (title,genre,summary,"https://i.ytimg.com/vi/"+video+"/hqdefault.jpg","",
+                 "https://www.youtube.com/watch?v="+video,year,duration,0))
+
+def club_title_key(title):
+    return " ".join("".join(c if c.isalnum() else " " for c in _club_unicode.normalize("NFKC",title).casefold()).split())
+
+def club_title_valid(title):
+    return (2<=len(title)<=100 and any(c.isalnum() for c in title)
+            and not any(_club_unicode.category(c).startswith("C") for c in title)
+            and not re.search(r"https?[:/]|www\.|@|\d{7,}",title,re.I))
+
+def club_direct_movie(movie):
+    return bool(movie and video_is_available(movie) and not youtube_full_movie_id(movie) and not archive_movie_id(movie))
+
+def club_caption_file(movie,lang):
+    if lang not in CLUB_CAPTION_LANGUAGES or not club_direct_movie(movie):
+        return None
+    # Only fixed, same-origin, operator-supplied .vtt files. No arbitrary URL,
+    # upload endpoint, external subtitle scraping, or user-provided file path.
+    try:
+        root=(_ClubPath(__file__).resolve().parent/"subtitles").resolve()
+        path=root / ("movie-"+str(int(movie["id"]))+"."+lang+".vtt")
+        if path.is_symlink() or path.resolve().parent != root or not path.is_file() or path.stat().st_size>512000:
+            return None
+        with path.open("rb") as stream:data=stream.read(512001)
+        if len(data)>512000:return None
+        text=data.decode("utf-8-sig")
+        if not re.match(r"^WEBVTT(?:[ \t][^\r\n]*)?(?:\r?\n|$)",text) or "\x00" in text:return None
+        return data
+    except (OSError,UnicodeError,ValueError,TypeError):return None
+
+def club_caption_options(movie):
+    if not club_direct_movie(movie):return []
+    return [{"lang":lang,"label":label,"src":"/subtitles/movie-"+str(int(movie["id"]))+"."+lang+".vtt"}
+            for lang,label in CLUB_CAPTION_LANGUAGES.items() if club_caption_file(movie,lang) is not None]
+
+def club_serve_caption(handler,path,head=False):
+    match=re.fullmatch(r"/subtitles/movie-([1-9][0-9]{0,14})\.(en|fr|rw)\.vtt",path)
+    data=None
+    if match:
+        movie=catalog_movie(int(match.group(1)))
+        if movie:data=club_caption_file(movie,match.group(2))
+    if data is None:
+        handler.send_error(404,"Subtitle not available");return
+    handler.send_response(200)
+    handler.send_header("Content-Type","text/vtt; charset=utf-8")
+    handler.send_header("Content-Length",str(len(data)))
+    handler.send_header("X-Content-Type-Options","nosniff")
+    handler.send_header("Cache-Control","no-cache")
+    handler.end_headers()
+    if not head:handler.wfile.write(data)
+
+def club_present(db,kind,key,year):
+    if kind=="series":
+        return any(club_title_key(s["title"])==key for s in TV_SERIES)
+    cursor=db.execute("SELECT id,title,genre,video,date FROM admin_catalog")
+    fields=[item[0] for item in cursor.description]
+    for row in cursor.fetchall():
+        movie=dict(zip(fields,row))
+        if club_title_key(movie["title"])==key and (not year or movie_year(movie["date"])==year):
+            if video_is_available(movie) and online_video_label(movie)!="Sample clip":return True
+    return False
+
+CLUB_PAGE_CSS="""<style>
+.club-intro{max-width:800px}.club-links{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0 24px}
+.club-links a,.club-button,.club-request button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:8px;border:1px solid #506a85;background:#283e59;color:#f2f6ff;padding:10px 16px;font:inherit;font-weight:650;text-decoration:none;cursor:pointer}
+.club-links a:hover,.club-button:hover,.club-request button:hover{background:#3b5778}
+.club-panel{background:#172333;border:1px solid #30465f;border-radius:14px;padding:20px;margin:20px 0}
+.club-panel h2{margin:0 0 8px}.club-panel p{color:#b6c8df;line-height:1.55}
+.club-request{display:grid;grid-template-columns:minmax(0,2fr) minmax(110px,1fr) minmax(80px,.65fr);gap:12px;max-width:900px}
+.club-request label{display:flex;flex-direction:column;gap:8px;color:#d7e6fa;font-weight:650}
+.club-request input,.club-request select{color:#f1f5fc;background:#0e1927;border:1px solid #516982;min-height:44px;padding:9px 12px;border-radius:8px;font:inherit;width:100%}
+.club-request button{grid-column:1/-1;justify-self:start;background:#a93645}
+.club-request-row{display:flex;align-items:center;gap:12px;justify-content:space-between;border-top:1px solid #304156;padding:14px 0}
+.club-request-row h3{font-size:16px;margin:0 0 5px}.club-request-row small{color:#a7bfd6}
+.club-tags{display:flex;gap:8px;flex-wrap:wrap}.club-status{border-radius:7px;background:#223750;padding:5px 9px;color:#c3def7;font-size:12px;white-space:nowrap}
+.club-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:14px;margin:14px 0 0}
+.club-tile{display:flex;flex-direction:column;gap:8px;color:#f1f5fc;text-decoration:none;min-width:0;background:#101c2c;border:1px solid #344b65;border-radius:10px;overflow:hidden}
+.club-tile:hover{border-color:#82aacf}.club-tile:focus-visible,.club-request button:focus-visible{outline:2px solid #a7c9ef}
+.club-art{aspect-ratio:3/2;display:grid;place-items:center;position:relative;overflow:hidden;background:#213650;color:#c3d4ea;padding:10px;text-align:center}
+.club-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#122034}
+.club-tile strong{font-size:14px;padding:0 10px}.club-tile small{padding:0 10px 12px;color:#aebfd5}
+@media(max-width:600px){.club-request{grid-template-columns:1fr 1fr}.club-request label:first-of-type{grid-column:1/-1}.club-panel{padding:14px}.club-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.club-request-row{align-items:flex-start;flex-wrap:wrap}}
+</style>"""
+
+def club_page_top(title,description):
+    return CLUB_PAGE_CSS+'<div class="page-top"><div><h1>'+html_escape(title)+'</h1><p class="lead">'+html_escape(description)+'</p></div></div><nav class="club-links" aria-label="Cinema Club"><a href="/">Movies</a><a href="/series">TV series</a><a href="/clubs">Cinema clubs</a><a href="/requests">Request a title</a></nav>'
+
+def club_requests_page(handler,notice=""):
+    username,token=viewer_identity(handler)
+    body=club_page_top("Movie & TV requests","Suggest a title for the catalog. Requests are private to you and the administrator.")
+    if notice:body+='<div class="notice" role="status">'+html_escape(notice)+'</div>'
+    if not username:
+        body+='<section class="club-panel"><h2>Sign in to make a request</h2><p>An account keeps your requests private and helps prevent spam.</p><a class="club-button" href="/profiles">Sign in</a></section>'
+    else:
+        with get_database() as db:
+            if not db.execute("SELECT 1 FROM users WHERE username=?",(username,)).fetchone():
+                mucyo_send_page(handler,mucyo_public_page("Requests",body+'<p>Please sign in again.</p><a href="/profiles">Sign in</a>'));return
+            rows=db.execute("SELECT request_id,title,kind,year,state,created_at FROM movie_requests WHERE username=? ORDER BY created_at DESC,request_id",(username,)).fetchall()
+        csrf=html_escape(viewer_csrf(token),quote=True)
+        body+=('<section class="club-panel"><h2>Suggest a new title</h2><p>Only the movie or series title, type and optional release year. Do not enter personal details or links. Titles must have a family-appropriate, authorized source before they can be added.</p>'
+               +'<form class="club-request" method="post" action="/requests"><input type="hidden" name="csrf" value="'+csrf+'"><input type="hidden" name="action" value="submit">'
+               +'<label>Title<input name="title" maxlength="100" minlength="2" required autocomplete="off" placeholder="Movie or series title"></label>'
+               +'<label>Type<select name="kind"><option value="movie">Movie</option><option value="series">TV series</option></select></label>'
+               +'<label>Year (optional)<input name="year" inputmode="numeric" maxlength="4" placeholder="2024"></label>'
+               +'<button type="submit">Send request</button></form></section><section class="club-panel"><h2>My requests</h2>')
+        if not rows:body+='<p>You have not requested any titles yet.</p>'
+        for rid,title,kind,year,state,created in rows:
+            body+=('<article class="club-request-row"><div><h3>'+html_escape(title)+'</h3><small>'+html_escape(CLUB_REQUEST_KINDS[kind]+(" · "+year if year else "")+" · "+created[:10])+'</small></div><span class="club-status">'+html_escape(CLUB_REQUEST_STATES[state])+'</span>'
+                   +'<form method="post" action="/requests"><input type="hidden" name="csrf" value="'+csrf+'"><input type="hidden" name="action" value="remove"><input type="hidden" name="id" value="'+html_escape(rid,quote=True)+'"><button class="club-button" type="submit">Remove request</button></form></article>')
+        body+='</section>'
+    mucyo_send_page(handler,mucyo_public_page("Requests",body))
+
+def club_request_post(handler):
+    from urllib.parse import parse_qs
+    username,token=viewer_identity(handler)
+    if not username:handler.send_error(401,"Sign in first");return
+    if handler.headers.get("Sec-Fetch-Site","") not in ("","same-origin","none"):
+        handler.send_error(403,"Cross-site request rejected");return
+    try:
+        if handler.headers.get("Content-Type","").split(";",1)[0].lower()!="application/x-www-form-urlencoded":raise ValueError()
+        size=int(handler.headers.get("Content-Length","0"))
+        if not 0<size<=4096:raise ValueError()
+        form=parse_qs(handler.rfile.read(size).decode("utf-8"),keep_blank_values=True,max_num_fields=7)
+        if any(len(v)!=1 for v in form.values()):raise ValueError()
+        val=lambda key:form.get(key,[""])[0].strip()
+        if not hmac.compare_digest(val("csrf"),viewer_csrf(token)):
+            handler.send_error(403,"Invalid request token");return
+        with get_database() as db:
+            lock=" FOR UPDATE" if USE_POSTGRES else ""
+            if not db.execute("SELECT 1 FROM users WHERE username=?"+lock,(username,)).fetchone():
+                handler.send_error(401,"Sign in first");return
+            action=val("action")
+            if action=="remove":
+                rid=val("id")
+                if not re.fullmatch(r"[A-Za-z0-9_-]{20,40}",rid):raise ValueError()
+                db.execute("DELETE FROM movie_requests WHERE request_id=? AND username=?",(rid,username))
+                message="removed"
+            elif action=="submit":
+                title=val("title");kind=val("kind");year=val("year")
+                if not club_title_valid(title) or kind not in CLUB_REQUEST_KINDS or (year and not re.fullmatch(r"(?:18|19|20)\d\d",year)):raise ValueError()
+                key=club_title_key(title)
+                if club_present(db,kind,key,year):
+                    message="exists"
+                elif db.execute("SELECT 1 FROM movie_requests WHERE username=? AND title_key=? AND kind=? AND year=?",(username,key,kind,year)).fetchone():
+                    message="duplicate"
+                else:
+                    count,pending=db.execute("SELECT COUNT(*),COALESCE(SUM(CASE WHEN state IN ('pending','reviewing') THEN 1 ELSE 0 END),0) FROM movie_requests WHERE username=?",(username,)).fetchone()
+                    if count>=10 or pending>=3:message="limit"
+                    elif db.execute("SELECT COUNT(*) FROM movie_requests").fetchone()[0]>=3000:message="queuefull"
+                    else:
+                        db.execute("""INSERT INTO movie_requests(request_id,username,title,title_key,kind,year,state,created_at)
+                            VALUES (?,?,?,?,?,?,'pending',?) ON CONFLICT DO NOTHING""",
+                            (secrets.token_urlsafe(18),username,title,key,kind,year,datetime.now(timezone.utc).isoformat(timespec="seconds")))
+                        message="sent"
+            else:raise ValueError()
+        handler.send_response(303);handler.send_header("Location","/requests?status="+message);handler.send_header("Cache-Control","private, no-store");handler.end_headers()
+    except (ValueError,UnicodeError,TypeError):
+        handler.send_error(400,"Enter a valid title, type and optional year.")
+    except Exception:
+        handler.send_error(503,"Request service temporarily unavailable.")
+
+def club_requests_get(handler):
+    from urllib.parse import parse_qs
+    value=parse_qs(urlparse(handler.path).query).get("status",[""])[0]
+    message={"sent":"Request sent for private review.","removed":"Request removed from your list.","exists":"That title is already configured in the catalog.","duplicate":"You have already requested that title.","limit":"Request limit reached. Remove an old request or wait for review.","queuefull":"The request queue is full. Please try again later."}.get(value,"")
+    club_requests_page(handler,message)
+
+CLUB_COLLECTIONS=[
+ ("Boonie Bears adventure club","Follow the bears across forest adventures and feature-length stories.",["Boonie Bears: Blast Into the Past","Boonie Bears: Time Twist","Boonie Bears: Guardian Code","Boonie Bears: The Wild Life"],["boonie-forest-frenzy","boonie-adventurers","boonie-cubs"]),
+ ("Animation short film club","Short stories with creative animation, ideal for a quick cinema break.",["Big Buck Bunny","Spring","Wing It!","The Sand Castle","Oma's Quilt","The Girl Who Hated Books","Ludovic: A Snow Gift","The Cat Came Back"],[]),
+ ("Friendship and family club","Stories about helping others, building trust and learning together.",["Hair Love","Pip","One Small Step","The Friends of Kwan Ming","The Basketball Game"],["franklin-and-friends","moomin","kipper"]),
+ ("Adventure club","Discover imaginative worlds and brave journeys in complete films and family series.",["Moomins and the Comet Chase","Boonie Bears: Back to Earth","Asterix: The Secret of the Magic Potion","Mee-Shee: The Water Giant"],["slugterra","octonauts","sonic-boom"]),
+]
+
+def club_collections_page():
+    movies={m["title"]:m for m in get_catalog()}
+    shows={s["id"]:s for s in TV_SERIES}
+    body=club_page_top("Cinema clubs","Curated, shared browsing collections. No member lists, chat, or public profiles.")
+    def tile(title,meta,href,poster):
+        image='<img src="'+html_escape(poster,quote=True)+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">' if poster else ""
+        return '<a class="club-tile" href="'+html_escape(href,quote=True)+'"><div class="club-art">MUCYO MOVIES'+image+'</div><strong>'+html_escape(title)+'</strong><small>'+html_escape(meta)+'</small></a>'
+    for name,description,names,ids in CLUB_COLLECTIONS:
+        cards=[]
+        for title in names:
+            m=movies.get(title)
+            if not m or not video_is_available(m) or online_video_label(m)=="Sample clip":continue
+            vid=youtube_full_movie_id(m)
+            poster=tv_poster_source(m.get("poster"),"https://i.ytimg.com/vi/"+vid+"/hqdefault.jpg" if vid else "")
+            cards.append(tile(title,"Short film" if title in SHORT_FILM_TITLES else "Full movie","/?movie="+quote(title,safe=""),poster))
+        for sid in ids:
+            show=shows.get(sid)
+            if not show:continue
+            video=show["seasons"][0]["episodes"][0]["video"]
+            qty=sum(len(g["episodes"]) for g in show["seasons"])
+            cards.append(tile(show["title"],str(qty)+" TV selections","/series?show="+quote(sid,safe=""),"https://i.ytimg.com/vi/"+video+"/hqdefault.jpg"))
+        if cards:body+='<section class="club-panel"><h2>'+html_escape(name)+'</h2><p>'+html_escape(description)+'</p><div class="club-list">'+"".join(cards)+'</div></section>'
+    return mucyo_public_page("Cinema clubs",body)
+
+
+def club_admin_content(session,status="all"):
+    from collections import Counter
+    if status not in ("all",*CLUB_REQUEST_STATES):status="all"
+    with get_database() as db:
+        counts=dict(db.execute("SELECT state,COUNT(*) FROM movie_requests GROUP BY state").fetchall())
+        params=() if status=="all" else (status,)
+        where="" if status=="all" else " WHERE state=?"
+        rows=db.execute("SELECT request_id,title,kind,year,state,created_at FROM movie_requests"+where+
+                        " ORDER BY CASE WHEN state='pending' THEN 0 WHEN state='reviewing' THEN 1 ELSE 2 END,created_at DESC LIMIT 100",params).fetchall()
+    movies=get_catalog()
+    source_counts=Counter(premiere_source_label(m) for m in movies)
+    direct=[m for m in movies if club_direct_movie(m)]
+    caption_rows=[]
+    for m in direct:
+        languages=club_caption_options(m)
+        filenames=", ".join("movie-"+str(m["id"])+"."+code+".vtt" for code in CLUB_CAPTION_LANGUAGES)
+        caption_rows.append('<tr><td>'+html_escape(m["title"])+'</td><td>'+html_escape(", ".join(x["label"] for x in languages) or "None supplied")+'</td><td><code>'+html_escape(filenames)+'</code></td></tr>')
+    def stats(num,label):return '<div class="admin-stat"><strong>'+str(num)+'</strong><span>'+html_escape(label)+'</span></div>'
+    csrf=html_escape(session["csrf"],quote=True)
+    parts=[]
+    for rid,title,kind,year,state,date in rows:
+        opts="".join('<option value="'+k+'"'+(" selected" if k==state else "")+'>'+html_escape(label)+'</option>' for k,label in CLUB_REQUEST_STATES.items())
+        parts.append('<tr><td>'+html_escape(title)+'</td><td>'+html_escape(CLUB_REQUEST_KINDS[kind]+(" · "+year if year else ""))+'</td><td>'+html_escape(date[:10])+'</td><td>'+html_escape(CLUB_REQUEST_STATES[state])+'</td><td><form method="post" action="/admin/operations/request"><input type="hidden" name="csrf" value="'+csrf+'"><input type="hidden" name="id" value="'+html_escape(rid,quote=True)+'"><label><span class="muted">Status</span><select name="state">'+opts+'</select></label><button type="submit">Update status</button></form></td></tr>')
+    filter_links=" ".join('<a class="btn secondary" href="/admin/operations?state='+key+'">'+html_escape(label)+'</a>' for key,label in [("all","All requests"),*CLUB_REQUEST_STATES.items()])
+    sources="".join('<tr><td>'+html_escape(label)+'</td><td>'+str(n)+'</td></tr>' for label,n in sorted(source_counts.items()))
+    return ('<a href="/admin">← Back to dashboard</a><div class="toolbar"><div><h1>Operations center</h1><p class="muted">Private review queue, catalog readiness and subtitle inventory.</p></div><a class="btn" href="/admin/new">Add a title</a></div>'
+        +'<div class="admin-stats">'+stats(counts.get("pending",0),"Pending requests")+stats(counts.get("reviewing",0),"Under review")+stats(sum(counts.values()),"Total requests")+stats(sum(bool(club_caption_options(m)) for m in direct),"Direct titles with subtitles")+'</div>'
+        +'<section class="panel"><h2>Review title requests</h2><p class="muted">No account names or contact details are displayed. Verify family suitability, rights and region before adding a title. “Added to catalog” requires an actual configured complete source or series. No messages are sent to viewers.</p><div class="actions">'+filter_links+'</div><div class="table-wrap"><table><thead><tr><th>Title</th><th>Type/year</th><th>Submitted</th><th>Status</th><th>Action</th></tr></thead><tbody>'+("".join(parts) or '<tr><td colspan="5">No matching requests.</td></tr>')+'</tbody></table></div><p class="muted">Showing up to 100 requests. Filter by status to review the queue.</p></section>'
+        +'<div class="admin-overview-grid"><section class="panel"><h2>Source readiness</h2><table><thead><tr><th>Configured source type</th><th>Count</th></tr></thead><tbody>'+sources+'</tbody></table><p class="muted">Configuration is not a playback guarantee.</p></section><section class="panel"><h2>Catalog tools</h2><div class="actions"><a class="btn secondary" href="/admin/library">Library diagnostics</a><a class="btn secondary" href="/admin/health">Playback checks</a><a class="btn secondary" href="/admin/media">Artwork and trailers</a><a class="btn secondary" href="/admin/library.csv">Catalog CSV</a><a class="btn secondary" href="/admin/analytics">Analytics</a><a class="btn secondary" href="/clubs">Cinema clubs</a></div></section></div>'
+        +'<section class="panel"><h2>Subtitle inventory</h2><p class="muted">For authorized direct videos only, place a matching, English/French/Kinyarwanda UTF-8 WebVTT file (maximum 500 KB) in the project subtitles folder. Use captions you wrote, own or are licensed to distribute. YouTube and Archive players retain their own caption controls.</p><div class="table-wrap"><table><thead><tr><th>Direct video</th><th>Available languages</th><th>Recognized filenames in subtitles/</th></tr></thead><tbody>'+("".join(caption_rows) or '<tr><td colspan="3">No direct videos configured.</td></tr>')+'</tbody></table></div></section>')
+
+def club_admin_update(handler,form_value):
+    if handler.headers.get("Sec-Fetch-Site","") not in ("","same-origin","none"):
+        handler.send_error(403,"Cross-site request rejected");return
+    rid,state=form_value("id"),form_value("state")
+    if not re.fullmatch(r"[A-Za-z0-9_-]{20,40}",rid) or state not in CLUB_REQUEST_STATES:
+        handler.admin_send("Invalid request",'<p>Invalid request selection.</p><a href="/admin/operations">Back</a>',400);return
+    try:
+        with get_database() as db:
+            lock=" FOR UPDATE" if USE_POSTGRES else ""
+            row=db.execute("SELECT kind,title_key,year FROM movie_requests WHERE request_id=?"+lock,(rid,)).fetchone()
+            if row is None:
+                handler.admin_send("Not found",'<p>Request no longer exists.</p><a href="/admin/operations">Back</a>',404);return
+            if state=="added" and not club_present(db,*row):
+                handler.admin_send("Not in catalog",'<p>Add the matching title with an authorized complete source first, or select a different status.</p><a href="/admin/operations">Back</a>',409);return
+            db.execute("UPDATE movie_requests SET state=? WHERE request_id=?",(state,rid))
+        handler.admin_redirect("/admin/operations")
+    except Exception:
+        handler.admin_send("Unavailable",'<p>Unable to update request.</p><a href="/admin/operations">Back</a>',503)
+
 class Website(BaseHTTPRequestHandler):
     def admin_send(self, title, content, status=200, cookie=None, media_page=False, health_page=False):
         page = admin_document(title, content).encode("utf-8")
@@ -9612,6 +10013,10 @@ class Website(BaseHTTPRequestHandler):
         if not session:
             self.admin_login_page()
             return
+        if parsed.path == "/admin/operations":
+            try: self.admin_send("Operations center",club_admin_content(session,parse_qs(parsed.query).get("state",["all"])[0]))
+            except Exception: self.admin_send("Operations unavailable",'<p>Operations center temporarily unavailable.</p><a href="/admin">Back</a>',503)
+            return
         if parsed.path == "/admin/library":
             try: self.admin_send("Library diagnostics",premiere_library_report(get_catalog()))
             except Exception: self.admin_send("Library unavailable",'<p class="notice error">Library diagnostics are temporarily unavailable.</p><a href="/admin">Back</a>',503)
@@ -9719,6 +10124,9 @@ class Website(BaseHTTPRequestHandler):
             return
         if not secrets.compare_digest(val("csrf").encode("utf-8"), session["csrf"].encode("utf-8")):
             self.admin_send("Invalid request", '<p>Invalid request. Refresh the dashboard and try again.</p><a href="/admin">Back</a>', 403)
+            return
+        if path == "/admin/operations/request":
+            club_admin_update(self,val)
             return
         if path == "/admin/logout":
             admin_sessions.pop(token, None)
@@ -10324,6 +10732,9 @@ p{margin:0;color:#adbed3}
             reply(503)
 
     def do_POST(self):
+        if urlparse(self.path).path == "/requests":
+            club_request_post(self)
+            return
         if urlparse(self.path).path == "/api/media-event":
             media_event_post(self)
             return
@@ -10607,6 +11018,9 @@ p{margin:0;color:#adbed3}
 
     def do_HEAD(self):
         app_path=urlparse(self.path).path
+        if app_path.startswith("/subtitles/"):
+            club_serve_caption(self,app_path,head=True)
+            return
         if app_path in ("/manifest.webmanifest","/app-icon-192.png","/app-icon-512.png","/mucyo-sw.js"):
             mucyo_send_app_asset(self,app_path,head=True)
             return
@@ -10623,6 +11037,15 @@ p{margin:0;color:#adbed3}
 
     def do_GET(self):
         app_path=urlparse(self.path).path
+        if app_path.startswith("/subtitles/"):
+            club_serve_caption(self,app_path)
+            return
+        if app_path in ("/clubs","/requests"):
+            try:
+                if app_path=="/clubs":mucyo_send_page(self,club_collections_page())
+                else:club_requests_get(self)
+            except Exception:self.send_error(503,"Page temporarily unavailable")
+            return
         if app_path in ("/manifest.webmanifest","/app-icon-192.png","/app-icon-512.png","/mucyo-sw.js"):
             mucyo_send_app_asset(self,app_path)
             return
