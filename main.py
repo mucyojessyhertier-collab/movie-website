@@ -1950,6 +1950,7 @@ def initialize_catalog(seed=True):
             cinematic_seed_movies(db)
             mucyo2_seed_movies(db)
             reliable_seed_movies(db)
+            premiere_seed_movies(db)
 
 
 def launch_cutoff(days):
@@ -2362,6 +2363,17 @@ SHORT_FILM_TITLES = SHORT_FILM_TITLES | {r[0] for r in RELIABLE_NEW_FILMS if r[7
 BATCH_THUMBNAILS.update({r[0]:"https://i.ytimg.com/vi/"+r[5]+"/hqdefault.jpg" for r in RELIABLE_NEW_FILMS})
 BATCH_VIDEO_IDS.update({r[0]:r[5] for r in RELIABLE_NEW_FILMS})
 RELIABLE_PUBLISHER_PAGES={r[0]:(r[5],r[9]) for r in RELIABLE_NEW_FILMS if r[9]}
+
+PREMIERE_NEW_FILMS = [('Boonie Bears: The Wild Life', 'adventure', 'A new wildlife-themed park offers a remarkable transformation technology, and the bears get swept into its mysteries.', '2021', '97 min', 'ITiD2YiMYmc', 'Boonie Bears - Official Channel', 'feature', 'https://www.classification.gov.au/titles/boonie-bears-wild-life-0'), ('Boonie Bears: Back to Earth', 'adventure', 'An unexpected visitor from space draws Bramble and his friends into an adventure about protecting their planet.', '2022', '97 min', 'NgT0R27N7TQ', 'Boonie Bears - Official Channel', 'feature', 'https://www.classification.gov.au/titles/boonie-bears-back-earth'), ('Boonie Bears: Guardian Code', 'adventure', 'The bear brothers encounter clues about their long-lost mother while helping a scientist.', '2023', '94 min', 'tGzKoSA2WmA', 'Boonie Bears - Official Channel', 'feature', 'https://www.classification.gov.au/titles/boonie-bears-guardian-code'), ('The Sand Castle', 'animation', 'Sand creatures work together to build a home in a landscape shaped by the wind.', '1977', '13 min', 'hzvqmoPu2H4', 'National Film Board of Canada', 'short', 'https://collection.nfb.ca/film/sand_castle'), ('The Sweater', 'animation', 'A young hockey fan receives a team jersey he never expected.', '1980', '10 min', 'ZZyDsF-Gp3o', 'National Film Board of Canada', 'short', 'https://www.youtube.com/watch?v=ZZyDsF-Gp3o'), ("Oma's Quilt", 'animation', 'Emily helps her grandmother adjust to a new home and cherish family memories.', '2006', '13 min', '0nRpYYvqbqY', 'National Film Board of Canada', 'short', 'https://collection.nfb.ca/film/omas_quilt'), ('Sleeping Betty', 'animation', 'A whimsical retelling of a familiar fairy tale follows the efforts to wake a sleeping heroine.', '2007', '9 min', 'C6KDz8MIgmM', 'National Film Board of Canada', 'short', 'https://www.youtube.com/watch?v=C6KDz8MIgmM'), ('Roses Sing on New Snow', 'animation', 'A talented cook in a Chinatown restaurant finds the confidence to claim credit for her work.', '2002', '7 min', 'DbIpPDfQD3s', 'National Film Board of Canada', 'short', 'https://collection.nfb.ca/collection/talespinners')]
+
+for _premiere_row in PREMIERE_NEW_FILMS:
+    _title,_,_,_,_,_video,_publisher,_kind,_review=_premiere_row
+    YOUTUBE_FULL_MOVIES.setdefault(_title,_video)
+    COMPLETE_RELEASE_CREDITS.setdefault(_title,"Official publisher upload from "+_publisher+". Original YouTube player only; availability may vary by country.")
+    BATCH_THUMBNAILS.setdefault(_title,"https://i.ytimg.com/vi/"+_video+"/hqdefault.jpg")
+    BATCH_VIDEO_IDS.setdefault(_title,_video)
+FEATURE_FILM_TITLES = FEATURE_FILM_TITLES | {r[0] for r in PREMIERE_NEW_FILMS if r[7]=="feature"}
+SHORT_FILM_TITLES = SHORT_FILM_TITLES | {r[0] for r in PREMIERE_NEW_FILMS if r[7]=="short"}
 
 def youtube_full_movie_id(movie):
     video_id = YOUTUBE_FULL_MOVIES.get(movie.get("title"))
@@ -3920,6 +3932,69 @@ html.mucyo2-player-open .mucyo2-bottom,html:fullscreen .mucyo2-bottom{display:no
 }
 @media(prefers-reduced-motion:reduce){#discoveryHub *, .movie .poster{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
+
+/* Premiere: a distinct, compact cinema-inspired visual system. */
+body{background:#0a101b;color:#eef3f9}
+.site-header{padding-inline:clamp(16px,4vw,68px);background:#0b1421;border-color:#25364b}
+.site-header .logo{display:inline-flex;align-items:center;gap:6px;font-size:22px;letter-spacing:-.8px}
+.site-header .logo:before{content:"M";display:grid;place-items:center;width:31px;height:31px;border:1px solid #e87372;background:#b93a45;color:#fff;font-size:18px;border-radius:8px;letter-spacing:-1px}
+#featuredMovie{min-height:clamp(440px,44vw,665px);padding:clamp(32px,5vw,78px) max(6%,20px) 85px;align-items:center;gap:clamp(28px,6vw,100px);background-position:center 30%}
+#featuredMovie .featured-overlay{background:linear-gradient(90deg,#08111e 0%,rgba(8,17,30,.96) 27%,rgba(8,17,30,.62) 74%,#0b1423 100%),linear-gradient(0deg,#0a101b,transparent 40%)}
+#featuredMovie .featured-content{flex:1 1 0;min-width:0;max-width:650px}
+#featuredMovie .featured-content h1{font-size:clamp(33px,4.6vw,70px);letter-spacing:-.045em;line-height:1.03;max-width:18ch;text-wrap:balance}
+#featuredMetadata{color:#b8c9df;letter-spacing:.015em;font-size:14px}
+#featuredDescription{color:#d1d9e5;max-width:55ch}
+#featuredMovie .featured-label{color:#e9b1af;background:#311c29;border:1px solid #66414d;border-radius:6px;padding:7px 10px;letter-spacing:.06em}
+#premiereHeroArt{position:relative;z-index:2;flex:0 1 270px;width:clamp(160px,23vw,280px);aspect-ratio:2/3;max-width:31%;margin-left:auto;background:#152439;border:1px solid #516278;border-radius:16px;overflow:hidden;box-shadow:0 24px 55px #0008;pointer-events:none}
+#premiereHeroArt img{display:block;width:100%;height:100%;object-fit:cover}
+#premiereHeroArt[hidden]{display:none!important}
+#featuredTrailerFrame:not([hidden])~#premiereHeroArt{visibility:hidden}
+#featuredMovie .featured-navigation{left:6%;bottom:22px}
+#premiereQuickNav{margin:6px auto 24px;width:88%;max-width:1500px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#premiereQuickNav a{display:flex;flex-direction:column;gap:4px;min-width:0;padding:17px 19px;background:#152338;border:1px solid #344761;border-radius:12px;color:#f0f5ff;text-decoration:none;transition:background .15s}
+#premiereQuickNav a:hover{background:#243b57}
+#premiereQuickNav strong{font-size:16px;line-height:1.2}
+#premiereQuickNav small{color:#adc2dc;font-size:12px;line-height:1.4}
+#premiereQuickNav a:focus-visible,#premiereInstall button:focus-visible,#premierePlayerTools button:focus-visible{outline:2px solid #a6cff4;outline-offset:3px}
+#browse,.trending-section,#recentlyAdded,#fullMovies,#adFreeMovies{padding-inline:6%}
+#movies .movie,.full-movie-card,.recent-series-card,.trending-card,.resume-card{border-radius:12px;border-color:#304159;background:#141f31}
+#movies .movie> .watch-button,.full-movie-action{background:#c44150;color:white}
+#movies .movie> .watch-button:hover{background:#b23142}
+#movies .movie h3{min-height:2.7em}
+#movies .movie .description{line-height:1.5}
+#movies .movie .discovery-preview-button{background:#24384f;border-color:#45607c;min-height:40px;font-size:12px}
+#premiereInstall{scroll-margin-top:95px;color:#d6e4f5}
+#premiereInstall .premiere-install-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.premiere-install-row button{min-height:44px}
+#premierePlayerTools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:9px 0 14px;padding:10px 12px;background:#142235;border:1px solid #374c68;border-radius:10px}
+#premierePlayerTools button,#premierePlayerTools select{background:#263e5a;color:#eff5ff;border:1px solid #4a6581;border-radius:7px;padding:9px 12px;min-height:42px;font:inherit;font-size:13px;font-weight:600;max-width:100%;cursor:pointer}
+#premierePlayerTools button:disabled{opacity:.4;cursor:default}
+#premierePlayerTools label{display:flex;align-items:center;gap:6px;font-size:13px;color:#c8d9e9}
+#premierePlayerTools [hidden]{display:none!important}
+#premierePlayerInfo{font-size:13px;color:#bbcee5;flex:1;min-width:110px;line-height:1.5}
+#premierePlayerStatus{font-size:13px;color:#bbd5f3;margin:0;flex-basis:100%}
+#movieDetails.premiere-dim{background:#05070c!important}
+#movieDetails.premiere-dim .details-hero,#movieDetails.premiere-dim .details-recommendations{background:#080c15}
+#directVideoStage.premiere-fill video{object-fit:cover}
+@supports(content-visibility:auto){
+    #recentlyAdded,#adFreeMovies,#fullMovies,#watchlistSection,#continueWatching,#dailyTop,#trendingMovies{content-visibility:auto;contain-intrinsic-size:auto 360px}
+}
+@media(max-width:700px){
+    .site-header .logo{font-size:20px}.site-header .logo:before{width:29px;height:29px}
+    #featuredMovie{min-height:440px;padding:30px 5% 75px;gap:12px;flex-direction:column;align-items:stretch;justify-content:flex-end}
+    #featuredMovie .featured-content{flex:initial;order:2;max-width:none;width:100%}
+    #premiereHeroArt{order:1;width:110px;max-width:40%;flex:none;align-self:flex-end;border-radius:10px;box-shadow:0 14px 33px #0008}
+    #featuredMovie .featured-content h1{font-size:clamp(28px,8vw,44px)}
+    #featuredMovie .featured-navigation{left:5%;bottom:15px}
+    #premiereQuickNav{width:92%;gap:7px;margin-bottom:15px}
+    #premiereQuickNav a{padding:12px 9px;min-height:74px}
+    #premiereQuickNav strong{font-size:13px}#premiereQuickNav small{font-size:11px}
+    #browse,.trending-section,#recentlyAdded,#fullMovies,#adFreeMovies{padding-inline:4%}
+    #premierePlayerTools{padding:8px;gap:6px}
+    #premierePlayerInfo{flex-basis:100%}
+}
+@media(prefers-reduced-motion:reduce){#premiereQuickNav *,#featuredMovie *{transition:none!important}}
+
 </style>
 </head>
 
@@ -3992,6 +4067,7 @@ html.mucyo2-player-open .mucyo2-bottom,html:fullscreen .mucyo2-bottom{display:no
             <a class="featured-browse" href="#browse">Explore movies</a>
         </div>
     </div>
+<div id="premiereHeroArt" hidden aria-hidden="true"><img id="premiereHeroImage" alt="" decoding="async"></div>
     <div class="featured-navigation" aria-label="Featured movies">
         <button type="button" id="featuredPrev" aria-label="Previous featured movie">‹</button>
         <span id="featuredPosition" aria-live="polite"></span>
@@ -4001,6 +4077,12 @@ html.mucyo2-player-open .mucyo2-bottom,html:fullscreen .mucyo2-bottom{display:no
 
 </section>
 
+
+<nav id="premiereQuickNav" aria-label="Library shortcuts">
+  <a href="#fullMovies"><strong>Full movies</strong><small id="premiereFullCount">Browse sources</small></a>
+  <a href="/series"><strong>TV series</strong><small id="premiereSeriesCount">Browse episodes</small></a>
+  <a href="#discoveryPlaylists"><strong>My playlists</strong><small>Your private library</small></a>
+</nav>
 <section id="mucyoUpdates" class="mucyo2-updates" aria-labelledby="mucyoUpdateHeading">
 <details id="mucyo2Notifications"><summary><div><h2 id="mucyoUpdateHeading">Notifications</h2><span id="mucyo2Unread" aria-live="polite"></span></div><span aria-hidden="true">⌄</span></summary>
 <div class="mucyo2-note-tools"><button id="mucyo2MarkRead" type="button">Mark all read</button><a href="/releases">Releases</a></div>
@@ -4062,6 +4144,12 @@ html.mucyo2-player-open .mucyo2-bottom,html:fullscreen .mucyo2-bottom{display:no
       </div><a class="discovery-button" href="/history">Manage viewing history</a>
     </div>
   </details>
+
+<details id="premiereInstall"><summary>Install movie app</summary>
+ <div><p class="discovery-meta" id="premiereInstallStatus">Use MUCYO MOVIES as a home-screen web app. Internet is required for playback.</p>
+ <div class="premiere-install-row"><button type="button" id="premiereInstallButton" hidden>Install app</button><button type="button" id="premiereInstallHelp">How to install</button></div>
+ <div id="premiereInstallInstructions" class="discovery-meta" hidden><p>On Android or desktop, open your browser menu and choose Install app or Add to home screen, if available.</p><p>On iPhone or iPad, open the site in Safari, tap Share, then Add to Home Screen.</p><p>Install support depends on your browser. Movies still use the original online providers.</p></div></div>
+</details>
   <details id="posterCheck"><summary>Poster checker</summary>
     <div><p class="discovery-meta">Check saved poster URLs from this browser. This uses image data, does not change posters, and cannot establish whether a picture matches its movie.</p>
       <div class="discovery-toolbar"><button type="button" id="discoveryPosterScan">Check posters</button><button type="button" id="discoveryPosterStop" disabled>Stop</button></div>
@@ -4252,6 +4340,14 @@ html.mucyo2-player-open .mucyo2-bottom,html:fullscreen .mucyo2-bottom{display:no
             </div>
         </div>
         <section id="movieReliableBar" class="reliable-bar" hidden aria-label="Playback status"><div class="reliable-copy" role="status" aria-live="polite"><p class="reliable-state" id="movieReliableState">Connecting</p><p class="reliable-message" id="movieReliableMessage"></p></div><div class="reliable-actions"><button id="movieReliableRetry" type="button">Retry video</button><a class="reliable-publisher" id="movieReliablePublisher" hidden target="_blank" rel="noopener noreferrer">Publisher page ↗</a></div></section>
+
+<div id="premierePlayerTools" aria-label="Cinema options">
+ <button type="button" id="premiereDim" aria-pressed="false">Lights down</button>
+ <button type="button" id="premiereRestart" hidden disabled>Restart video</button>
+ <button type="button" id="premierePip" hidden disabled>Picture in picture</button>
+ <label id="premiereFitLabel" hidden>Picture <select id="premiereFit"><option value="fit">Fit screen</option><option value="fill">Fill screen (crop)</option></select></label>
+ <span id="premierePlayerInfo">Original provider player</span><p id="premierePlayerStatus" role="status"></p>
+</div>
         <div id="trailerContainer" style="display:none">
             <iframe id="trailerFrame" title="Movie trailer" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
         </div>
@@ -4991,6 +5087,114 @@ function searchMovies() {
 const catalog = __MUCYO_CATALOG_JSON__;
 const discoverySeries = __MUCYO_DISCOVERY_SERIES__;
 
+// MUCYO_PREMIERE_V1 — shared poster scheduling, native cinema tools and install guide.
+const premiereArtworkJobs=new Map();
+let premiereArtworkObserver=null;
+function premiereDeferPoster(art,callback){
+    if(!("IntersectionObserver" in window)){callback();return;}
+    if(!premiereArtworkObserver) premiereArtworkObserver=new IntersectionObserver(entries=>{
+        for(const entry of entries) if(entry.isIntersecting){
+            const job=premiereArtworkJobs.get(entry.target);
+            premiereArtworkObserver.unobserve(entry.target);
+            premiereArtworkJobs.delete(entry.target);
+            if(job&&entry.target.isConnected)job();
+        }
+    },{rootMargin:"240px"});
+    // Collections may be rebuilt by filters; release removed elements.
+    for(const element of premiereArtworkJobs.keys())if(!element.isConnected){
+        premiereArtworkObserver.unobserve(element);premiereArtworkJobs.delete(element);
+    }
+    premiereArtworkJobs.set(art,callback);premiereArtworkObserver.observe(art);
+}
+function premiereHeroArtwork(movie){
+    const art=document.getElementById("premiereHeroArt"), image=document.getElementById("premiereHeroImage");
+    if(!movie||mucyoLowData){art.hidden=true;return;}
+    try{
+        const src=movie.poster||titleArtwork(movie);
+        if(image.dataset.original!==src){
+            image.dataset.original=src;
+            image.onerror=()=>{image.onerror=null;try{image.src=titleArtwork(movie);}catch(_){art.hidden=true;}};
+            image.src=src;
+        }
+        art.hidden=false;
+    }catch(_){art.hidden=true;}
+}
+let premiereKind="";
+function premierePlayerMode(kind){
+    premiereKind=kind;
+    const direct=kind==="video";
+    for(const id of ["premiereRestart","premiereFitLabel"])document.getElementById(id).hidden=!direct;
+    document.getElementById("premierePlayerStatus").textContent="";
+    document.getElementById("premiereFit").value="fit";
+    directStage.classList.remove("premiere-fill");
+    premiereUpdatePlayer();
+}
+function premiereUpdatePlayer(){
+    const direct=premiereKind==="video";
+    const ready=direct&&!!currentDirectMovie&&player.readyState>=1&&Number.isFinite(player.duration)&&player.duration>0;
+    const pip=document.getElementById("premierePip");
+    const supported=direct&&!!document.pictureInPictureEnabled&&typeof player.requestPictureInPicture==="function"&&!player.disablePictureInPicture;
+    document.getElementById("premiereRestart").disabled=!ready;
+    pip.hidden=!supported;pip.disabled=!ready;
+    pip.textContent=document.pictureInPictureElement===player?"Exit picture in picture":"Picture in picture";
+    document.getElementById("premierePlayerInfo").textContent=direct
+      ? (ready&&player.videoWidth&&player.videoHeight ? player.videoWidth+" × "+player.videoHeight+" · Direct video" : "Direct video · Native controls")
+      : "Original provider player";
+}
+function premiereExitPip(){
+    if(document.pictureInPictureElement===player&&typeof document.exitPictureInPicture==="function")
+        document.exitPictureInPicture().catch(()=>{});
+}
+function premiereResetDim(){
+    document.getElementById("movieDetails").classList.remove("premiere-dim");
+    const button=document.getElementById("premiereDim");
+    button.setAttribute("aria-pressed","false");button.textContent="Lights down";
+}
+function premiereInit(){
+    document.getElementById("premiereFullCount").textContent=catalog.filter(m=>m.full_video&&m.video_available).length+" configured sources";
+    document.getElementById("premiereSeriesCount").textContent=discoverySeries.length+" series · "+discoverySeries.reduce((n,s)=>n+s.episodes.length,0)+" selections";
+    const dim=document.getElementById("premiereDim");
+    dim.addEventListener("click",()=>{
+        const on=document.getElementById("movieDetails").classList.toggle("premiere-dim");
+        dim.setAttribute("aria-pressed",String(on));dim.textContent=on?"Lights up":"Lights down";
+    });
+    document.getElementById("premiereRestart").addEventListener("click",()=>{
+        if(premiereKind!=="video"||!currentDirectMovie||!Number.isFinite(player.duration)||player.duration<=0)return;
+        seekVideo(0);removeResume(currentDirectMovie);activeVideoMovie=currentDirectMovie;lastResumeSave=0;
+        document.getElementById("premierePlayerStatus").textContent="Restarted from the beginning.";
+    });
+    document.getElementById("premiereFit").addEventListener("change",event=>directStage.classList.toggle("premiere-fill",event.target.value==="fill"));
+    document.getElementById("premierePip").addEventListener("click",async()=>{
+        if(premiereKind!=="video"||!currentDirectMovie)return;
+        try{
+            if(document.pictureInPictureElement===player)await document.exitPictureInPicture();
+            else await player.requestPictureInPicture();
+            document.getElementById("premierePlayerStatus").textContent="";
+        }catch(_){document.getElementById("premierePlayerStatus").textContent="Picture in picture is unavailable in this browser or for this video.";}
+    });
+    for(const name of ["loadedmetadata","durationchange","emptied","enterpictureinpicture","leavepictureinpicture"])
+        player.addEventListener(name,premiereUpdatePlayer);
+    premiereUpdatePlayer();
+    const original=document.getElementById("mucyoInstallApp"), install=document.getElementById("premiereInstallButton");
+    const status=document.getElementById("premiereInstallStatus"), help=document.getElementById("premiereInstallHelp");
+    const instructions=document.getElementById("premiereInstallInstructions");
+    const standalone=()=>window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+    function updateInstall(){
+        install.hidden=!original||original.hidden||standalone();
+        status.textContent=standalone()?"You are using the installed web app. Internet is still required for playback."
+          : install.hidden?"Add MUCYO MOVIES to your home screen using a supported browser. Internet is required for playback."
+          :"Install MUCYO MOVIES as a home-screen web app. Internet is required for playback.";
+    }
+    install.addEventListener("click",()=>{if(original&&!original.hidden)original.click();});
+    help.setAttribute("aria-expanded","false");help.setAttribute("aria-controls","premiereInstallInstructions");
+    help.addEventListener("click",()=>{instructions.hidden=!instructions.hidden;help.setAttribute("aria-expanded",String(!instructions.hidden));});
+    if(original&&typeof MutationObserver!=="undefined")new MutationObserver(updateInstall).observe(original,{attributes:true,attributeFilter:["hidden"]});
+    window.addEventListener("appinstalled",updateInstall);updateInstall();
+    function jump(){if(location.hash==="#premiereInstall")document.getElementById("premiereInstall").open=true;}
+    window.addEventListener("hashchange",jump);jump();
+}
+
+
 // Discovery and private playlists. Only catalog changes are stored in the
 // notifications snapshot. Private history and playlists remain account-only.
 function discoveryNode(tag,text,cls){
@@ -5598,7 +5802,7 @@ function renderMovieCollection(prefix, sectionId, movies) {
             startDirectPlayback(movie);
         });
         rail.appendChild(card);
-        loadCollectionPoster(art,poster,fallback,movie,index < 6);
+        premiereDeferPoster(art,()=>loadCollectionPoster(art,poster,fallback,movie,false));
     }
     const scroll = direction => rail.scrollBy({
         left:direction*Math.max(rail.clientWidth*.85,180),
@@ -5839,6 +6043,7 @@ function stopTrailers() {
     document.getElementById("trailerContainer").style.display = "none";
 }
 function stopDirectPlayback() {
+    premiereExitPip();
     saveActiveVideoProgress(true);
     activeVideoMovie = null;
     currentDirectMovie = null;
@@ -5857,6 +6062,7 @@ function stopDirectPlayback() {
 }
 function showDetailsPlayer(movie, kind) {
     document.getElementById("player").hidden = false;
+    premierePlayerMode(kind);
     movieReliability.attach(()=>{if(kind==="trailer")startTrailerPlayback(movie);else startDirectPlayback(movie,false);},kind==="trailer"?"":movie.publisher_page||"");
     if(kind==="archive")movieReliability.unknown();
     document.getElementById("playerHeading").textContent = kind === "trailer" ? "Trailer" : "Now playing";
@@ -6047,7 +6253,7 @@ function renderRecentlyAdded(){
         const action=document.createElement('span');action.className='full-movie-action';action.textContent='VIEW DETAILS';
         card.append(art,title,metadata,action);
         card.addEventListener('click',()=>openMovieDetails(movie.title,movie.video,movie.genre));
-        movieRail.appendChild(card);loadCollectionPoster(art,image,fallback,movie,index<4);
+        movieRail.appendChild(card);premiereDeferPoster(art,()=>loadCollectionPoster(art,image,fallback,movie,false));
     });
     latestSeries.forEach(show=>{
         if(typeof show.id!=='string'||typeof show.title!=='string')return;
@@ -6111,7 +6317,7 @@ function renderViewerRecommendations(){
         if(collectionReason){const info=document.createElement("span");info.className="mucyo2-reason";info.textContent="Related collection: "+collectionReason;card.append(info);}
         else if(reason){const info=document.createElement("span");info.className="mucyo2-reason";info.textContent=(mucyo2Language==="fr"?"Genre préféré : ":mucyo2Language==="rw"?"Ubwoko ukunda: ":"Preferred genre: ")+mucyo2T(reason[0].toUpperCase()+reason.slice(1));card.append(info);}
         card.onclick=()=>openMovieDetails(movie.title,movie.video,movie.genre);
-        movies.appendChild(card);loadCollectionPoster(art,img,placeholder,movie,false);
+        movies.appendChild(card);premiereDeferPoster(art,()=>loadCollectionPoster(art,img,placeholder,movie,false));
     }
     for(const show of state?.series_recommendations||[]){
         const card=document.createElement('a');card.className='recent-series-card';card.href='/series?show='+encodeURIComponent(show.id);
@@ -6379,6 +6585,7 @@ function openMovieDetails(title, videoUrl, genre) {
 function closeMovieDetails() {
     const popup = document.getElementById("movieDetails");
     if (popup.style.display !== "block") return;
+    premiereResetDim();
     clearDetailsArtwork();
     selectedDetailTitle = "";
     stopDirectPlayback();
@@ -6444,6 +6651,7 @@ function showFeaturedMovie() {
     const update = () => {
         title.textContent = featured.title;
         const info = catalogByTitle.get(featured.title);
+        premiereHeroArtwork(info);
         document.getElementById("featuredMetadata").textContent = [info?.date,info?.genre ? info.genre[0].toUpperCase()+info.genre.slice(1) : "",info?.duration].filter(Boolean).join(" · ");
         document.getElementById("featuredPosition").textContent = (featuredIndex+1)+" / "+dailyFeaturedMovies.length;
         heroPause.disabled = mucyoLowData || !info?.trailer;
@@ -6601,6 +6809,7 @@ if (linkedTitle && catalogByTitle.has(linkedTitle)) {
 
 mucyo2HomeInit();
 discoveryInit();
+premiereInit();
 </script>
 
 </body>
@@ -7053,6 +7262,30 @@ TV_SERIES.extend([{'id': 'numberblocks',
                             {'label': 'Selection 2',
                              'title': 'New shoes and sleepovers — collection',
                              'video': 'E3F8eu6iYUk'}]}]}])
+
+PREMIERE_NEW_SERIES=[{'id': 'boonie-cubs', 'title': 'Boonie Cubs', 'publisher': 'Boonie Bears - Official Channel', 'description': 'Briar and Bramble learn and make friends at Pine Tree Kindergarten.', 'theme': 'family', 'seasons': [{'label': 'Season 1', 'episodes': [{'label': 'Episode 1', 'title': 'A Whole New World', 'video': 'uJFVusyiZBI'}, {'label': 'Episode 2', 'title': 'Bramble the Brave', 'video': 'KpyOnnL_U6M'}, {'label': 'Episode 3', 'title': 'Light Up, Little Guy', 'video': '1_TO8wB09co'}, {'label': 'Episode 4', 'title': 'Happy Camping', 'video': 'dBWvLe8eB84'}, {'label': 'Episode 5', 'title': "A Bear's Gotta Do What a Bear's Gotta Do", 'video': 'sp-mrT1WXGM'}]}]}, {'id': 'boonie-spring', 'title': 'Boonie Bears: Spring into Action', 'publisher': 'Boonie Bears - Official Channel', 'description': 'The bear brothers enjoy springtime adventures and look after their forest.', 'theme': 'comedy', 'seasons': [{'label': 'Selected spring episodes', 'episodes': [{'label': 'Episode 1', 'title': 'Spring Foolery', 'video': 'iSqx-tzd2yc'}, {'label': 'Episode 3', 'title': 'Sapling Survival', 'video': 'Nz9o8WDjETI'}, {'label': 'Episode 5', 'title': 'Stuck in the Mud', 'video': 'MG5jBoJd0iA'}]}]}]
+PREMIERE_EXTRA_SEASONS=[('boonie-adventurers', {'label': 'Season 2', 'episodes': [{'label': 'Episode 1', 'title': 'Rescue Briar', 'video': 'WavtEU_cJjM'}, {'label': 'Episode 2', 'title': 'The Mysterious Visitor', 'video': '35iPyDPYpvk'}]}), ('thomas-and-friends', {'label': 'More selected episodes', 'episodes': [{'label': 'Selection 1', 'title': 'Play Time', 'video': 'h-DJLuZ31dI'}, {'label': 'Selection 2', 'title': 'Thomas and the Rainbow', 'video': '70F6OqLQaVo'}]})]
+
+_premiere_seen={e["video"] for s in TV_SERIES for season in s["seasons"] for e in season["episodes"]}
+_premiere_shows={s["id"]:s for s in TV_SERIES}
+def _premiere_new_group(group):
+    episodes=[]
+    for e in group["episodes"]:
+        if e["video"] not in _premiere_seen:
+            episodes.append(dict(e));_premiere_seen.add(e["video"])
+    return {"label":group["label"],"episodes":episodes}
+for _show in PREMIERE_NEW_SERIES:
+    if _show["id"] in _premiere_shows or any(s["title"]==_show["title"] for s in TV_SERIES):
+        continue
+    _groups=[_premiere_new_group(g) for g in _show["seasons"]]
+    _groups=[g for g in _groups if g["episodes"]]
+    if _groups:
+        TV_SERIES.append(dict(_show,seasons=_groups))
+for _show_id,_group in PREMIERE_EXTRA_SEASONS:
+    _show=_premiere_shows.get(_show_id)
+    if _show is not None and not any(g["label"]==_group["label"] for g in _show["seasons"]):
+        _new_group=_premiere_new_group(_group)
+        if _new_group["episodes"]:_show["seasons"].append(_new_group)
 
 TV_SERIES_HTML = r"""<!doctype html>
 <html lang="en">
@@ -8667,7 +8900,7 @@ def cinematic_catalog_response(handler, page, head=False):
         allowed = 0 < quality <= 1
         break
     if allowed:
-        data=gzip.compress(data,compresslevel=5,mtime=0)
+        data=premiere_compress_public(data)
     handler.send_response(200)
     handler.send_header("Content-Type","text/html; charset=utf-8")
     if allowed:
@@ -8714,7 +8947,7 @@ def cinematic_admin_dashboard(movies, rows, notice, session):
     genres="".join(f'<option value="{html_escape(g,quote=True)}">{html_escape(g)}</option>' for g in sorted(groups))
     return f"""<nav class="admin-nav" aria-label="Admin navigation">
       <a class="active" href="/admin" aria-current="page">Overview</a>
-      <a href="/admin/media">Posters &amp; trailers</a><a href="/admin/health">Media health</a><a href="/admin/analytics">Analytics</a>
+      <a href="/admin/media">Posters &amp; trailers</a><a href="/admin/health">Media health</a><a href="/admin/library">Library diagnostics</a><a href="/admin/analytics">Analytics</a>
       <a href="/admin/new">Add movie</a><form method="post" action="/admin/logout" class="inline">
       <input type="hidden" name="csrf" value="{session['csrf']}"><button type="submit" class="secondary">Sign out</button></form></nav>
       <div class="toolbar"><div><h1>Catalog overview</h1><p class="muted">Manage movies, artwork and playback sources.</p></div><a class="btn" href="/admin/new">+ Add movie</a></div>
@@ -8867,7 +9100,7 @@ def reliable_review_list():
 # MUCYO_DISCOVERY_LIBRARY_V1
 # These groupings are curated title/franchise matches, not release claims.
 DISCOVERY_COLLECTIONS = (
-    ("Boonie Bears", r"^boonie bears\b"),
+    ("Boonie Bears", r"^boonie (?:bears|cubs)\b"),
     ("Pororo", r"^(pororo|porong porong)\b"),
     ("Slugterra", r"^slugterra\b"),
     ("Thomas & Friends", r"^thomas & friends\b"),
@@ -8981,6 +9214,97 @@ def change_discovery_playlist(db,username,action,data,shows):
     db.execute("UPDATE viewer_playlists SET items_json=? WHERE username=? AND playlist_id=?",
         (json.dumps(items,ensure_ascii=True,separators=(",",":")),username,pid))
 
+
+
+# MUCYO_PREMIERE_V1
+from functools import lru_cache as _premiere_lru_cache
+import csv as _premiere_csv
+import io as _premiere_io
+import gzip as _premiere_gzip
+
+@_premiere_lru_cache(maxsize=2)
+def premiere_compress_public(data):
+    # Cache only the exact, newly-rendered public bytes; a changed catalog
+    # produces a new cache key. Account responses never use this helper.
+    return _premiere_gzip.compress(data,compresslevel=5,mtime=0)
+
+def premiere_seed_movies(db):
+    if db.execute("INSERT INTO admin_catalog_meta (key) VALUES (?) ON CONFLICT DO NOTHING RETURNING key",
+                  ("mucyo_premiere_batch_v1",)).fetchone():
+        for title,genre,summary,year,duration,video,publisher,kind,review in PREMIERE_NEW_FILMS:
+            db.execute("""INSERT INTO admin_catalog
+                (title,genre,summary,poster,trailer,video,date,duration,featured_rank)
+                VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING""",
+                (title,genre,summary,"https://i.ytimg.com/vi/"+video+"/hqdefault.jpg","",
+                 "https://www.youtube.com/watch?v="+video,year,duration,0))
+
+def premiere_source_label(movie):
+    if video_is_available(movie):
+        if online_video_label(movie)=="Sample clip":return "Sample clip"
+        if youtube_full_movie_id(movie):return "Official YouTube full source"
+        if archive_movie_id(movie):return "Archive full source"
+        return "Other approved full source"
+    return "Trailer only" if movie.get("trailer") else "No configured player"
+
+def premiere_library_report(movies):
+    # Aggregate and catalog-only inspection; never display account identities.
+    from collections import Counter
+    sources=Counter(premiere_source_label(m) for m in movies)
+    all_eps=[e["video"] for s in TV_SERIES for season in s["seasons"] for e in season["episodes"]]
+    issues=[]
+    for m in movies:
+        flags=[]
+        if not m.get("date"):flags.append("Release year missing")
+        if not m.get("duration"):flags.append("Runtime missing")
+        if not m.get("poster"):flags.append("No saved poster")
+        elif needs_poster(m):flags.append("Thumbnail awaiting artwork review")
+        if needs_trailer(m):flags.append("Trailer missing")
+        if not video_is_available(m) and not m.get("trailer"):flags.append("No configured player")
+        if flags:issues.append((m,flags))
+    def stat(n,label):return '<div class="admin-stat"><strong>'+str(n)+'</strong><span>'+html_escape(label)+'</span></div>'
+    source_rows="".join("<tr><td>"+html_escape(label)+"</td><td>"+str(n)+"</td></tr>" for label,n in sorted(sources.items()))
+    issue_rows="".join('<tr><td>'+html_escape(m["title"])+'</td><td>'+html_escape(" · ".join(flags))+'</td><td><a href="/admin/edit?id='+str(int(m["id"]))+'">Edit</a></td></tr>' for m,flags in issues)
+    series_rows="".join('<tr><td><a href="/series?show='+quote(s["id"],safe="")+'">'+html_escape(s["title"])+'</a></td><td>'+str(len(s["seasons"]))+'</td><td>'+str(sum(len(season["episodes"]) for season in s["seasons"]))+'</td></tr>' for s in TV_SERIES)
+    return ('<a href="/admin">← Back to dashboard</a><div class="toolbar"><div><h1>Library diagnostics</h1><p class="muted">Catalog and configured source review; this does not verify regional playback.</p></div><a class="btn" href="/admin/library.csv">Export catalog CSV</a></div>'
+        +'<div class="admin-stats">'+stat(len(movies),"Movie entries")+stat(len(TV_SERIES),"Series")+stat(len(all_eps),"Episode entries")+stat(len(all_eps)-len(set(all_eps)),"Repeated episode source IDs")+stat(len(issues),"Titles to review")+stat(sum(sources[k] for k in sources if "full source" in k),"Configured full sources")+'</div>'
+        +'<div class="admin-overview-grid"><section class="panel"><h2>Source inventory</h2><div class="table-wrap"><table><thead><tr><th>Source type</th><th>Count</th></tr></thead><tbody>'+source_rows+'</tbody></table></div><p class="muted">A configured source may still be unavailable from a viewer’s network.</p></section>'
+        +'<section class="panel"><h2>Useful tools</h2><div class="actions"><a class="btn secondary" href="/admin/media">Review artwork &amp; trailers</a><a class="btn secondary" href="/admin/health">Playback health</a><a class="btn secondary" href="/admin/analytics">Viewing activity</a><a class="btn secondary" href="/#posterCheck">Browser poster checker</a></div><p class="muted">The CSV contains public catalog metadata only; it does not export accounts, sessions, or private history.</p></section></div>'
+        +'<section class="panel"><h2>Metadata review queue</h2><p class="muted">These items require manual review. An optional trailer for a complete official film is not marked missing.</p><div class="table-wrap"><table><thead><tr><th>Title</th><th>Needs attention</th><th>Action</th></tr></thead><tbody>'+issue_rows+'</tbody></table></div></section>'
+        +'<section class="panel"><h2>Series inventory</h2><div class="table-wrap"><table><thead><tr><th>Series</th><th>Groups</th><th>Episodes</th></tr></thead><tbody>'+series_rows+'</tbody></table></div></section>')
+
+def premiere_csv_bytes(movies):
+    # Guard against spreadsheet formula execution in operator-edited fields.
+    def cell(value):
+        x=str(value if value is not None else "")
+        return "'"+x if x.startswith(("\t","\r","\n")) or x.lstrip().startswith(("=","+","-","@")) else x
+    stream=_premiere_io.StringIO(newline="")
+    writer=_premiere_csv.writer(stream)
+    writer.writerow(["ID","Title","Category","Release year/date","Runtime","Source status","Artwork status","Trailer status","Collection"])
+    for m in movies:
+        writer.writerow([cell(x) for x in (m["id"],m["title"],m["genre"],m.get("date"),m.get("duration"),premiere_source_label(m),poster_review_status(m),"Needs review" if needs_trailer(m) else "Saved or optional",discovery_collection(m["title"]))])
+    return stream.getvalue().encode("utf-8-sig")
+
+def premiere_send_csv(handler):
+    data=premiere_csv_bytes(get_catalog())
+    handler.send_response(200)
+    handler.send_header("Content-Type","text/csv; charset=utf-8")
+    handler.send_header("Content-Disposition",'attachment; filename="mucyo_catalog.csv"')
+    handler.send_header("Cache-Control","private, no-store")
+    handler.send_header("X-Content-Type-Options","nosniff")
+    handler.send_header("Content-Length",str(len(data)))
+    handler.end_headers()
+    handler.wfile.write(data)
+
+
+_premiere_manifest=json.loads(APP_MANIFEST)
+_premiere_manifest["shortcuts"]=[
+    {"name":"Full movies","url":"/#fullMovies"},
+    {"name":"TV series","url":"/series"},
+    {"name":"My favourites","url":"/favourites"},
+    {"name":"TV mode","url":"/tv"},
+    {"name":"Release calendar","url":"/releases"}
+]
+APP_MANIFEST=json.dumps(_premiere_manifest,ensure_ascii=True,separators=(",",":"))
 
 class Website(BaseHTTPRequestHandler):
     def admin_send(self, title, content, status=200, cookie=None, media_page=False, health_page=False):
@@ -9287,6 +9611,14 @@ class Website(BaseHTTPRequestHandler):
         token, session = self.admin_session()
         if not session:
             self.admin_login_page()
+            return
+        if parsed.path == "/admin/library":
+            try: self.admin_send("Library diagnostics",premiere_library_report(get_catalog()))
+            except Exception: self.admin_send("Library unavailable",'<p class="notice error">Library diagnostics are temporarily unavailable.</p><a href="/admin">Back</a>',503)
+            return
+        if parsed.path == "/admin/library.csv":
+            try: premiere_send_csv(self)
+            except Exception: self.admin_send("Export unavailable",'<p class="notice error">Catalog export is temporarily unavailable.</p><a href="/admin/library">Back</a>',503)
             return
         if parsed.path == "/admin/analytics":
             days=30 if parse_qs(parsed.query).get("days",["7"])[0]=="30" else 7
